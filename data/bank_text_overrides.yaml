@@ -1,0 +1,23 @@
+# Text the programme team decided that differs from the methodology workbook (answers of Nov 2026). The bank is
+# BUILT from the team's workbook, so a hand edit to the bank file would be lost at the next build; this file is
+# applied by scripts/build_question_bank.py every time, listed in its report, and shown as a "team override"
+# (not a difference) when the bank is compared with the scoring templates. Delete an entry when the team's
+# workbook says the same thing itself.
+#
+# Per question, per field (question, tag, max, level, unit, applicability, methodology, evidence):
+#   set: <text>                    the field becomes this text
+#   replace: {old: new, ...}       these pieces of text are replaced
+overrides:
+  DPG 4:
+    methodology:
+      replace:
+        "all four components": "all five components (DPG 4a to 4e)"
+    why: "Team answer: DPG 4 is the aggregate of five components, 4a to 4e (the workbook says four)."
+  DPG 4a: &enabling
+    evidence:
+      set: "The parastatal's enabling legislation (Acts, rules or other documents)."
+    why: "Team answer: the Evidence is the parastatal's enabling legislation (Acts, rules or other documents); the workbook gives none."
+  DPG 4b: *enabling
+  DPG 4c: *enabling
+  DPG 4d: *enabling
+  DPG 4e: *enabling

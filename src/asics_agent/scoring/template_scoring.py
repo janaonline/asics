@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from asics_agent import cutoff, methodology, source_requirements
+from asics_agent import cutoff, methodology, reason_codes, source_requirements
 from asics_agent.agent_setup import fingerprint as setup_fingerprint
 from asics_agent.applicability import applies_to
 from asics_agent.bank_version import settings_version
@@ -209,7 +209,9 @@ def _levels(spec: SheetSpec):
     """The rule for the points a typed-score question may take (see score_levels.py)."""
     if spec.max_score is None or spec.score_is_formula or not spec.score_column:
         return None
-    return score_levels(spec.details.get("Detailed Methodology", ""), spec.max_score)
+    return score_levels(
+        spec.details.get("Detailed Methodology", ""), spec.max_score, None, spec.code
+    )
 
 
 def _score_scale(spec: SheetSpec) -> list[str]:
@@ -264,7 +266,10 @@ def _left(task: TemplateTask, spec: SheetSpec, reason: str, log: dict) -> Templa
 def score_template_one(
     services, task: TemplateTask, spec: SheetSpec, evidence: CityEvidence, run_id: str
 ) -> TemplateCell:
-    set_scale_to_max(getattr(services.settings, "scale_levels_to_max", False))
+    set_scale_to_max(
+        getattr(services.settings, "scale_levels_to_max", False),
+        getattr(services.settings, "scale_levels_questions", ()),
+    )
     log = {
         "section": task.section,
         "code": task.code,
@@ -335,6 +340,7 @@ def score_template_one(
         values = {col: f"AI: not scored ({why}). Run Step 3 again."} if col else {}
         return TemplateCell(task, values, log, "failed", "failed", why)
     log.update(reply.model_dump(), tools_used=ctx.log)
+    log["citation_id"] = reply.citation_id.strip()
     source, full, reason = check_reply_evidence(
         reply, sources, task.unit, zero_checked=checked_zero
     )
@@ -522,7 +528,7 @@ def _typed_score(reply: ScoreReply, spec: SheetSpec, values: dict, notes: list) 
             f"{SCALE_MISMATCH}: the methodology lists the levels "
             f"{' / '.join(f'{v:g}' for v in sorted(rule.listed, reverse=True))} but the Max Score is "
             f"{spec.max_score:g}, so the AI's {number:g} cannot be entered. Left for a person (the "
-            "setting scale_levels_to_max scales the levels instead)."
+            "setting scale_levels_to_max scales the levels of the questions it names)."
         )
         notes.append(f"Score not written: {detail}")
         return False, "scale_mismatch", detail
@@ -692,6 +698,19 @@ def carry_over(ai: AITemplate, old: Path, skip: frozenset = frozenset()) -> list
 
 
 # -- the run -------------------------------------------------------------------------------------
+def consistency_problems(cell, evidence) -> list[str]:
+    """S3-04 and S3-06 on a scored row: it has a score cell written, and the citation it used is in the
+    city's Citation Sheet."""
+    found = []
+    where = f"{cell.task.label} / {cell.task.code}"
+    cid = cell.log.get("citation_id", "")
+    if cid and cid not in {c.citation_id for c in evidence.all_citations}:
+        found.append(f"{where}: the score rests on {cid}, which is not in the Citation Sheet.")
+    if cell.outcome == "scored" and not cell.values:
+        found.append(f"{where}: marked as scored but nothing was written to the template.")
+    return found
+
+
 def run_template_scoring(
     services,
     settings,
@@ -704,7 +723,10 @@ def run_template_scoring(
 ) -> TemplateRunReport:
     """Score the chosen questions for the chosen ready cities into copies of the templates."""
     scoring_dir = settings.scoring_dir
-    set_scale_to_max(getattr(settings, "scale_levels_to_max", False))
+    set_scale_to_max(
+        getattr(settings, "scale_levels_to_max", False),
+        getattr(settings, "scale_levels_questions", ()),
+    )
     report = TemplateRunReport(path=Path())
     sections = template_sections(settings.scoring_templates)
     if not sections:
@@ -729,6 +751,12 @@ def run_template_scoring(
         settings, ais, register, bank, codes, cities
     )
     report.problems += problems
+    for (
+        kind,
+        n,
+    ) in report.skipped.items():  # rows the AI is never asked about, but whose score is blank
+        if code := reason_codes.CODE_FOR_KIND.get(kind):
+            report.reason_codes[code] = report.reason_codes.get(code, 0) + n
     run_id = datetime.now().strftime("%Y%m%d-%H%M%S")
     results: list[TemplateCell] = []
     with keep_awake(), ThreadPoolExecutor(max_workers=workers or settings.max_concurrency) as pool:
@@ -762,6 +790,9 @@ def run_template_scoring(
                 report.problems.append(f"{cell.task.label} / {cell.task.code}: no row to write to.")
                 continue
             ai.clear(cell.task.code, row)
+            code = reason_codes.for_kind(cell.kind, cell.detail) if cell.outcome != "scored" else ""
+            if code and (comments := spec.column_for("comments")) in cell.values:
+                cell.values[comments] = reason_codes.tag_comment(cell.values[comments], code)
             written = ai.write(cell.task.code, row, cell.values)
             for rejected in written.rejected:
                 text = f"{cell.task.label}: {rejected}"
@@ -774,6 +805,17 @@ def run_template_scoring(
                     report.problems.append(issue)
             if cell.kind:
                 report.reasons[cell.kind] = report.reasons.get(cell.kind, 0) + 1
+            if cell.outcome != "scored":
+                cell.log["reason_code"] = code
+                key = code or reason_codes.FINAL_CHECK
+                report.reason_codes[key] = report.reason_codes.get(key, 0) + 1
+                if not code:
+                    report.problems.append(
+                        f"Final check: {cell.task.label} / {cell.task.code} was left blank with no "
+                        f"reason recorded ({cell.kind or 'unknown'}). A person should look at it."
+                    )
+            else:
+                report.problems += consistency_problems(cell, evidence[cell.task.city])
             handles[cell.task.section].write(json.dumps(cell.log, default=str) + "\n")
             del spec
     finally:

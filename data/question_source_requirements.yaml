@@ -384,104 +384,99 @@ questions:
     level: Law/Policy
     zero_kind: absence
     requires:
-    - - LEGAL_BASE
+    - [LEGAL_BASE, RULES, REGS, SUBORD-INSTR]
     check: Check the relevant Parastatal Act for provisions requiring that the annual budget is to be published in accessible,
       open-data formats.
-    evidence: ''
+    evidence: The parastatal's enabling legislation (Acts, rules or other documents).
     zero_sentences:
     - Score 0 if no provision to publish the parastatal's annual budget is found.
     scan:
     - annual.budget|annual.budget, publish|publication|open.data|machine.readable|accessible format|disclos
     review_status: draft
-    needs_decision: true
-    why: 'New question (24 Nov 2026 methodology). Check sentence gives [''LEGAL_BASE''], Evidence gives []; the union is used.
-      The Max Score (2) differs from the levels the methodology lists (5 / 2.5 / 0): see docs/REQUIRED_SOURCES_DECISIONS.md.'
+    needs_decision: false
+    why: Check sentence gives ['LEGAL_BASE'], Evidence gives ['LEGAL_BASE']; the union is used
     note: ''
     pass1_check:
     - LEGAL_BASE
-    pass2_evidence: []
+    pass2_evidence: [LEGAL_BASE]
   - code: DPG 4b
     level: Law/Policy
     zero_kind: absence
     requires:
-    - - LEGAL_BASE
+    - [LEGAL_BASE, RULES, REGS, SUBORD-INSTR]
     check: Check the relevant Parastatal Act for provisions requiring that the annual report is to be published in accessible,
       open-data formats.
-    evidence: ''
+    evidence: The parastatal's enabling legislation (Acts, rules or other documents).
     zero_sentences:
     - Score 0 if no provision to publish the parastatal's annual report is found.
     scan:
     - annual.report|annual.report, publish|publication|open.data|machine.readable|accessible format|disclos
     review_status: draft
-    needs_decision: true
-    why: 'New question (24 Nov 2026 methodology). Check sentence gives [''LEGAL_BASE''], Evidence gives []; the union is used.
-      The Max Score (2) differs from the levels the methodology lists (5 / 2.5 / 0): see docs/REQUIRED_SOURCES_DECISIONS.md.'
+    needs_decision: false
+    why: Check sentence gives ['LEGAL_BASE'], Evidence gives ['LEGAL_BASE']; the union is used
     note: ''
     pass1_check:
     - LEGAL_BASE
-    pass2_evidence: []
+    pass2_evidence: [LEGAL_BASE]
   - code: DPG 4c
     level: Law/Policy
     zero_kind: absence
     requires:
-    - - LEGAL_BASE
+    - [LEGAL_BASE, RULES, REGS, SUBORD-INSTR]
     check: Check the relevant Parastatal Act for provisions requiring that the annual financial statements are to be published
       in accessible, open-data formats.
-    evidence: ''
+    evidence: The parastatal's enabling legislation (Acts, rules or other documents).
     zero_sentences:
     - Score 0 if no provision to publish the parastatal's annual financial statements are found.
     scan:
     - annual.financial.statements|annual.financial.statements, publish|publication|open.data|machine.readable|accessible format|disclos
     review_status: draft
-    needs_decision: true
-    why: 'New question (24 Nov 2026 methodology). Check sentence gives [''LEGAL_BASE''], Evidence gives []; the union is used.
-      The Max Score (2) differs from the levels the methodology lists (5 / 2.5 / 0): see docs/REQUIRED_SOURCES_DECISIONS.md.'
+    needs_decision: false
+    why: Check sentence gives ['LEGAL_BASE'], Evidence gives ['LEGAL_BASE']; the union is used
     note: ''
     pass1_check:
     - LEGAL_BASE
-    pass2_evidence: []
+    pass2_evidence: [LEGAL_BASE]
   - code: DPG 4d
     level: Law/Policy
     zero_kind: absence
     requires:
-    - - LEGAL_BASE
+    - [LEGAL_BASE, RULES, REGS, SUBORD-INSTR]
     check: Check the relevant Parastatal Act for provisions requiring that the quarterly financial statements are to be published
       in accessible, open-data formats.
-    evidence: ''
+    evidence: The parastatal's enabling legislation (Acts, rules or other documents).
     zero_sentences:
     - Score 0 if no provision to publish the parastatal's quarterly financial statements are found.
     scan:
     - quarterly.financial.statements|quarterly.financial.statements, publish|publication|open.data|machine.readable|accessible
       format|disclos
     review_status: draft
-    needs_decision: true
-    why: 'New question (24 Nov 2026 methodology). Check sentence gives [''LEGAL_BASE''], Evidence gives []; the union is used.
-      The Max Score (2) differs from the levels the methodology lists (5 / 2.5 / 0): see docs/REQUIRED_SOURCES_DECISIONS.md.'
+    needs_decision: false
+    why: Check sentence gives ['LEGAL_BASE'], Evidence gives ['LEGAL_BASE']; the union is used
     note: ''
     pass1_check:
     - LEGAL_BASE
-    pass2_evidence: []
+    pass2_evidence: [LEGAL_BASE]
   - code: DPG 4e
     level: Law/Policy
     zero_kind: absence
     requires:
-    - - LEGAL_BASE
+    - [LEGAL_BASE, RULES, REGS, SUBORD-INSTR]
     check: Check the relevant Parastatal Act for provisions requiring that the service-level benchmarks and performance report
       is to be published in accessible, open-data formats.
-    evidence: ''
+    evidence: The parastatal's enabling legislation (Acts, rules or other documents).
     zero_sentences:
     - Score 0 if no provision to publish the parastatal's service-level benchmarks and performance report is found.
     scan:
     - service-level.benchmarks.and.performance.reports|service-level.benchmarks.and.performance.reports, publish|publication|open.data|machine.readable|accessible
       format|disclos
     review_status: draft
-    needs_decision: true
-    why: 'New question (24 Nov 2026 methodology). Check sentence gives [''LEGAL_BASE''], Evidence gives []; the union is used.
-      The Max Score (2) differs from the levels the methodology lists (5 / 2.5 / 0): see docs/REQUIRED_SOURCES_DECISIONS.md.'
+    needs_decision: false
+    why: Check sentence gives ['LEGAL_BASE'], Evidence gives ['LEGAL_BASE']; the union is used
     note: ''
     pass1_check:
     - LEGAL_BASE
-    pass2_evidence: []
+    pass2_evidence: [LEGAL_BASE]
   - code: DPG 5a
     level: Implementation
     zero_kind: mixed
@@ -909,8 +904,7 @@ questions:
     level: Law/Policy
     zero_kind: absence
     requires:
-    - [LEGAL_BASE]
-    - [RULES]
+    - [LEGAL_SET]
     check: Check the relevant Parastatal Act and rules to determine whether preparation of annual budget are legally
       mandated to be prepared within a specific time period
     evidence: Enabling act of the relevant parastatal
@@ -919,7 +913,7 @@ questions:
     scan: [annual budget|budget estimate|estimates|budget, shall|before|within|by the|date|month|march|february|january|submit|prepare]
     review_status: draft
     needs_decision: true
-    why: Check sentence gives ['LEGAL_BASE', 'RULES'], Evidence gives ['LEGAL_BASE']; the union is used
+    why: 'Team answer (Nov 2026): the rules are also required, by the agency''s type. LEGAL_SET = a statutory agency: the Act and the Rules; a company (DRAFT, pending the team''s rule on companies): the State notification, the MoA/AoA and the Companies Act.'
     note: ''
     pass1_check: [LEGAL_BASE, RULES]
     pass2_evidence: [LEGAL_BASE]
@@ -929,6 +923,7 @@ questions:
     requires:
     - [WEB]
     - [WEBPAGE]
+    - [LEGAL_SET]
     check: Check the relevant parastatal’s website to determine whether latest annual budget has been prepared and
       is publicly available.
     evidence: Website of the relevant parastatal
@@ -936,7 +931,7 @@ questions:
     scan: [budget]
     review_status: draft
     needs_decision: true
-    why: Check sentence gives ['BUDGET', 'WEB'], Evidence gives ['WEB']; the union is used
+    why: 'Team answer (Nov 2026): the rules are also required, by the agency''s type (see SC 6a). A website question: the site crawl and its pages are required as before.'
     note: ''
     pass1_check: [WEB]
     pass2_evidence: [WEB]
@@ -944,8 +939,7 @@ questions:
     level: Law/Policy
     zero_kind: absence
     requires:
-    - [LEGAL_BASE]
-    - [RULES]
+    - [LEGAL_SET]
     check: Check the relevant Parastatal Act and rules to determine whether preparation of annual financial statements
       or annual accounts are legally mandated to be prepared within a specific time period
     evidence: Enabling act of the relevant parastatal
@@ -954,7 +948,7 @@ questions:
     scan: [annual accounts|accounts|financial statement|balance sheet, shall|before|within|by the|date|month|march|submit|prepare]
     review_status: draft
     needs_decision: true
-    why: Check sentence gives ['ACCOUNTS', 'LEGAL_BASE', 'RULES'], Evidence gives ['LEGAL_BASE']; the union is used
+    why: 'Team answer (Nov 2026): the rules are also required, by the agency''s type. LEGAL_SET = a statutory agency: the Act and the Rules; a company (DRAFT, pending the team''s rule on companies): the State notification, the MoA/AoA and the Companies Act.'
     note: ''
     pass1_check: [LEGAL_BASE, RULES]
     pass2_evidence: [LEGAL_BASE]
@@ -964,6 +958,7 @@ questions:
     requires:
     - [WEB]
     - [WEBPAGE]
+    - [LEGAL_SET]
     check: Check the relevant parastatal’s website to determine whether annual financial statements/annual accounts
       have been prepared and is publicly available.
     evidence: Website of the relevant parastatal
@@ -972,7 +967,7 @@ questions:
     scan: [annual accounts|financial statement|accounts|balance sheet]
     review_status: draft
     needs_decision: true
-    why: Check sentence gives ['WEB'], Evidence gives ['WEB']; the union is used
+    why: 'Team answer (Nov 2026): the rules are also required, by the agency''s type (see SC 6a). A website question: the site crawl and its pages are required as before.'
     note: ''
     pass1_check: [WEB]
     pass2_evidence: [WEB]

@@ -28,7 +28,17 @@ def required_tags() -> frozenset[str]:
     for req in source_requirements.load().requirements.values():
         for group in req.groups:
             for tag in group:
-                tags |= {"ACT", "CONSTITUTION"} if tag == "LEGAL_BASE" else {tag}
+                if tag == "LEGAL_BASE":
+                    tags |= {"ACT", "CONSTITUTION"}
+                elif tag == "LEGAL_SET":
+                    tags |= {
+                        t
+                        for groups in source_requirements.LEGAL_SET.values()
+                        for g in groups
+                        for t in g
+                    }
+                else:
+                    tags.add(tag)
     return frozenset(tags)
 
 

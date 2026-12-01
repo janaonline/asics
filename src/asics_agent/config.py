@@ -89,6 +89,12 @@ class Settings:
     # 2). off (default): nothing is guessed, a score above the Max Score is not written and the row is
     # left for a person ("scale mismatch"). on: the levels are scaled in proportion to the Max Score.
     scale_levels_to_max: bool = False
+    # ... or only these questions: scale_levels_to_max: DPG 4a, DPG 4b ... in the category file
+    scale_levels_questions: tuple[str, ...] = ()
+    # What a zero does when a required document is not in the Citation Sheet (source_requirements.py):
+    # "block" (today's behaviour): no zero. "confirm": the zero is given with a CONFIRM note, unless the
+    # methodology names that document as the test. Positive scores are never blocked.
+    missing_required_source_policy: str = "block"
 
 
 @lru_cache

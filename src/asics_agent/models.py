@@ -212,6 +212,9 @@ class Answer(BaseModel):
     evidence_excerpt: str = ""
     source_used: Literal["Citation Sheet", "Sub-indicators", "None"] = "None"
     notes: str = ""
+    blank_reason: str = (
+        ""  # why the score is blank: one of reason_codes.REASON_CODES ("" = score given)
+    )
     missing_evidence: str = ""  # when unanswered: what kind of source would answer it
     # Help a reviewer find the evidence quickly
     where_to_find: str = ""  # e.g. "Page 12" or "Under the heading 'Section 16 ...'"

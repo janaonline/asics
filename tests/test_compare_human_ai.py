@@ -251,7 +251,7 @@ def test_the_summary_hides_percentages_below_the_minimum(tmp_path, bank):
     for minimum, shown in ((20, False), (1, True)):
         path = cmp.write_comparison(comp, tmp_path / f"c{minimum}.xlsx", min_rows=minimum)
         wb = load_workbook(path)
-        assert wb.sheetnames == ["Summary", "AI zeros", "Compare", "Review list"]
+        assert wb.sheetnames == ["Summary", "Needs Attention", "AI zeros", "Compare", "Review list"]
         cells = [
             str(c.value) for row in wb["Summary"].iter_rows() for c in row if c.value is not None
         ]
@@ -261,7 +261,7 @@ def test_the_summary_hides_percentages_below_the_minimum(tmp_path, bank):
     for name in (
         "Human score",
         "AI score",
-        "Agrees? (exact)",
+        "Agrees? (within 0.02)",
         "Same source?",
         "AI class",
         "Status",

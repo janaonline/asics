@@ -96,6 +96,39 @@ def stale_sides(
     return sides
 
 
+def _recorded_key(recorded) -> str | None:
+    version = recorded.get("version") if isinstance(recorded, dict) else recorded
+    digest = recorded.get("content_hash") if isinstance(recorded, dict) else None
+    return (digest or version or "").split("#")[-1] or None
+
+
+def side_changes(settings, answers, ais, humans, stale: set, ctx) -> dict:
+    """For each stale side, what changed since the bank it was made with (see BankContext.changed_for)."""
+    out = {}
+    if "step2" in stale:
+        out["step2"] = ctx.changed_for(_recorded_key(_recorded(answers, False)))
+    if "step3" in stale:
+        keys = [_recorded_key(read_info(p).get("bank_version")) for p in ais]
+        merged: dict = {}
+        for k in keys:
+            for code, fields in ctx.changed_for(k).items():
+                merged.setdefault(code, [])
+                merged[code] += [f for f in fields if f not in merged[code]]
+        out["step3"] = merged
+    if "human" in stale:
+        from asics_agent.scoring.human_merge import read_merge_info
+
+        merged = {}
+        for p in humans:
+            for code, fields in ctx.changed_for(
+                _recorded_key(read_merge_info(p).get("bank_version") or None)
+            ).items():
+                merged.setdefault(code, [])
+                merged[code] += [f for f in fields if f not in merged[code]]
+        out["human"] = merged
+    return out
+
+
 def version_notes(settings, answers: Path | None, ais: list[Path], humans: list[Path], current):
     """Plain-language notes when the human files, the AI files, Step 2's answers and the question
     bank in use don't all match."""
@@ -250,7 +283,8 @@ def build_inputs(
         raw_to_code=ctx.raw_to_code,
         old_raw_to_code=ctx.old_raw_to_code,
         changed=ctx.changed,
-        stale_sides=stale_sides(settings, answers, ais, human_paths or [], current),
+        stale_sides=(stale := stale_sides(settings, answers, ais, human_paths or [], current)),
+        side_changes=side_changes(settings, answers, ais, human_paths or [], stale, ctx),
         step2=cmp.read_step2(answers, ids) if answers else {},
         step3=step3,
         unregistered=unregistered,

@@ -88,6 +88,7 @@ The work has three steps. **Step 1** finds each city's parastatals and the offic
 - **Step 3 AI:** `scoring/template_fill.py`, `template_scoring.py`, `score_levels.py`, `phase2.py`, `recalc.py`. (`ai.py`, `skeleton.py`, `template.py`, `scores.py`, `human.py` are the older ULG path.)
 - **People's scoring:** `scoring/submissions.py`, `human_merge.py`, `human_copies.py`, `template_import.py` (reads any filled template).
 - **Compare and Scores:** `scoring/compare.py`, `compare_run.py`, `consolidated.py`, `workflow.py`.
+- **Reason codes for blank scores:** `reason_codes.py`; tolerance `scoring/tolerance.py`; consistency checks `agents/final_qa.py`; policy preview `scripts/policy_preview.py`; column audit `docs/OUTPUT_COLUMNS_AUDIT.md`.
 
 **Agents** (`agent_setup/agents/`, 10 files): city-profiler, parastatal-discovery, website-profiler, source-assessor, citation-builder and city-citation-builder (Step 1); answer-writer and city-answer-writer (Step 2); question-scorer (Step 3); question-bank-reviewer. All use `claude-sonnet-5-5`. Their prompts are in section 5.
 

@@ -23,6 +23,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from asics_agent.applicability import applies_to, match_rule
 from asics_agent.models import Issue, Parastatal, Question
 from asics_agent.scoring.template import COMMENTS, EVIDENCE, POINTS
+from asics_agent.scoring.tolerance import close
 
 HEADER_ROW = 12
 FIRST_ROW = HEADER_ROW + 1
@@ -77,7 +78,7 @@ def sheet_code(question_id: str) -> str:
 def _parts(methodology: str, max_score: float) -> list[tuple[str, float]]:
     """[("Part A: Availability and currency", 0.5), …] when the parts add up to the max."""
     parts = [(f"Part {m[1]}: {m[2].strip()}", float(m[3])) for m in _PART.finditer(methodology)]
-    if len(parts) >= 2 and abs(sum(p for _, p in parts) - max_score) < 1e-9:
+    if len(parts) >= 2 and close(sum(p for _, p in parts), max_score):
         return parts
     return []
 
@@ -99,7 +100,7 @@ def check_questions(questions: dict[str, Question]) -> list[str]:
         if q.tag == "MQ" and q.children:
             kids = [questions[c] for c in q.children if questions[c].max_score is not None]
             total = sum(k.max_score for k in kids)
-            if kids and abs(total - q.max_score) > 1e-9:
+            if kids and not close(total, q.max_score):
                 problems.append(
                     f"{q.raw_id} is worth {_number(q.max_score)} but its "
                     f"sub-questions add up to {_number(total)}. The summary scales "

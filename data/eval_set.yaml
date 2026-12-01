@@ -9,6 +9,7 @@
 # evidence only), so a score a person gave earlier answered the earlier version. The eval report
 # shows its numbers with and without these rows. DPG 4a to 4e have no human score yet.
 seed: asics-eval-2026-11
+bank_baseline: 9d2acfb3
 rows:
 - city: Bengaluru
   parastatal: BDA

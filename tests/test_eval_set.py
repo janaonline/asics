@@ -60,7 +60,9 @@ def test_the_eval_set_marks_the_rows_whose_question_changed_and_keeps_rows_and_s
     assert len(changed) == 86 and len(rows) - len(changed) == 115
     assert Counter(r["change_kind"] for r in changed) == {"substantive": 34, "wording": 52}
     by_question = {r["question"]: r for r in rows}
-    assert "DPG 1a" not in by_question  # scenario D: people did not score it (calculated); no human score yet
+    assert (
+        "DPG 1a" not in by_question
+    )  # scenario D: people did not score it (calculated); no human score yet
     assert by_question["DPG 6"]["change_kind"] == "substantive"  # Part A and Part B
     assert by_question["UPD 2a"]["change_kind"] == "wording"  # "Water supply board"
     assert (

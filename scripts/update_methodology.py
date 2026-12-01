@@ -169,8 +169,10 @@ def check_bank_against_templates() -> int:
     """The gate: 0 when the bank agrees with the templates in the repo, 2 when it does not."""
     questions, _ = load_question_bank(BANK)
     templates = [TEMPLATES / n for n in TEMPLATE_NAMES]
-    fields, notes = bb.compare_fields_with_templates(questions, templates)
-    real = [d for d in fields if d.kind != "template placeholder"]
+    fields, notes = bb.compare_fields_with_templates(
+        questions, templates, bb.load_overrides(ROOT / "data" / "bank_text_overrides.yaml")
+    )
+    real = [d for d in fields if d.kind not in ("template placeholder", "team override")]
     print(
         f"\n== Gate: bank against the templates now in {rel(TEMPLATES)}: {len(real)} real "
         f"difference(s), {len(fields) - len(real)} placeholder cell(s), {len(notes)} note(s)"

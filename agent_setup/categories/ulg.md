@@ -49,6 +49,7 @@ scan_batch_wait_minutes: 20
 # row is left for a person with the reason "scale mismatch". on: the levels are scaled in proportion to the Max
 # Score (5 becomes 2, 2.5 becomes 1, 0 stays 0) in the prompts and in the allowed-scores check.
 scale_levels_to_max: off
+missing_required_source_policy: block
 shared_rules: shared-rules-city
 steps:
   1:

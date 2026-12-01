@@ -54,7 +54,7 @@ def extract_urls(text: str) -> list[str]:
 def context_for_changed() -> dict:
     from asics_agent.bank_status import context_for
 
-    return context_for(category_settings(get_settings(), "parastatal")).changed
+    return context_for(category_settings(get_settings(), "parastatal")).changed_for("9d2acfb3")
 
 
 def _rank(*parts) -> str:
@@ -175,11 +175,16 @@ def main(argv=None) -> int:
                 "# shows its numbers with and without these rows. DPG 4a to 4e have no human score yet.\n"
             )
         ctx = context_for(category_settings(get_settings(), "parastatal"))
-        rows = annotate(data["rows"], ctx.changed)
+        # what changed since the bank the people's scores were made against (a version "#9d2acfb3")
+        baseline = data.get("bank_baseline", "9d2acfb3")
+        rows = annotate(data["rows"], ctx.changed_for(baseline))
         args.out.write_text(
             header
             + yaml.safe_dump(
-                {"seed": data["seed"], "rows": rows}, sort_keys=False, allow_unicode=True, width=110
+                {"seed": data["seed"], "bank_baseline": baseline, "rows": rows},
+                sort_keys=False,
+                allow_unicode=True,
+                width=110,
             )
         )
         n = sum(r["methodology_changed"] for r in rows)

@@ -58,7 +58,7 @@ def test_no_old_type_name_is_written_back(tmp_path):
     wb = load_workbook(path)
     text = " ".join(str(c.value) for ws in wb.worksheets for row in ws.iter_rows() for c in row)
     assert "Water supply board" not in text and "Transport corporation" not in text
-    assert "Water Supply Entity" in text and "Public Bus Transport Operator" in text
+    assert "Water Supply entity" in text and "Public Bus Transport entity" in text
     configs, issues = load_register(path)
     assert not [i for i in issues if i.severity == "error"]
     assert {p.id: p.type for p in configs["c"].parastatals} == {

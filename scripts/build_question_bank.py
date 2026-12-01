@@ -74,6 +74,12 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT, help="the bank file to write")
     ap.add_argument("--sections", nargs="+", default=list(bb.DEFAULT_SECTIONS))
     ap.add_argument(
+        "--overrides",
+        type=Path,
+        default=ROOT / "data" / "bank_text_overrides.yaml",
+        help="the programme team's text overrides, applied to what is read from the workbook",
+    )
+    ap.add_argument(
         "--methodology-sheet",
         default=None,
         help='read all sections from this one sheet, e.g. "Parastatal Methodology (DNU)"',
@@ -89,6 +95,8 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     report = bb.read_source(args.source, args.sections, args.methodology_sheet)
+    overrides = bb.load_overrides(args.overrides)
+    bb.apply_overrides(report, overrides)
     previous, previous_issues = ({}, [])
     if args.out.exists():
         previous, previous_issues = load_question_bank(args.out)
@@ -145,6 +153,7 @@ def main(argv=None) -> int:
         else:
             print("\nThere is no previous bank to compare with.")
 
+        _show("Team text overrides applied (data/bank_text_overrides.yaml)", report.overrides)
         if report.stale:
             print(
                 f"\nWARNING: section sheets next to the methodology sheet: "
@@ -176,8 +185,8 @@ def main(argv=None) -> int:
         differences, notes = bb.compare_with_templates(questions, args.templates)
         _show("Differences from the templates' Question_Index (columns J-L)", differences, 200)
         _show("Not compared", notes)
-        fields, field_notes = bb.compare_fields_with_templates(questions, args.templates)
-        real = [d for d in fields if d.kind != "template placeholder"]
+        fields, field_notes = bb.compare_fields_with_templates(questions, args.templates, overrides)
+        real = [d for d in fields if d.kind not in ("template placeholder", "team override")]
         _show(
             "Field-by-field differences from the templates (real)",
             [d.line() for d in real],
@@ -186,6 +195,10 @@ def main(argv=None) -> int:
         _show(
             "Cells where the template writes a placeholder for an empty source cell (not a difference)",
             [d.line() for d in fields if d.kind == "template placeholder"],
+        )
+        _show(
+            "Cells where the bank carries the programme team's own wording (not a difference)",
+            [d.line() for d in fields if d.kind == "team override"],
         )
         _show("Template comparison notes", field_notes)
         print(

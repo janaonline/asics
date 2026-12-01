@@ -22,6 +22,7 @@ import re
 from dataclasses import dataclass
 
 from asics_agent.scoring.bands import LEVEL
+from asics_agent.scoring.tolerance import SUM_TOLERANCE, close
 
 EPS = 1e-6
 _INLINE = re.compile(r"(?<!\d)(?<!\d[.,])(\d+(?:\.\d+)?)\s*[—–]\s")  # "10 — full credit"
@@ -58,7 +59,7 @@ class LevelRule:
 
     @property
     def above_max(self) -> bool:
-        return any(v > self.max_score + EPS for v in self.listed)
+        return any(v > self.max_score + SUM_TOLERANCE for v in self.listed)
 
     def describe(self) -> str:
         """For the coverage CSV."""
@@ -82,14 +83,26 @@ class LevelRule:
         return f"free / partial credit: range check 0 to {_num(self.max_score)} only ({self.basis})"
 
 
-_SCALE_TO_MAX = False  # the setting scale_levels_to_max; set once per run by set_scale_to_max
+_SCALE_TO_MAX = False  # the setting scale_levels_to_max: every question
+_SCALE_CODES: frozenset[str] = frozenset()  # ... or only these questions (e.g. DPG 4a to 4e)
 
 
-def set_scale_to_max(on: bool) -> None:
-    """Switch the setting `scale_levels_to_max` for what is scored from now on (a run sets it from its
-    settings; the default is off)."""
-    global _SCALE_TO_MAX
+def _code_key(code) -> str:
+    return "".join(str(code).split()).upper()
+
+
+def set_scale_to_max(on: bool, codes=()) -> None:
+    """Switch the setting `scale_levels_to_max` for what is scored from now on: `on` for every question, or
+    `codes` for those questions only (a run sets both from its settings; the default is off)."""
+    global _SCALE_TO_MAX, _SCALE_CODES
     _SCALE_TO_MAX = bool(on)
+    _SCALE_CODES = frozenset(_code_key(c) for c in codes)
+
+
+def scale_for(settings, code) -> bool:
+    """Are the levels of question `code` scaled to its Max Score under these settings?"""
+    only = {_code_key(c) for c in getattr(settings, "scale_levels_questions", ())}
+    return bool(getattr(settings, "scale_levels_to_max", False)) or _code_key(code) in only
 
 
 def _levels_in(text: str) -> tuple[float, ...]:
@@ -112,7 +125,7 @@ def _part_totals(text: str, max_score: float) -> tuple[float, ...] | None:
         if 0.0 not in levels or len([v for v in levels if v > 0]) != 1:
             return None
         options.append(levels)
-    if abs(sum(max(o) for o in options) - max_score) > EPS:
+    if not close(sum(max(o) for o in options), max_score):
         return None
     totals = {0.0}
     for o in options:
@@ -120,8 +133,16 @@ def _part_totals(text: str, max_score: float) -> tuple[float, ...] | None:
     return tuple(sorted(totals, reverse=True))
 
 
-def score_levels(methodology: str, max_score: float, scale_to_max: bool | None = None) -> LevelRule:
-    scale = _SCALE_TO_MAX if scale_to_max is None else scale_to_max
+def score_levels(
+    methodology: str, max_score: float, scale_to_max: bool | None = None, code: str | None = None
+) -> LevelRule:
+    """The rule for the points a typed-score question may take. `scale_to_max` None: as the run's setting
+    says (set_scale_to_max), for the question `code`."""
+    scale = (
+        (_SCALE_TO_MAX or (code is not None and _code_key(code) in _SCALE_CODES))
+        if scale_to_max is None
+        else scale_to_max
+    )
     text = methodology or ""
     listed = _levels_in(text)
     parts = sorted(set(_PART.findall(text)))
@@ -148,14 +169,14 @@ def score_levels(methodology: str, max_score: float, scale_to_max: bool | None =
             "free", max_score, listed=listed, basis=f"levels listed: {found}; need 0 and another"
         )
     top = max(listed)
-    if top < max_score - EPS:
+    if top < max_score - SUM_TOLERANCE:
         return LevelRule(
             "free",
             max_score,
             listed=listed,
             basis=f"top level {_num(top)} is below the Max Score {_num(max_score)}",
         )
-    if top > max_score + EPS:  # a level the cell cannot take: never guessed
+    if top > max_score + SUM_TOLERANCE:  # a level the cell cannot take: never guessed
         if scale:
             factor = max_score / top
             return LevelRule(
@@ -166,7 +187,9 @@ def score_levels(methodology: str, max_score: float, scale_to_max: bool | None =
                 basis=f"scaled by {_num(round(factor, 4))}",
                 scaled=True,
             )
-        fit = tuple(sorted({round(v, 4) for v in listed if v <= max_score + EPS}, reverse=True))
+        fit = tuple(
+            sorted({round(v, 4) for v in listed if v <= max_score + SUM_TOLERANCE}, reverse=True)
+        )
         return LevelRule(
             "mismatch",
             max_score,

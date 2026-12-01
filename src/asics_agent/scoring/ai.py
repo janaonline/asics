@@ -30,7 +30,7 @@ from typing import Literal
 from openpyxl import load_workbook
 from pydantic import BaseModel, Field
 
-from asics_agent import cutoff, source_requirements
+from asics_agent import cutoff, reason_codes, source_requirements
 from asics_agent.bank_version import settings_version, write_sidecar
 from asics_agent.categories import ULG_UNIT_ID, agent_for
 from asics_agent.keep_awake import keep_awake
@@ -106,6 +106,9 @@ class AIRunReport:
     problems: list[str] = field(default_factory=list)
     log_path: Path | None = None
     reasons: dict[str, int] = field(default_factory=dict)  # REASONS key -> rows
+    reason_codes: dict[str, int] = field(
+        default_factory=dict
+    )  # reason_codes.REASON_CODES -> blank rows
 
 
 def ai_file(scoring_dir: Path, scoring_code: str) -> Path:
@@ -336,6 +339,8 @@ def _on_max_scale(value, spec, scale) -> tuple[object, str]:
 def _for_person(task: Task, sheet: QuestionSheet, reason: str, log: dict) -> ScoredCell:
     log["left_for_person"] = reason
     kind = next((k for start, k in _KIND_BY_START if reason.startswith(start)), "check_failed")
+    code = reason_codes.for_kind(kind, reason)
+    log["reason_code"] = code
     values = {sheet.comments_column: f"AI: left for a person. {reason}"}
     cell = ScoredCell(task, values if sheet.comments_column else {}, log, "needs_person")
     cell.kind, cell.detail = kind, reason
@@ -394,7 +399,11 @@ def zero_gate(settings, code: str, agency: str, answer, evidence: CityEvidence):
         return req, None, False
     rows = [c for c in evidence.all_citations if c.parastatal_id in (agency, ALL_PARASTATALS)]
     decision = source_requirements.decide_zero(
-        req, parastatal, rows or evidence.citations, rule=cutoff.rule_from(settings)
+        req,
+        parastatal,
+        rows or evidence.citations,
+        rule=cutoff.rule_from(settings),
+        policy=getattr(settings, "missing_required_source_policy", "block"),
     )
     return req, decision, source_requirements.ZERO_CHECKED in (answer.notes or "")
 
@@ -909,11 +918,23 @@ def run_ai_scoring(
             r = sheet.rows[cell.task.label]
             for column in [*sheet.evidence.values(), *(i.column for i in sheet.inputs)]:
                 ws.cell(row=r, column=column, value=None)  # replace the previous AI answer
+            code = reason_codes.for_kind(cell.kind, cell.detail) if cell.outcome != "scored" else ""
             for column, value in cell.values.items():
+                if column == sheet.comments_column:
+                    value = reason_codes.tag_comment(value, code)
                 ws.cell(row=r, column=column, value=value)
             setattr(report, cell.outcome, getattr(report, cell.outcome) + 1)
             if cell.kind:
                 report.reasons[cell.kind] = report.reasons.get(cell.kind, 0) + 1
+            if cell.outcome != "scored":
+                cell.log["reason_code"] = code
+                key = code or reason_codes.FINAL_CHECK
+                report.reason_codes[key] = report.reason_codes.get(key, 0) + 1
+                if not code:
+                    report.problems.append(
+                        f"Final check: {cell.task.label} / {cell.task.code} was left blank with no "
+                        f"reason recorded ({cell.kind or 'unknown'}). A person should look at it."
+                    )
             log.write(json.dumps(cell.log, default=str) + "\n")
     _summary_sheet(wb, template, results, details)
     wb.save(out)

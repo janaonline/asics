@@ -263,10 +263,10 @@ every stored file (= `golden_status = candidate`). Files never change, so a revi
 * **Tying a result to what produced it**: `scores.run_id -> runs (model, effort,
   agent_setup_fingerprint, bank_id)`. Comparing two runs' agreement with the same golden set shows
   whether a prompt or model change helped.
-* **"Agrees" rule**: exact match is the default (as `scores.py` "Same score?", tolerance 1e-9;
-  note the Excel "Agrees with AI?" column uses 0.001). **Open decision**, not chosen silently:
-  (a) exact, (b) within a tolerance, (c) same band (bands from the methodology), (d) same source
-  as well.
+* **"Agrees" rule**: **decided (Dec 2026)**: a match within `SUM_TOLERANCE = 0.02` (`scoring/tolerance.py`), the
+  same rule for the Compare workbook's "Agrees?", the Scores page's "Same score?", the eval report's Match and every
+  sum check (so DPG 7's 9.99 is 10). Applying it changed no existing "Agrees?" result on the data of 1 Dec 2026
+  (22 rows scored by both). Not used to decide: the same band, the same source (shown beside it).
 * **Not compared yet**: answer wording (the human template has none) and inputs beyond
   display. Comparing wording would need a human-written answer field or a rubric-based judge
   with its own validation; comparing inputs would need agreed input names across AI and templates.

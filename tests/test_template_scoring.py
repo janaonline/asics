@@ -321,8 +321,10 @@ def _scorer(
         category_settings(get_settings(), "parastatal"),
         required_sources=required,
         human_verified_sources=human,
-        scale_levels_to_max=scale,
+        scale_levels_to_max=scale is True,
     )
+    if scale != "category":  # the category's own list (DPG 4a to 4e) is off unless asked for
+        settings = dataclasses.replace(settings, scale_levels_questions=())
     task = ts.TemplateTask(section, code, "Testville", "State", "TWB", "Testville – TWB", unit)
     cell = ts.score_template_one(SimpleNamespace(settings=settings), task, spec, evidence, "run1")
     return cell, spec
@@ -1063,3 +1065,34 @@ def test_dpg_1a_takes_scenario_d_from_the_template_and_rejects_others(tmp_path):
     ok = ai.write("DPG 1a", row, {scenario.column: "d", acts.column: "yes"})
     assert ok.written == 2 and ai.wb[spec.sheet].cell(row, scenario.column).value == "D"
     assert ai.write("DPG 1a", row, {scenario.column: "E"}).written == 0
+
+
+def test_the_new_type_label_is_written_as_the_templates_own_name(tmp_path):
+    """The app says "Water Supply entity" and "Public Bus Transport entity"; the team's templates match the type
+    against their own Question_Index headers ("Water Supply Entity", "Public Bus Transport Operator"), so the
+    Configuration sheet gets the template's name, and 'Scored for types' keeps working."""
+    for section, template in _templates().items():
+        ai = fill.AITemplate(tmp_path / f"{section}.xlsx", template)
+        assert ai.ensure_unit("Testville", "TWB", "Water Supply entity") == []
+        assert ai.ensure_unit("Testville", "BUS", "Public Bus Transport entity") == []
+        types = {c.parastatal: c.parastatal_type for c in ai.config_rows()}
+        assert types["TWB"] == ai.template_type_name("Water Supply Entity")
+        assert types["BUS"] == ai.template_type_name("Public Bus Transport Operator")
+        assert types["TWB"].lower() == "water supply entity"
+        assert "operator" in types["BUS"].lower()
+
+
+def test_the_categorys_own_setting_scales_dpg_4a_to_4e_only(tmp_path, monkeypatch):
+    """scale_levels_to_max: DPG 4a, ... DPG 4e in the Parastatal file: 2 / 1 / 0 for these five, and a
+    mismatch on any other question is still left for a person."""
+    try:
+        cell, spec = _scorer(
+            tmp_path, monkeypatch, "DPG", "DPG 4b", _reply(score=1), scale="category"
+        )
+        assert cell.outcome == "scored" and cell.values[spec.score_column] == 1
+        cell, spec = _scorer(
+            tmp_path, monkeypatch, "DPG", "DPG 4b", _reply(score=5), scale="category"
+        )
+        assert cell.kind == "off_level" and "allowed scores are 2 / 1 / 0" in cell.detail
+    finally:
+        ts.set_scale_to_max(False)
