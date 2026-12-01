@@ -51,14 +51,33 @@ CAVEAT = (
     "not what a new city would score."
 )
 HISTORY_COLUMNS = [
-    "Date", "Label", "Git commit", "agent_setup fingerprint", "Bank version", "Model", "Settings changed",
-    "Split", "Human-scored rows", "Step 2 coverage", "Step 2 agreement", "Step 2 false zeros",
-    "Step 3 coverage", "Step 3 agreement", "Step 3 false zeros", "Sources captured (of human links)",
-    "Cost of the runs (US$)", "Minutes of the runs",
+    "Date",
+    "Label",
+    "Git commit",
+    "agent_setup fingerprint",
+    "Bank version",
+    "Model",
+    "Settings changed",
+    "Split",
+    "Human-scored rows",
+    "Step 2 coverage",
+    "Step 2 agreement",
+    "Step 2 false zeros",
+    "Step 3 coverage",
+    "Step 3 agreement",
+    "Step 3 false zeros",
+    "Sources captured (of human links)",
+    "Cost of the runs (US$)",
+    "Minutes of the runs",
+    "Question bank",
 ]
 
 
 # -- reading ------------------------------------------------------------------------------------------
+def _squash(raw: str) -> str:
+    return "".join(ch for ch in raw if ch not in " -").upper()
+
+
 def step2_table(settings, slug: str, unit_ids: dict, raw_to_code: dict) -> dict:
     """{(unit, code): {"status", "score", "source_needed"}} from the city's latest Step 2 answers workbook."""
     status = phase2_status(settings, slug)
@@ -74,7 +93,9 @@ def step2_table(settings, slug: str, unit_ids: dict, raw_to_code: dict) -> dict:
     out = {}
     for r in rows:
         unit = unit_ids.get(str(r[col["Parastatal"]] or "").casefold())
-        code = raw_to_code.get(str(r[col["Question ID"]] or ""))
+        # a question's spelling differs between question banks ("SC-4" now, "SC 4" earlier): match on the
+        # code without spaces and dashes, as Step 3 does
+        code = raw_to_code.get(_squash(str(r[col["Question ID"]] or "")))
         if unit and code:
             out[(unit, code)] = {
                 "status": str(r[col["Status"]] or "") if "Status" in col else "",
@@ -83,20 +104,41 @@ def step2_table(settings, slug: str, unit_ids: dict, raw_to_code: dict) -> dict:
     return out
 
 
-def load_everything() -> dict:
+def archived_files(settings) -> tuple[list[Path], list[Path]]:
+    """(AI scoring files, merged people's files) kept by the template-changed rule: the newest
+    `archive/<date>_earlier_template/` folder of scoring/<year>/ai and of scoring/<year>/merged. Empty lists
+    when nothing was archived yet."""
+    out = []
+    for folder in (settings.scoring_dir / "ai", settings.scoring_dir / "merged"):
+        newest = sorted((folder / "archive").glob("*_earlier_template")) if folder.exists() else []
+        out.append(
+            sorted(p for p in newest[-1].glob("*.xlsx") if not p.name.startswith(("~", ".")))
+            if newest
+            else []
+        )
+    return out[0], out[1]
+
+
+def load_everything(archived: bool = False) -> dict:
     settings = category_settings(get_settings(), "parastatal")
     bank, _ = load_bank(settings)
-    humans = cr.read_human(cr.human_files(settings))
+    ai_paths, human_paths = (
+        archived_files(settings) if archived else (cr.ai_files(settings), cr.human_files(settings))
+    )
+    if archived and not (ai_paths or human_paths):
+        raise SystemExit(
+            "No archived AI or merged files yet: they are archived the first time Step 3 or a merge runs "
+            "with the new templates (scoring/<year>/ai/archive/<date>_earlier_template/)."
+        )
+    humans = cr.read_human(human_paths)
     apply_provenance(humans, settings)
-    ais = cr.read_human(cr.ai_files(settings), "AI")
-    raw_to_code = {q.raw_id: q.id for q in bank.values()}
+    ais = cr.read_human(ai_paths, "AI")
+    raw_to_code = {_squash(q.raw_id): q.id for q in bank.values()}
     data = {"settings": settings, "bank": bank, "cities": {}}
     for name in CITIES:
         slug = name.lower()
         city = cr.find_city(settings, name)
-        comp = cr.compare_city_files(
-            settings, city, humans, human_paths=cr.human_files(settings), ai_reads=ais
-        )
+        comp = cr.compare_city_files(settings, city, humans, human_paths=human_paths, ai_reads=ais)
         ws = workspace_for(settings.outputs_dir, slug)
         parastatals, citations, _ = read_sources_workbook(sources_path(ws, slug), ws / "evidence")
         unit_ids = {}
@@ -121,7 +163,9 @@ def score_metrics(pairs: list[tuple[float, float | None]]) -> dict:
     return {
         "human_scored": n,
         "coverage": f"{len(scored)} of {n} ({100 * len(scored) / n:.0f}%)" if n else "-",
-        "agreement": f"{len(agree)} of {len(scored)} ({100 * len(agree) / len(scored):.0f}%)" if scored else "-",
+        "agreement": f"{len(agree)} of {len(scored)} ({100 * len(agree) / len(scored):.0f}%)"
+        if scored
+        else "-",
         "false_zeros": len(false0),
     }
 
@@ -136,7 +180,12 @@ def acquisition(rows: list[dict], data: dict) -> dict:
             if key in seen:
                 continue
             seen.add(key)
-            mine = [c for c in cits if c.parastatal_id in (r["parastatal"], "All parastatals") and normalise_url(c.url) == key[2]]
+            mine = [
+                c
+                for c in cits
+                if c.parastatal_id in (r["parastatal"], "All parastatals")
+                and normalise_url(c.url) == key[2]
+            ]
             ver = [c for c in mine if c.verification_status == "Verified"]
             if any(c.human_verified for c in ver):
                 tally["human-verified"] += 1
@@ -165,8 +214,17 @@ def table_for(rows: list[dict], data: dict) -> dict:
         h = r["human_score"]
         s2.append((h, a2.get("score")))
         by_status[a2.get("status") or "no answer"].append((h, a2.get("score")))
-        s3.append((h, cmp_row.ai_score if cmp_row is not None and cmp_row.ai_score_from == "Step 3" else None))
-        by_origin[(cmp_row.source_origin if cmp_row is not None else "") or "App-found"].append((h, a2.get("score")))
+        s3.append(
+            (
+                h,
+                cmp_row.ai_score
+                if cmp_row is not None and cmp_row.ai_score_from == "Step 3"
+                else None,
+            )
+        )
+        by_origin[(cmp_row.source_origin if cmp_row is not None else "") or "App-found"].append(
+            (h, a2.get("score"))
+        )
     return {
         "step2": score_metrics(s2),
         "step3": score_metrics(s3),
@@ -185,75 +243,187 @@ def usage_runs(settings) -> list[dict]:
             continue
         minutes = None
         try:
-            minutes = round((datetime.fromisoformat(d["finished"]) - datetime.fromisoformat(d["started"])).total_seconds() / 60, 1)
+            minutes = round(
+                (
+                    datetime.fromisoformat(d["finished"]) - datetime.fromisoformat(d["started"])
+                ).total_seconds()
+                / 60,
+                1,
+            )
         except (KeyError, TypeError, ValueError):
             pass
-        out.append({"file": f.name, "step": d.get("step"), "cities": ", ".join(d.get("cities") or []), "usd": d.get("total_usd"), "minutes": minutes})
+        out.append(
+            {
+                "file": f.name,
+                "step": d.get("step"),
+                "cities": ", ".join(d.get("cities") or []),
+                "usd": d.get("total_usd"),
+                "minutes": minutes,
+            }
+        )
     return out
 
 
 # -- output -------------------------------------------------------------------------------------------
+def unchanged(rows: list[dict]) -> list[dict]:
+    """The rows whose question did not change in the 24 Nov 2026 bank (methodology_changed is false)."""
+    return [r for r in rows if not r.get("methodology_changed")]
+
+
+def without_human_score(data: dict) -> list[str]:
+    """Scored questions of the current bank that no row of the eval set covers: "no human score yet"."""
+    covered = {r["question"] for r in data["rows"]} if "rows" in data else set()
+    return sorted(q.id for q in data["bank"].values() if not q.is_rollup and q.id not in covered)
+
+
 def split_rows(rows: list[dict]) -> dict[str, list[dict]]:
-    return {"dev": [r for r in rows if r["split"] == "dev"], "test": [r for r in rows if r["split"] == "test"], "both": rows}
+    return {
+        "dev": [r for r in rows if r["split"] == "dev"],
+        "test": [r for r in rows if r["split"] == "test"],
+        "both": rows,
+    }
 
 
-def write_results(path: Path, rows: list[dict], data: dict, runs: list[dict]) -> dict:
+def write_results(
+    path: Path, rows: list[dict], data: dict, runs: list[dict], bank_label: str = ""
+) -> dict:
     wb = Workbook()
     wb.remove(wb.active)
     summary = {}
-    for level, keyfn in (("Overall", lambda r: "all"), ("By city", lambda r: r["city"]), ("By parastatal", lambda r: f"{r['city']} / {r['parastatal']}")):
-        ws = wb.create_sheet(level)
-        head = ["Group", "Split", "Human-scored rows", "Step 2 coverage", "Step 2 agreement", "Step 2 false zeros",
-                "Step 3 coverage", "Step 3 agreement", "Step 3 false zeros", "Links cited", "Captured", "Found by the app", "Human-verified", "Not captured"]
+    levels = [
+        ("Overall", lambda r: "all", rows),
+        ("Overall (unchanged questions)", lambda r: "all", unchanged(rows)),
+        ("By city", lambda r: r["city"], rows),
+        ("By parastatal", lambda r: f"{r['city']} / {r['parastatal']}", rows),
+    ]
+    for level, keyfn, level_rows in levels:
+        if not level_rows:
+            continue
+        ws = wb.create_sheet(level[:31])
+        head = [
+            "Group",
+            "Split",
+            "Human-scored rows",
+            "Step 2 coverage",
+            "Step 2 agreement",
+            "Step 2 false zeros",
+            "Step 3 coverage",
+            "Step 3 agreement",
+            "Step 3 false zeros",
+            "Links cited",
+            "Captured",
+            "Found by the app",
+            "Human-verified",
+            "Not captured",
+        ]
         ws.append(head)
         for c in ws[1]:
             c.font = Font(bold=True)
-        groups = sorted({keyfn(r) for r in rows})
+        groups = sorted({keyfn(r) for r in level_rows})
         for g in groups:
-            for split, sub in split_rows([r for r in rows if keyfn(r) == g]).items():
+            for split, sub in split_rows([r for r in level_rows if keyfn(r) == g]).items():
                 if not sub:
                     continue
                 t = table_for(sub, data)
-                ws.append([g, split, t["step2"]["human_scored"], t["step2"]["coverage"], t["step2"]["agreement"], t["step2"]["false_zeros"],
-                           t["step3"]["coverage"], t["step3"]["agreement"], t["step3"]["false_zeros"],
-                           t["acquisition"]["links_cited"], t["acquisition"]["captured"], t["acquisition"]["found by the app"],
-                           t["acquisition"]["human-verified"], t["acquisition"]["not captured"]])
+                ws.append(
+                    [
+                        g,
+                        split,
+                        t["step2"]["human_scored"],
+                        t["step2"]["coverage"],
+                        t["step2"]["agreement"],
+                        t["step2"]["false_zeros"],
+                        t["step3"]["coverage"],
+                        t["step3"]["agreement"],
+                        t["step3"]["false_zeros"],
+                        t["acquisition"]["links_cited"],
+                        t["acquisition"]["captured"],
+                        t["acquisition"]["found by the app"],
+                        t["acquisition"]["human-verified"],
+                        t["acquisition"]["not captured"],
+                    ]
+                )
                 if level == "Overall":
                     summary[split] = t
+                elif level.startswith("Overall (unchanged"):
+                    summary[f"{split} (unchanged questions)"] = t
         for col in "ABCDEFGHIJKLMN":
             ws.column_dimensions[col].width = 22
     ws = wb.create_sheet("Step 2 by status and origin")
-    ws.append(["Split", "Kind", "Value", "Human-scored rows", "Coverage", "Agreement", "False zeros"])
+    ws.append(
+        ["Split", "Kind", "Value", "Human-scored rows", "Coverage", "Agreement", "False zeros"]
+    )
     for split, sub in split_rows(rows).items():
         t = table_for(sub, data)
         for kind, block in (("Status", t["by_status"]), ("Source origin", t["by_origin"])):
             for k, m in block.items():
-                ws.append([split, kind, k, m["human_scored"], m["coverage"], m["agreement"], m["false_zeros"]])
+                ws.append(
+                    [
+                        split,
+                        kind,
+                        k,
+                        m["human_scored"],
+                        m["coverage"],
+                        m["agreement"],
+                        m["false_zeros"],
+                    ]
+                )
     ws = wb.create_sheet("Runs (cost and time)")
     ws.append(["Usage file", "Step", "Cities", "US$", "Minutes"])
     for r in runs:
         ws.append([r["file"], r["step"], r["cities"], r["usd"], r["minutes"]])
     ws = wb.create_sheet("Read me")
+    ws.append(
+        [f"Question bank: {bank_label or 'not labelled'} (current bank {data['bank_name']})."]
+    )
+    ws.append(
+        [
+            "'Overall (unchanged questions)' leaves out the rows whose question changed in the 24 Nov 2026 question "
+            "bank (methodology_changed in data/eval_set.yaml): a score made before then answered the earlier version. "
+            "Compare runs made with different banks on that sheet only."
+        ]
+    )
+    gaps = without_human_score(data)
+    if gaps:
+        ws.append([f"No human score yet: {', '.join(gaps)}."])
     ws.append([CAVEAT])
-    ws.append(["Rows are the questions people scored in data/eval_set.yaml (answerable questions only, no roll-ups); dev and test halves are balanced by section and by zero versus points."])
+    ws.append(
+        [
+            "Rows are the questions people scored in data/eval_set.yaml (answerable questions only, no roll-ups); dev and test halves are balanced by section and by zero versus points."
+        ]
+    )
     path.parent.mkdir(parents=True, exist_ok=True)
     wb.save(path)
     return summary
 
 
 def settings_changed(settings) -> str:
-    names = ["required_sources", "human_verified_sources", "crawl_max_pages", "crawl_incomplete_on_dead_link", "find_sources_max_uses", "max_evidence_chars", "batch_answers"]
+    names = [
+        "required_sources",
+        "human_verified_sources",
+        "crawl_max_pages",
+        "crawl_incomplete_on_dead_link",
+        "find_sources_max_uses",
+        "max_evidence_chars",
+        "batch_answers",
+    ]
     out = []
     for n in names:
-        default = Settings.__dataclass_fields__[n].default if n in Settings.__dataclass_fields__ else None
+        default = (
+            Settings.__dataclass_fields__[n].default if n in Settings.__dataclass_fields__ else None
+        )
         if getattr(settings, n, None) != default:
             out.append(f"{n}={getattr(settings, n, None)}")
     return "; ".join(out) or "none"
 
 
-def record(label: str, summary: dict, data: dict, runs: list[dict]) -> None:
+def record(label: str, summary: dict, data: dict, runs: list[dict], bank_label: str = "") -> None:
+    """Append one row per split to the history workbook. Rows already there are never changed or removed
+    (the baseline stays); a "Question bank" column is added at the end when the workbook lacks it."""
     settings = data["settings"]
-    commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=PROJECT_ROOT).stdout.strip()
+    commit = subprocess.run(
+        ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=PROJECT_ROOT
+    ).stdout.strip()
     version = bv.bank_version(settings.question_bank, data["bank"])
     if HISTORY.exists():
         wb = load_workbook(HISTORY)
@@ -266,38 +436,101 @@ def record(label: str, summary: dict, data: dict, runs: list[dict]) -> None:
         ws.append(HISTORY_COLUMNS)
         for c in ws[1]:
             c.font = Font(bold=True)
+    if "Question bank" not in [c.value for c in ws[1]]:
+        ws.cell(1, ws.max_column + 1, "Question bank").font = Font(bold=True)
+    bank_col = [c.value for c in ws[1]].index("Question bank") + 1
     cost = round(sum(r["usd"] or 0 for r in runs), 2)
     minutes = round(sum(r["minutes"] or 0 for r in runs), 1)
     for split in ("dev", "test", "both"):
         t = summary.get(split)
         if not t:
             continue
-        ws.append([datetime.now().isoformat(timespec="minutes"), label, commit, fingerprint(settings.agent_setup_dir),
-                   version.version if version else "", settings.model, settings_changed(settings), split,
-                   t["step2"]["human_scored"], t["step2"]["coverage"], t["step2"]["agreement"], t["step2"]["false_zeros"],
-                   t["step3"]["coverage"], t["step3"]["agreement"], t["step3"]["false_zeros"], t["acquisition"]["captured"], cost, minutes])
+        ws.append(
+            [
+                datetime.now().isoformat(timespec="minutes"),
+                label,
+                commit,
+                fingerprint(settings.agent_setup_dir),
+                version.version if version else "",
+                settings.model,
+                settings_changed(settings),
+                split,
+                t["step2"]["human_scored"],
+                t["step2"]["coverage"],
+                t["step2"]["agreement"],
+                t["step2"]["false_zeros"],
+                t["step3"]["coverage"],
+                t["step3"]["agreement"],
+                t["step3"]["false_zeros"],
+                t["acquisition"]["captured"],
+                cost,
+                minutes,
+            ]
+        )
+        ws.cell(ws.max_row, bank_col, bank_label)
     wb.save(HISTORY)
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--eval-set", type=Path, default=PROJECT_ROOT / "data" / "eval_set.yaml")
-    ap.add_argument("--out", type=Path, default=EVALS / f"eval_results_{datetime.now():%Y%m%d}.xlsx")
-    ap.add_argument("--record", metavar="LABEL", help="also add one row per split to the evals history workbook")
+    ap.add_argument(
+        "--out", type=Path, default=EVALS / f"eval_results_{datetime.now():%Y%m%d}.xlsx"
+    )
+    ap.add_argument(
+        "--record", metavar="LABEL", help="also add one row per split to the evals history workbook"
+    )
+    ap.add_argument(
+        "--bank-label",
+        default="",
+        help='name the question bank of these numbers, e.g. "bank v1" (25 Nov) or "bank v2"',
+    )
+    ap.add_argument(
+        "--archived",
+        action="store_true",
+        help="read the AI and merged files kept by the template-changed rule (the earlier bank's work) instead of the live ones",
+    )
+    ap.add_argument(
+        "--unchanged-only",
+        action="store_true",
+        help="count only the rows whose question did not change",
+    )
     args = ap.parse_args(argv)
     rows = yaml.safe_load(args.eval_set.read_text())["rows"]
-    data = load_everything()
+    data = load_everything(args.archived)
+    data["rows"] = rows
+    from asics_agent import bank_version as _bv
+
+    data["bank_name"] = _bv.bank_version(data["settings"].question_bank, data["bank"]).version
+    if args.unchanged_only:
+        rows = unchanged(rows)
     runs = usage_runs(data["settings"])
-    summary = write_results(args.out, rows, data, runs)
+    summary = write_results(args.out, rows, data, runs, args.bank_label)
+    if args.bank_label:
+        print(f"Question bank of these numbers: {args.bank_label}")
     print(CAVEAT, "\n")
-    for split in ("dev", "test", "both"):
+    for split in (
+        "dev",
+        "test",
+        "both",
+        "dev (unchanged questions)",
+        "test (unchanged questions)",
+        "both (unchanged questions)",
+    ):
+        if split not in summary:
+            continue
         t = summary[split]
-        print(f"[{split}] {t['step2']['human_scored']} rows | Step 2: coverage {t['step2']['coverage']}, agreement {t['step2']['agreement']}, false zeros {t['step2']['false_zeros']}"
-              f" | Step 3: coverage {t['step3']['coverage']}, agreement {t['step3']['agreement']}, false zeros {t['step3']['false_zeros']}"
-              f" | links captured {t['acquisition']['captured']} (app {t['acquisition']['found by the app']}, human-verified {t['acquisition']['human-verified']}, not captured {t['acquisition']['not captured']})")
+        print(
+            f"[{split}] {t['step2']['human_scored']} rows | Step 2: coverage {t['step2']['coverage']}, agreement {t['step2']['agreement']}, false zeros {t['step2']['false_zeros']}"
+            f" | Step 3: coverage {t['step3']['coverage']}, agreement {t['step3']['agreement']}, false zeros {t['step3']['false_zeros']}"
+            f" | links captured {t['acquisition']['captured']} (app {t['acquisition']['found by the app']}, human-verified {t['acquisition']['human-verified']}, not captured {t['acquisition']['not captured']})"
+        )
+    gaps = without_human_score(data)
+    if gaps:
+        print(f"\nNo human score yet: {', '.join(gaps)}")
     print(f"\nwrote {args.out}")
     if args.record:
-        record(args.record, summary, data, runs)
+        record(args.record, summary, data, runs, args.bank_label)
         print(f"added a row per split to {HISTORY}")
     return 0
 

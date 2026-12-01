@@ -172,14 +172,12 @@ def test_invalid_values_are_rejected_not_written(tmp_path):
     assert sc.write("UPD 1a", r, {s.score_column: -1}).written == 0
     assert sc.write("UPD 1a", r, {s.score_column: 2.5}).written == 1
     dpg4 = fill.AITemplate(tmp_path / "y.xlsx", _templates()["DPG"])
-    q4 = dpg4.specs["DPG 4"]
-    assert q4.max_score is None
-    assert (
-        dpg4.write(
-            "DPG 4", dpg4.ensure_row("DPG 4", "Testville", "TWB"), {q4.score_column: 3}
-        ).written
-        == 0
-    )
+    assert "DPG 4" not in dpg4.specs  # 24 Nov 2026: replaced by DPG 4a to 4e
+    q4 = dpg4.specs["DPG 4a"]
+    assert q4.max_score == 2  # the Points cell takes 0 to 2
+    row4 = dpg4.ensure_row("DPG 4a", "Testville", "TWB")
+    assert dpg4.write("DPG 4a", row4, {q4.score_column: 5}).written == 0  # above the Max Score
+    assert dpg4.write("DPG 4a", row4, {q4.score_column: 2}).written == 1
 
 
 @needs_calc
@@ -274,6 +272,7 @@ def _scorer(
     prompts=None,
     status="Answered — Verified Source",
     human=True,
+    scale=False,
 ):
     ai = fill.AITemplate(tmp_path / f"{section}.xlsx", _templates()[section])
     spec = ai.specs[code]
@@ -322,6 +321,7 @@ def _scorer(
         category_settings(get_settings(), "parastatal"),
         required_sources=required,
         human_verified_sources=human,
+        scale_levels_to_max=scale,
     )
     task = ts.TemplateTask(section, code, "Testville", "State", "TWB", "Testville – TWB", unit)
     cell = ts.score_template_one(SimpleNamespace(settings=settings), task, spec, evidence, "run1")
@@ -386,10 +386,13 @@ def test_the_prompt_tells_the_scorer_which_scale_to_use(tmp_path):
         return ts.build_prompt(task, spec, answer, [], "Parastatal")
 
     upd1a = prompt("UPD", "UPD 1a")
-    assert "ALLOWED SCORES: 5 / 2.5 / 0." in upd1a and "enter 5 for it" in upd1a
-    assert "SCALE:" not in upd1a  # no proportional conversion any more
+    assert (
+        "ALLOWED SCORES: 5 / 2.5 / 0." in upd1a
+    )  # the methodology says 5 / 2.5 / 0 since 24 Nov 2026
+    assert "SCALE" not in upd1a and "enter" not in upd1a.split("ALLOWED SCORES")[1].split("\n")[0]
     assert "ALLOWED SCORES: 5 / 0." in prompt("UPD", "UPD 1b")
-    assert "ALLOWED SCORES: 10 / 0." in prompt("DPG", "DPG 6")
+    dpg6 = prompt("DPG", "DPG 6")
+    assert "ALLOWED SCORES: 10 / 5 / 0." in dpg6 and "Part A + Part B" in dpg6
     partial = prompt("UPD", "UPD 3a")
     assert "PARTIAL CREDIT" in partial and "ALLOWED SCORES" not in partial
 
@@ -628,7 +631,7 @@ def test_the_prompt_lists_the_template_inputs_and_the_score_line(tmp_path):
     task = ts.TemplateTask("DPG", "DPG 1a", "Testville", "S", "TWB", "l", unit)
     answer = StepTwoAnswer("Answered", "a", "TWB-01", "q", "", "")
     prompt = ts.build_prompt(task, ai.specs["DPG 1a"], answer, [], "Parastatal")
-    assert "INPUT COLUMNS" in prompt and "Allowed values: A / B / C." in prompt
+    assert "INPUT COLUMNS" in prompt and "Allowed values: A / B / C / D." in prompt  # scenario D
     assert "SCORE:" not in prompt  # DPG 1a is calculated
     typed = ts.build_prompt(
         task,
@@ -982,3 +985,81 @@ def test_upd_3a_zero_needs_the_act_and_its_rules(tmp_path, monkeypatch):
     assert cell.outcome == "needs_person" and cell.kind == "zero_gate"
     assert "Missing: Rules made under the Act [RULES]" in cell.detail
     assert spec.score_column not in cell.values
+
+
+# -- scale mismatch (DPG 4a to 4e: the methodology lists 5 / 2.5 / 0, the Max Score is 2) ----------------
+@pytest.mark.parametrize("score", [5, 2.5, 2])
+def test_a_scale_mismatch_is_not_written_and_left_for_a_person(tmp_path, monkeypatch, score):
+    """Setting off (the default): nothing is guessed or converted."""
+    cell, spec = _scorer(tmp_path, monkeypatch, "DPG", "DPG 4a", _reply(score=score))
+    assert cell.outcome == "needs_person" and cell.kind == "scale_mismatch"
+    assert "scale mismatch" in cell.detail and f"{score:g}" in cell.detail
+    assert spec.score_column not in cell.values
+    assert "Score not written" in cell.values.get(spec.column_for("comments"), "Score not written")
+
+
+def test_a_zero_on_a_scale_mismatch_question_is_still_allowed(tmp_path, monkeypatch):
+    cell, spec = _scorer(tmp_path, monkeypatch, "DPG", "DPG 4a", _reply(score=0))
+    assert cell.outcome == "scored" and cell.values[spec.score_column] == 0
+
+
+def test_the_prompt_says_scale_mismatch_when_off_and_the_scaled_levels_when_on(tmp_path):
+    unit = Parastatal(id="TWB", name="x", type="water_supply_entity")
+    answer = StepTwoAnswer("Answered", "a", "TWB-01", "q", "", "")
+    spec = fill.AITemplate(tmp_path / "d.xlsx", _templates()["DPG"]).specs["DPG 4a"]
+    task = ts.TemplateTask("DPG", "DPG 4a", "T", "S", "TWB", "l", unit)
+    try:
+        ts.set_scale_to_max(False)
+        off = ts.build_prompt(task, spec, answer, [], "Parastatal")
+        assert "SCALE MISMATCH" in off and "5 / 2.5 / 0" in off and "ALLOWED SCORES" not in off
+        ts.set_scale_to_max(True)
+        on = ts.build_prompt(task, spec, answer, [], "Parastatal")
+        assert "ALLOWED SCORES: 2 / 1 / 0." in on and "scaled in proportion" in on
+    finally:
+        ts.set_scale_to_max(False)
+
+
+@pytest.mark.parametrize(
+    "score, ok", [(2, True), (1, True), (0, True), (5, False), (2.5, False), (1.5, False)]
+)
+def test_with_the_setting_on_the_levels_are_scaled_to_the_max_score(
+    tmp_path, monkeypatch, score, ok
+):
+    try:
+        cell, spec = _scorer(
+            tmp_path, monkeypatch, "DPG", "DPG 4a", _reply(score=score), scale=True
+        )
+    finally:
+        ts.set_scale_to_max(False)
+    if ok:
+        assert cell.outcome == "scored" and cell.values[spec.score_column] == score
+    else:
+        assert cell.outcome == "needs_person" and cell.kind == "off_level"
+        assert "allowed scores are 2 / 1 / 0" in cell.detail
+
+
+# -- DPG 6: two parts of 5, a total of 0, 5 or 10 -------------------------------------------------------
+@pytest.mark.parametrize("score, ok", [(10, True), (5, True), (0, True), (3, False), (7.5, False)])
+def test_dpg_6_takes_the_totals_of_its_two_parts(tmp_path, monkeypatch, score, ok):
+    cell, spec = _scorer(tmp_path, monkeypatch, "DPG", "DPG 6", _reply(score=score))
+    assert spec.max_score == 10
+    if ok:
+        assert cell.outcome == "scored" and cell.values[spec.score_column] == score
+    else:
+        assert cell.kind == "off_level" and "allowed scores are 10 / 5 / 0" in cell.detail
+
+
+# -- DPG 1a: scenario D ----------------------------------------------------------------------------------
+def test_dpg_1a_takes_scenario_d_from_the_template_and_rejects_others(tmp_path):
+    ai = fill.AITemplate(tmp_path / "d.xlsx", _templates()["DPG"])
+    ai.ensure_unit("Testville", "TWB", "Water Supply Entity")
+    spec = ai.specs["DPG 1a"]
+    scenario, acts = spec.inputs[0], spec.inputs[1]
+    assert (
+        scenario.options == ["A", "B", "C", "D"]
+        and "D partially devolved discretionary" in scenario.header
+    )
+    row = ai.ensure_row("DPG 1a", "Testville", "TWB")
+    ok = ai.write("DPG 1a", row, {scenario.column: "d", acts.column: "yes"})
+    assert ok.written == 2 and ai.wb[spec.sheet].cell(row, scenario.column).value == "D"
+    assert ai.write("DPG 1a", row, {scenario.column: "E"}).written == 0

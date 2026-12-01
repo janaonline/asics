@@ -8,7 +8,7 @@ import pytest
 from asics_agent import source_requirements as sr
 from asics_agent.models import Parastatal, Source
 
-NO_ZERO_RULE = {"DPG 4", "DPG 7a", "SC 12b"}
+NO_ZERO_RULE = {"DPG 7a", "SC 12b"}  # (DPG 4 had none until 24 Nov 2026: it is a roll-up now)
 
 
 @pytest.fixture
@@ -46,9 +46,9 @@ def make_source(tmp_path):
 
 
 # -- the table ------------------------------------------------------------------------------------
-def test_table_has_the_52_scored_questions_as_drafts():
+def test_table_has_the_56_scored_questions_as_drafts():
     table = sr.load()
-    assert len(table.requirements) == 52
+    assert len(table.requirements) == 56  # 52 - DPG 4 (a roll-up now) + DPG 4a to 4e
     assert {r.review_status for r in table.requirements.values()} == {"draft"}
     none = {r.code for r in table.requirements.values() if not r.has_zero_rule}
     assert none == NO_ZERO_RULE
@@ -181,6 +181,7 @@ def test_a_question_with_no_zero_condition_has_no_rule(agency, make_source):
     for code in sorted(NO_ZERO_RULE):
         gate = sr.check(sr.required_for(code), agency, [make_source("ACT")])
         assert gate.state == "no_rule"
+    assert sr.required_for("DPG 4") is None  # a roll-up: nothing to require
     assert sr.decide_zero(sr.required_for("DPG 4"), agency, []).state == "no_rule"
     assert sr.check(None, agency, []).state == "no_rule"
 
@@ -274,8 +275,62 @@ def test_the_zero_audit_names_the_copy_type_of_each_document_a_zero_rests_on():
     audit = sr.audit_zero(
         req,
         agency,
-        [src("AAA-01", "ACT", "read by Claude (scan)"), src("AAA-02", "RULES", "ARCHIVED 2026-05-01")],
+        [
+            src("AAA-01", "ACT", "read by Claude (scan)"),
+            src("AAA-02", "RULES", "ARCHIVED 2026-05-01"),
+        ],
     )
     assert audit["copies"] == (
         "AAA-01: read by Claude (scan); AAA-02: ARCHIVED 2026-05-01 (cannot support a zero)"
     )
+
+
+# -- the questions added or changed on 24 Nov 2026 -------------------------------------------------------
+def test_the_table_has_one_row_for_every_scored_question_of_the_bank_and_follows_its_text():
+    from asics_agent.categories import category_settings, load_bank
+    from asics_agent.config import get_settings
+
+    bank, _ = load_bank(category_settings(get_settings(), "parastatal"))
+    scored = {q.id: q for q in bank.values() if not q.is_rollup}
+    table = sr.load()
+    assert {sr.code_key(c) for c in scored} == set(table.requirements)
+    squash = lambda s: " ".join((s or "").split())  # noqa: E731
+    for code, q in scored.items():
+        req = sr.required_for(code)
+        assert squash(req.evidence) == squash(q.evidence_requirement), code
+        assert squash(req.check) == squash(sr.check_line(q) or req.check), code
+
+
+def test_dpg_4a_to_4e_need_the_parastatals_act_and_are_drafts_for_the_team_to_decide():
+    for code in ("DPG 4a", "DPG 4b", "DPG 4c", "DPG 4d", "DPG 4e"):
+        req = sr.required_for(code)
+        assert req.zero_kind == "absence" and req.level == "Law/Policy" and req.law_policy
+        assert req.groups == (
+            ("LEGAL_BASE",),
+        )  # the Act; the constitution document where there is none
+        assert req.review_status == "draft" and req.needs_decision
+        assert "Check the relevant Parastatal Act" in req.check
+        assert req.scan and req.scan[0]
+
+
+def test_dpg_4a_zero_needs_the_act_or_for_an_agency_with_none_its_constitution_document(
+    agency, make_source
+):
+    req = sr.required_for("DPG 4a")
+    assert sr.check(req, agency, []).state == "missing"
+    assert sr.check(req, agency, [make_source("ACT")]).state == "allowed"
+    no_act = Parastatal(id="CCC", name="Sample Company", type="other", governing_act="")
+    assert sr.check(req, no_act, [make_source("ACT")]).state == "missing"  # not its parent Act
+    assert sr.check(req, no_act, [make_source("CONSTITUTION")]).state == "allowed"
+
+
+def test_sc_6a_to_7b_take_the_new_evidence_text_and_keep_the_stricter_groups():
+    # the Act questions name the enabling act; the website questions name the website (both new on 24 Nov)
+    for code in ("SC 6a", "SC 7a"):
+        assert sr.required_for(code).evidence == "Enabling act of the relevant parastatal"
+        # the Check sentence says "Act and rules": the union is kept, and the team is asked
+        assert sr.required_for(code).groups == (("LEGAL_BASE",), ("RULES",))
+        assert sr.required_for(code).needs_decision
+    for code in ("SC 6b", "SC 7b"):
+        assert sr.required_for(code).evidence == "Website of the relevant parastatal"
+        assert sr.required_for(code).groups == (("WEB",), ("WEBPAGE",))

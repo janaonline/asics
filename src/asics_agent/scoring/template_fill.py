@@ -475,22 +475,44 @@ class AITemplate:
         return SaveResult(self.path, calculated, problems)
 
 
+def archive_prior(path: Path, sidecars: list[Path], day: str | None = None) -> Path:
+    """Keep a file made from an earlier template: copy it (and its sidecar files) into
+    `<its folder>/archive/<date>_earlier_template/` before it is replaced. The archived copy stays
+    readable by the Scores page, Compare and the eval (they read the archive folder too)."""
+    day = day or datetime.now().strftime("%Y-%m-%d")
+    folder = path.parent / "archive" / f"{day}_earlier_template"
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / path.name
+    n = 1
+    while target.exists():
+        target = folder / f"{path.stem}__{n}{path.suffix}"
+        n += 1
+    shutil.copyfile(path, target)
+    for side in sidecars:
+        if side.exists():
+            shutil.copyfile(side, folder / (target.stem + side.name[len(path.stem) :]))
+    return target
+
+
 def open_ai_template(path: Path, template: Path, carry_over=None) -> tuple[AITemplate, list[str]]:
     """The AI workbook at `path`, made from `template`. If the template changed since the AI file
-    was made, the file is rebuilt from the new template and what the AI wrote is carried over by
-    (sheet, city, parastatal, header); anything that can't move is reported."""
+    was made, the old file is ARCHIVED (kept, readable) and a new file is started from the new
+    template. `carry_over` may move what the AI wrote for questions that did not change;
+    anything that can't move is reported."""
     notes: list[str] = []
     info = read_info(path)
     current = template_hash(template)
     if path.exists() and info.get("template_sha256") and info["template_sha256"] != current:
+        kept = archive_prior(path, [path.with_name(path.stem + INFO_SUFFIX)])
         old = path.with_name(path.stem + ".previous.xlsx")
         shutil.copyfile(path, old)
         path.unlink()
         ai = AITemplate(path, template)
         notes.append(
-            f"The template {Path(template).name} changed since {path.name} was made: the file was "
-            "rebuilt from the new template. What the AI had written was carried over where the "
-            "question, row and column still exist."
+            f"The template {Path(template).name} changed since {path.name} was made: the old file "
+            f"was kept as {kept.parent.parent.name}/{kept.parent.name}/{kept.name} and a new file was "
+            "started from the new template. Work on questions that did not change was carried over; "
+            "run Step 3 again for the rest."
         )
         if carry_over is not None:
             notes += carry_over(ai, old)

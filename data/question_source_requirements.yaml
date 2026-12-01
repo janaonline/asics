@@ -1,6 +1,6 @@
 # Which sources a question needs before a score of 0 is allowed (Parastatal category).
 #
-# One row per scored question (52). Built from the question bank's "Check ..." sentence and its
+# One row per scored question (56). Built from the question bank's "Check ..." sentence and its
 # Evidence / Source Requirement; each row is derived twice and the final row is the UNION of the two
 # (stricter). review_status "draft": nothing here has been reviewed by a person. When unsure, a row
 # requires MORE: an over-strict row only keeps today's blank, a loose row could allow a false zero.
@@ -45,14 +45,13 @@ questions:
     - [WEB]
     check: Check the latest available plan-making cycle for evidence of ULG participation in the parastatal’s plan-making
       process, irrespective of whether such participation is legally mandated.
-    evidence: Evidence may include plan documents, consultation records, meeting minutes, ULG resolutions/comments,
-      responses to ULG inputs, or information published on the parastatal website.
+    evidence: Evidence may include plan documents, consultation records, meeting minutes, ULG resolutions/comments, responses
+      to ULG inputs, or information published on the parastatal/ULG website.
     zero_sentences: [Score 0 where there is no such evidence.]
     scan: [plan, ULG|municipal|urban local|local authorit|local bod|councillor|mayor|consult]
     review_status: draft
     needs_decision: true
-    why: 'Check sentence gives [''PLANS''], Evidence gives [''MINUTES'', ''PLANS'', ''WEB'']; the union is used; ''evidence
-      may include'' list: not all items required'
+    why: Check sentence gives ['PLANS'], Evidence gives ['MINUTES', 'PLANS', 'WEB']; the union is used
     note: ''
     pass1_check: [PLANS]
     pass2_evidence: [MINUTES, PLANS, WEB]
@@ -80,15 +79,15 @@ questions:
     - [PLANS, SECTORPLAN]
     check: Check the Board’s current water supply/sewerage master plan, or equivalent sectoral planning document,
       together with the applicable Master Plan.
-    evidence: Water supply entity's current water supply/sewerage master plan or equivalent sectoral planning document;
-      applicable Master Plan/Development Plan/Metropolitan or Regional Plan; land-use conversion/regularisation records
-      for major treatment plants or trunk infrastructure, where available.
+    evidence: Water Supply Board's current water supply/sewerage master plan or equivalent sectoral planning document; applicable
+      Master Plan/Development Plan/Metropolitan or Regional Plan; land-use conversion/regularisation records for major treatment
+      plants or trunk infrastructure, where available.
     zero_sentences: [Score 0 if there is no identifiable evidence that the Master Plan or its spatial/population framework
         informs water planning.]
     scan: ['master plan|development plan|land[- ]use|regional plan|metropolitan plan|spatial|zoning', water|sewer|supply|treatment|plan]
     review_status: draft
     needs_decision: false
-    why: ''
+    why: Check sentence gives ['PLANS'], Evidence gives ['PLANS']; the union is used
     note: ''
     pass1_check: [PLANS]
     pass2_evidence: [PLANS]
@@ -136,29 +135,29 @@ questions:
     check: Check the Water Supply Board/utility Act, rules, tariff regulations and other binding legal instruments.
       Assess whether the legal framework requires the Board to address the needs of economically vulnerable groups
       and women in decisions relating to access, affordability and service delivery.
-    evidence: Water supply entity/utility Act, water and sanitation legislation, tariff regulations, service rules,
-      State policies and other applicable binding instruments
+    evidence: Water Supply Board/utility Act, water and sanitation legislation, tariff regulations, service rules, State policies
+      and other applicable binding instruments
     zero_sentences: ['Score 0: No specific legal provision addressing affordability or access for economically vulnerable
         groups is found.', 'Score 0: No specific legal provision addressing women’s access or service-delivery needs
         is found.']
     scan: [afford|poor|vulnerable|economically weaker|BPL|concession|subsid|lifeline|women|gender|slum|tariff|disadvantaged,
       shall|may|must|require|mandator|provid|obligat|direct|entitl|ensure|power|empower|function|rate|charge|free]
     review_status: draft
-    needs_decision: false
-    why: ''
+    needs_decision: true
+    why: Check sentence gives ['LEGAL_BASE', 'RULES', 'TARIFF'], Evidence gives ['LEGAL_BASE', 'TARIFF']; the union is used
     note: ''
     pass1_check: [LEGAL_BASE, RULES]
-    pass2_evidence: [LEGAL_BASE, RULES]
+    pass2_evidence: [LEGAL_BASE, TARIFF]
   - code: UPD 3b
     level: Implementation
     zero_kind: absence
     requires:
     - [PLANS, SECTORPLAN]
     - [TARIFF]
-    check: Check the Board’s current water supply/sanitation plan, applicable policy documents, active schemes, tariff/connection-concession
-      orders and service or design standards. Assess whether the needs of economically vulnerable groups and women
-      are recognised and translated into specific policies, schemes, targets, projects or service-delivery measures.
-    evidence: Water supply entity's current water supply/sanitation plan; scheme/coverage documents; tariff or connection-concession
+    check: 'Check the Board’s current water supply/sanitation plan, applicable policy documents, active schemes, tariff/connection-concession
+      orders and service or design standards. Assess whether the needs of economically vulnerable groups and women are recognised
+      and translated into specific policies, schemes, targets, projects '
+    evidence: Water Supply Board's current water supply/sanitation plan; scheme/coverage documents; tariff or connection-concession
       orders; design/service standards.
     zero_sentences: [Score 0 — No identifiable consideration of affordability or service access for economically vulnerable
         groups is found., 'Score 0: No identifiable consideration of women’s access or service-delivery needs is found.',
@@ -167,7 +166,7 @@ questions:
       scheme|plan|connection|order|standard|policy|provid]
     review_status: draft
     needs_decision: false
-    why: ''
+    why: Check sentence gives ['PLANS', 'TARIFF'], Evidence gives ['PLANS', 'TARIFF']; the union is used
     note: ''
     pass1_check: [PLANS, TARIFF]
     pass2_evidence: [PLANS, TARIFF]
@@ -220,13 +219,13 @@ questions:
     check: Check the Water Supply Board/utility Act, rules, service regulations, and other binding legal instruments.
       Assess whether the legal framework requires the Board to integrate environmental sustainability into planning
       and delivery of water and sanitation services.
-    evidence: Water supply entity/utility Act, water and sanitation legislation, service rules, State water policies,
-      groundwater/source-protection provisions and other binding instruments
+    evidence: Water Supply Board/utility Act, water and sanitation legislation, service rules, State water policies, groundwater/source-protection
+      provisions and other binding instruments
     zero_sentences: ['Score 0: No specific legal requirement is found.']
     scan: [source|groundwater|conserv|reuse|recycl|wastewater|catchment|protect|harvest|pollut, shall|may|must|require|mandator|provid|obligat|direct|entitl|ensure|power|empower|function]
     review_status: draft
     needs_decision: false
-    why: ''
+    why: Check sentence gives ['LEGAL_BASE', 'RULES'], Evidence gives ['LEGAL_BASE', 'RULES']; the union is used
     note: ''
     pass1_check: [LEGAL_BASE, RULES]
     pass2_evidence: [LEGAL_BASE, RULES]
@@ -239,8 +238,8 @@ questions:
     check: Check the Board’s current water supply/sanitation plan, applicable policy documents, active programmes/schemes
       and operational frameworks. Assess whether environmental sustainability considerations are translated into specific
       policies, programmes, targets, projects or operational measures.
-    evidence: Water supply entity's current water supply/sanitation plan; source-protection or conservation programme
-      documents; wastewater treatment/reuse scheme documents; annual report.
+    evidence: Water Supply Board's current water supply/sanitation plan; source-protection or conservation programme documents;
+      wastewater treatment/reuse scheme documents; annual report.
     zero_sentences: ['Score 0: No identifiable environmental sustainability consideration is found.']
     scan: [source|groundwater|conserv|reuse|recycl|wastewater|catchment|protect|harvest|treatment, plan|scheme|programme|project|policy]
     review_status: draft
@@ -276,9 +275,8 @@ questions:
     - [PLANS, SECTORPLAN]
     - [AR]
     check: Check the Corporation’s current fleet plan, route/network plan, mobility or service-delivery plan, environmental/sustainability
-      policy, active programmes/schemes and annual reports. Assess whether environmental sustainability considerations
-      are translated into specific policies, programmes, targets, projects or operational measures, irrespective of
-      whether such measures are legally mandated.
+      policy, active programmes/schemes and annual reports. Assess whether environmental sustainability considerations are translated
+      into specific policies, programmes, targets, projects or operati
     evidence: Transport Corporation's fleet plan; route/network plan; environmental/sustainability policy; annual
       report.
     zero_sentences: ['Score 0: No identifiable environmental sustainability measure is found.']
@@ -334,10 +332,9 @@ questions:
     - [ULG-LAW]
     - [BOARD-LIST]
     - [WEB]
-    check: Check the relevant Parastatal Act and Municipal Act as primary sources to determine the composition of
-      the parastatal’s governing board and whether the legislation provides for ULG representatives. Where the composition,
-      status or voting rights of members are not clear from the applicable legislation, check the parastatal’s official
-      website or current board-member list.
+    check: Check the relevant Parastatal Act and Municipal Act as primary sources to determine the composition of the parastatal’s
+      governing board and whether the legislation provides for ULG representatives. Where the composition, status or voting
+      rights of members are not clear from the applicable legislation, check the parasta
     evidence: Composition clause of enabling Act; current board member list; Also check as per the parastatal website.
     zero_sentences: ['Score 0: No ULG representation on the governing board is provided for or found.']
     scan: [member|board|composition|constitut|representative|nominat, municipal|urban local|ULG|local authorit|local
@@ -383,22 +380,107 @@ questions:
       it.
     pass1_check: [WEB]
     pass2_evidence: [WEB]
-  - code: DPG 4
+  - code: DPG 4a
     level: Law/Policy
-    zero_kind: none
-    requires: []
-    check: 'Is the parastatal mandated to publish key financial, operational, and civic data/information in accessible,
-      open-data formats? [Note: The scoring of this question has not been undertaken in the manual exercise as he
-      universe of legislation and subordinate legislation governing the parastatals are not fully clear. Awaiting
-      support from the state teams before manually scoring this question.]'
+    zero_kind: absence
+    requires:
+    - - LEGAL_BASE
+    check: Check the relevant Parastatal Act for provisions requiring that the annual budget is to be published in accessible,
+      open-data formats.
     evidence: ''
-    zero_sentences: []
-    scan: []
+    zero_sentences:
+    - Score 0 if no provision to publish the parastatal's annual budget is found.
+    scan:
+    - annual.budget|annual.budget, publish|publication|open.data|machine.readable|accessible format|disclos
     review_status: draft
-    needs_decision: false
-    why: 'empty Evidence cell: derived from the Check sentence only'
+    needs_decision: true
+    why: 'New question (24 Nov 2026 methodology). Check sentence gives [''LEGAL_BASE''], Evidence gives []; the union is used.
+      The Max Score (2) differs from the levels the methodology lists (5 / 2.5 / 0): see docs/REQUIRED_SOURCES_DECISIONS.md.'
     note: ''
-    pass1_check: [LEGAL_BASE]
+    pass1_check:
+    - LEGAL_BASE
+    pass2_evidence: []
+  - code: DPG 4b
+    level: Law/Policy
+    zero_kind: absence
+    requires:
+    - - LEGAL_BASE
+    check: Check the relevant Parastatal Act for provisions requiring that the annual report is to be published in accessible,
+      open-data formats.
+    evidence: ''
+    zero_sentences:
+    - Score 0 if no provision to publish the parastatal's annual report is found.
+    scan:
+    - annual.report|annual.report, publish|publication|open.data|machine.readable|accessible format|disclos
+    review_status: draft
+    needs_decision: true
+    why: 'New question (24 Nov 2026 methodology). Check sentence gives [''LEGAL_BASE''], Evidence gives []; the union is used.
+      The Max Score (2) differs from the levels the methodology lists (5 / 2.5 / 0): see docs/REQUIRED_SOURCES_DECISIONS.md.'
+    note: ''
+    pass1_check:
+    - LEGAL_BASE
+    pass2_evidence: []
+  - code: DPG 4c
+    level: Law/Policy
+    zero_kind: absence
+    requires:
+    - - LEGAL_BASE
+    check: Check the relevant Parastatal Act for provisions requiring that the annual financial statements are to be published
+      in accessible, open-data formats.
+    evidence: ''
+    zero_sentences:
+    - Score 0 if no provision to publish the parastatal's annual financial statements are found.
+    scan:
+    - annual.financial.statements|annual.financial.statements, publish|publication|open.data|machine.readable|accessible format|disclos
+    review_status: draft
+    needs_decision: true
+    why: 'New question (24 Nov 2026 methodology). Check sentence gives [''LEGAL_BASE''], Evidence gives []; the union is used.
+      The Max Score (2) differs from the levels the methodology lists (5 / 2.5 / 0): see docs/REQUIRED_SOURCES_DECISIONS.md.'
+    note: ''
+    pass1_check:
+    - LEGAL_BASE
+    pass2_evidence: []
+  - code: DPG 4d
+    level: Law/Policy
+    zero_kind: absence
+    requires:
+    - - LEGAL_BASE
+    check: Check the relevant Parastatal Act for provisions requiring that the quarterly financial statements are to be published
+      in accessible, open-data formats.
+    evidence: ''
+    zero_sentences:
+    - Score 0 if no provision to publish the parastatal's quarterly financial statements are found.
+    scan:
+    - quarterly.financial.statements|quarterly.financial.statements, publish|publication|open.data|machine.readable|accessible
+      format|disclos
+    review_status: draft
+    needs_decision: true
+    why: 'New question (24 Nov 2026 methodology). Check sentence gives [''LEGAL_BASE''], Evidence gives []; the union is used.
+      The Max Score (2) differs from the levels the methodology lists (5 / 2.5 / 0): see docs/REQUIRED_SOURCES_DECISIONS.md.'
+    note: ''
+    pass1_check:
+    - LEGAL_BASE
+    pass2_evidence: []
+  - code: DPG 4e
+    level: Law/Policy
+    zero_kind: absence
+    requires:
+    - - LEGAL_BASE
+    check: Check the relevant Parastatal Act for provisions requiring that the service-level benchmarks and performance report
+      is to be published in accessible, open-data formats.
+    evidence: ''
+    zero_sentences:
+    - Score 0 if no provision to publish the parastatal's service-level benchmarks and performance report is found.
+    scan:
+    - service-level.benchmarks.and.performance.reports|service-level.benchmarks.and.performance.reports, publish|publication|open.data|machine.readable|accessible
+      format|disclos
+    review_status: draft
+    needs_decision: true
+    why: 'New question (24 Nov 2026 methodology). Check sentence gives [''LEGAL_BASE''], Evidence gives []; the union is used.
+      The Max Score (2) differs from the levels the methodology lists (5 / 2.5 / 0): see docs/REQUIRED_SOURCES_DECISIONS.md.'
+    note: ''
+    pass1_check:
+    - LEGAL_BASE
     pass2_evidence: []
   - code: DPG 5a
     level: Implementation
@@ -831,16 +913,16 @@ questions:
     - [RULES]
     check: Check the relevant Parastatal Act and rules to determine whether preparation of annual budget are legally
       mandated to be prepared within a specific time period
-    evidence: ''
+    evidence: Enabling act of the relevant parastatal
     zero_sentences: [Score 0 if no provision for preparation of a annual budget within a specified time period is
         found.]
     scan: [annual budget|budget estimate|estimates|budget, shall|before|within|by the|date|month|march|february|january|submit|prepare]
     review_status: draft
     needs_decision: true
-    why: 'empty Evidence cell: derived from the Check sentence only'
+    why: Check sentence gives ['LEGAL_BASE', 'RULES'], Evidence gives ['LEGAL_BASE']; the union is used
     note: ''
     pass1_check: [LEGAL_BASE, RULES]
-    pass2_evidence: []
+    pass2_evidence: [LEGAL_BASE]
   - code: SC 6b
     level: Implementation
     zero_kind: absence
@@ -849,16 +931,15 @@ questions:
     - [WEBPAGE]
     check: Check the relevant parastatal’s website to determine whether latest annual budget has been prepared and
       is publicly available.
-    evidence: ''
+    evidence: Website of the relevant parastatal
     zero_sentences: [Score 0 if there are no mandated timelines or if the annual budget is not publically available]
     scan: [budget]
     review_status: draft
     needs_decision: true
-    why: 'empty Evidence cell: derived from the Check sentence only; website question: home page plus one more website
-      page required (stricter)'
+    why: Check sentence gives ['BUDGET', 'WEB'], Evidence gives ['WEB']; the union is used
     note: ''
     pass1_check: [WEB]
-    pass2_evidence: []
+    pass2_evidence: [WEB]
   - code: SC 7a
     level: Law/Policy
     zero_kind: absence
@@ -867,16 +948,16 @@ questions:
     - [RULES]
     check: Check the relevant Parastatal Act and rules to determine whether preparation of annual financial statements
       or annual accounts are legally mandated to be prepared within a specific time period
-    evidence: ''
+    evidence: Enabling act of the relevant parastatal
     zero_sentences: [Score 0 if no provision for preparation of a annual financial statements or annual accounts within
         a specified time period is found.]
     scan: [annual accounts|accounts|financial statement|balance sheet, shall|before|within|by the|date|month|march|submit|prepare]
     review_status: draft
     needs_decision: true
-    why: 'empty Evidence cell: derived from the Check sentence only'
+    why: Check sentence gives ['ACCOUNTS', 'LEGAL_BASE', 'RULES'], Evidence gives ['LEGAL_BASE']; the union is used
     note: ''
     pass1_check: [LEGAL_BASE, RULES]
-    pass2_evidence: []
+    pass2_evidence: [LEGAL_BASE]
   - code: SC 7b
     level: Implementation
     zero_kind: absence
@@ -885,17 +966,16 @@ questions:
     - [WEBPAGE]
     check: Check the relevant parastatal’s website to determine whether annual financial statements/annual accounts
       have been prepared and is publicly available.
-    evidence: ''
+    evidence: Website of the relevant parastatal
     zero_sentences: [Score 0 if there are no mandated timelines or if the annual financial statements/annual accounts
         are not publically available.]
     scan: [annual accounts|financial statement|accounts|balance sheet]
     review_status: draft
     needs_decision: true
-    why: 'empty Evidence cell: derived from the Check sentence only; website question: home page plus one more website
-      page required (stricter)'
+    why: Check sentence gives ['WEB'], Evidence gives ['WEB']; the union is used
     note: ''
     pass1_check: [WEB]
-    pass2_evidence: []
+    pass2_evidence: [WEB]
   - code: SC 8a
     level: Law/Policy
     zero_kind: absence
@@ -977,10 +1057,9 @@ questions:
     requires:
     - [CE-APPT]
     - [WEB]
-    check: Check appointments and transfers of the chief executive/executive authority over the last five years. Use
-      the parastatal’s official website as the primary source. If these do not provide a complete appointment history,
-      supplement the assessment with reliable secondary sources, such as the SUPREMO portal for the executive record
-      sheet of IAS officers (where relevant), RTI requests with the parastat
+    check: Check appointments and transfers of the chief executive/executive authority over the last five years. Use the parastatal’s
+      official website as the primary source. If these do not provide a complete appointment history, supplement the assessment
+      with reliable secondary sources, such as the SUPREMO portal for the executi
     evidence: Newspaper reports, Gazette notifications of appointment/transfer and website of relevant parastatal
     zero_sentences: [Score 0 if more than 3 chief executives have served during the five-year period.]
     scan: []
@@ -997,8 +1076,8 @@ questions:
     - [BUDGET]
     - [AR]
     - [WEB]
-    check: Collect data on the parastatal's working staff strength (permanent and contractual staff) from the ULG
-      website, budget documents/establishment schedules, or RTI/formal data request where necessary.
+    check: Collect data on the parastatal's working staff strength (permanent and contractual staff) from the Parastatal website,
+      budget documents/establishment schedules, or RTI/formal data request where necessary.
     evidence: Staffing records on the website/ RTI  and/or formal data request with the parastatal/ annual report
     zero_sentences: ['If staffing data is not available, score 0.']
     scan: [staff|employees|sanctioned|working strength|posts|establishment|cadre, number|total|permanent|contract|strength|posts]

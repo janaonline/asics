@@ -54,3 +54,8 @@ those are read again next time), *check transcription* (section numbers skip or 
 been dropped) and *scan reading in progress* (a batch Step 1 did not wait for). A partial scan, a
 copy to check and one in progress, like an archived copy, cannot support a zero, a required source or a
 complete crawl. PDFs up to 100 MB are downloaded in full.
+
+**`scale_levels_to_max`** (default `off`): a few questions list a score level above their Max Score (DPG 4a to
+4e list 5 / 2.5 / 0 but have a Max Score of 2). `off`: nothing is guessed; a score above the Max Score is not
+written and the row is left for a person with the reason "scale mismatch" (a 0 is still allowed when the
+zero rule allows it). `on`: the levels are scaled in proportion to the Max Score (5 to 2, 2.5 to 1, 0 to 0).

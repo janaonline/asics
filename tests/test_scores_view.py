@@ -152,11 +152,20 @@ def test_notes_say_when_the_files_and_the_bank_differ(view_settings):
 
 def test_a_file_without_calculated_scores_is_read_through_a_temporary_copy(tmp_path):
     """A template saved by a tool that doesn't calculate: never changed, read via a copy."""
+    import warnings
+
+    from openpyxl import load_workbook
+
     from asics_agent.scoring import consolidated as cons
 
-    template = _template("DPG")  # this one holds no calculated values
+    # openpyxl keeps formulas but not their calculated values: the same as a tool that doesn't calculate
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        wb = load_workbook(_template("DPG"))
+    template = tmp_path / "Parastatal_DPG_Template.xlsx"
+    wb.save(template)
     before = template.read_bytes()
-    section = cons.read_section(template, tmp_path)
+    section = cons.read_section(template, tmp_path / "read")
     assert section.section == "DPG" and section.questions
     assert template.read_bytes() == before
     if soffice() is not None:

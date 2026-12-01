@@ -2,6 +2,8 @@
 
 Written 19 Nov 2026. Read-only: no code, prompt or data was changed, no model call or Step 1/2/3 was run.
 Marks: **[V]** = read in code or files. **[A]** = assumption or my judgement.
+> **Note (26 Nov 2026):** this audit was written for the question bank of 4 Nov 2026 (52 scored questions, 69 in all). The team's methodology of 24 Nov 2026 replaced it (56 scored questions, 74 in all): see [QUESTION_BANK_CHANGES_2026-11-24.md](QUESTION_BANK_CHANGES_2026-11-24.md). The counts and question codes below are as they were then.
+
 "Scored questions" means the 52 questions that are scored directly (the leaf questions). The bank has 69 questions; the other 17 are roll-ups added up from sub-questions [V].
 
 ## Short summary

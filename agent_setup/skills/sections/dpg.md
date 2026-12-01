@@ -16,11 +16,12 @@ evidence_hints: board members nominated elected corporation councillor jurisdict
   non-overlapping sub-functions). A correct answer reads like: "The parastatal's operational
   mandate is defined, but its responsibilities vis-a-vis the ULG are not clearly separated
   because <ULG provisions>."
-  - DPG 1a scenario: if the ULG law assigns the function in any form (incl. coordination/
-    supervision) -> Scenario B or C, not A. If assigned to the ULG in law but delivered only by
-    the parastatal -> score under B and add "CONFIRM: possible Scenario D (devolved in law,
-    delivered by parastatal)". Where functions shifted under recent city-government law, state
-    the old and new allocation and flag it.
+  - DPG 1a scenario (A, B, C or D, as the methodology defines them): if the ULG law assigns the
+    function in any form (incl. coordination/supervision) -> Scenario B, C or D, not A. Use D when
+    the law makes the function a discretionary function of the ULG and the parastatal implements it
+    (the methodology's own wording; score by its D rule). Where functions shifted under recent
+    city-government law, state the old and new allocation and flag it. Scenario and the "Acts
+    explicit and non-overlapping" answer (needed for B, C and D) are input columns: give both.
 - Board composition: an elected representative is not a ULG official. A seat vacant because
   elections were not held is a practice fact.
 - Cross-cutting laws can supply the mandate (for example a service-guarantee or RTI law): a state

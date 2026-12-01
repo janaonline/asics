@@ -35,6 +35,7 @@ from asics_agent.categories import agent_for
 from asics_agent.links.text import locate_quote, relevance, search_phrase
 from asics_agent.llm import CallFailed, call_json
 from asics_agent.models import ANSWER_CLASSES, CONFIDENCES, HUMAN_VERIFIED_MARK, Answer, Source
+from asics_agent.scoring.score_levels import SCALE_MISMATCH, score_levels
 from asics_agent.services import Services
 from asics_agent.tools import ToolContext
 
@@ -290,7 +291,7 @@ def build_section_agent(code: str, services: Services):
             reply, _, _ = call_json(
                 services,
                 agent_for(services.settings, "answer"),
-                f"{_question_block(title, task, services.settings.unit_label, hv_line + source_requirements.zero_block(req, decision))}"
+                f"{_question_block(title, task, services.settings.unit_label, hv_line + methodology.scale_line(q.max_score, q.methodology, services.settings.scale_levels_to_max) + source_requirements.zero_block(req, decision))}"
                 f"\n--- CITATION SHEET SOURCES ---\n{evidence}",
                 AnswerReply,
                 scope=scope,
@@ -432,8 +433,34 @@ def build_section_agent(code: str, services: Services):
         else:
             status = "Insufficient Evidence"
 
-        notes, score_note = [], ""
+        notes, score_note, scale_note = [], "", ""
         score = d.get("proposed_score")
+        rule = (
+            score_levels(q.methodology or "", q.max_score, services.settings.scale_levels_to_max)
+            if q.max_score
+            else None
+        )
+        if score is not None and rule is not None and rule.kind in ("mismatch", "levels"):
+            if (rule.mismatch or rule.scaled or rule.parts) and not rule.allows(float(score)):
+                # never converted or capped: a person decides
+                shown = " / ".join(f"{v:g}" for v in sorted(rule.listed, reverse=True))
+                scale_note = (
+                    f"{SCALE_MISMATCH if rule.mismatch else 'Score not allowed'}: the methodology lists "
+                    f"{shown}; the Max Score is {q.max_score:g}; the proposed score {float(score):g} is not "
+                    f"one of the allowed scores ({rule.allowed_text()}), so it was not written. Left for a "
+                    "person."
+                    + (
+                        " (The setting scale_levels_to_max scales the levels.)"
+                        if rule.mismatch
+                        else ""
+                    )
+                )
+                score = None
+        elif rule is not None and rule.mismatch and score is None:
+            scale_note = (
+                f"{SCALE_MISMATCH}: the methodology lists levels above the Max Score "
+                f"({q.max_score:g}); no score above 0 can be given. Left for a person."
+            )
         if score is not None and q.max_score is not None:
             if float(score) > q.max_score:
                 score_note = (
@@ -494,6 +521,8 @@ def build_section_agent(code: str, services: Services):
             notes.append(f"CONFIRM: {flag}")
         if score_note and status != "Insufficient Evidence":
             notes.append(score_note)
+        if scale_note:
+            notes.append(scale_note)
         if d.get("sources_reviewed"):
             notes.append(f"Citations reviewed: {', '.join(d['sources_reviewed'])}.")
         if d.get("trimmed"):

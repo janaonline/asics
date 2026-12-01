@@ -84,6 +84,7 @@ class Category:
     fetch_cache_max_age_days: int = 30
     scan_reading_budget_usd: float = 3.0
     scan_batch_wait_minutes: float = 20.0
+    scale_levels_to_max: bool = False
     shared_rules: str = "shared-rules"
     agents: dict = field(default_factory=dict)  # role -> agent name
     description: str = ""
@@ -154,6 +155,7 @@ def _parse(path: Path) -> Category:
         fetch_cache_max_age_days=int(_number(meta.get("fetch_cache_max_age_days"), 30)),
         scan_reading_budget_usd=_number(meta.get("scan_reading_budget_usd"), 3.0),
         scan_batch_wait_minutes=_number(meta.get("scan_batch_wait_minutes"), 20.0),
+        scale_levels_to_max=_switch(meta.get("scale_levels_to_max")),
         shared_rules=str(meta.get("shared_rules") or "shared-rules"),
         agents=agents,
         description=text[match.end() :].strip() if match else text.strip(),
@@ -269,6 +271,7 @@ def category_settings(settings, name: str):
         fetch_cache_max_age_days=v.fetch_cache_max_age_days,
         scan_reading_budget_usd=v.scan_reading_budget_usd,
         scan_batch_wait_minutes=v.scan_batch_wait_minutes,
+        scale_levels_to_max=v.scale_levels_to_max,
     )
 
 

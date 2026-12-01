@@ -17,11 +17,24 @@ TEMPLATES = ROOT / "scoring" / "2027" / "templates"  # the team's scoring templa
 CODE = re.compile(r"^\s*([A-Za-z]{2,6})[\s\-]*(\d+)\s*([A-Za-z]?)\s*$")
 
 
+METHODOLOGY_SHEET = "Parastatal Methodology (DNU)"
+
+
 def reference_workbook() -> Path:
+    """The team's EARLIER question workbook (one sheet per section: UPD, SC, DPG), kept in docs/reference
+    to test the builder's section-sheet mode."""
     found = sorted(REF.glob("*Pilot*.xlsx"))
     if not found:
-        pytest.skip("docs/reference has no question workbook")
+        pytest.skip("docs/reference has no earlier question workbook")
     return found[0]
+
+
+def methodology_workbook() -> Path:
+    """The current methodology workbook: all questions on the "Parastatal Methodology (DNU)" sheet."""
+    found = sorted(REF.glob("Parastatal_Questions_Methodology_*.xlsx"))
+    if not found:
+        pytest.skip("docs/reference has no question methodology workbook")
+    return found[-1]
 
 
 def reference_templates() -> list[Path]:
@@ -37,27 +50,40 @@ def norm(raw) -> str | None:
 
 
 def expected_questions(sections=("UPD", "SC", "DPG")) -> dict[str, dict]:
-    """{code: fields} for every question row of the section sheets: the code cell is exactly a
-    code and the question text is not empty."""
+    """{code: fields} for every question row of the CURRENT methodology sheet: the code cell is exactly a
+    code of one of `sections` and the question text is not empty. Read here, independently of the code
+    under test (the builder reads the same sheet by header text)."""
+    wb = load_workbook(methodology_workbook(), data_only=True)
+    return _rows(wb[METHODOLOGY_SHEET], sections)
+
+
+def expected_pilot_questions(sections=("UPD", "SC", "DPG")) -> dict[str, dict]:
+    """The same for the earlier workbook, one sheet per section."""
     wb = load_workbook(reference_workbook(), data_only=True)
     out = {}
     for name in sections:
-        ws = wb[name]
-        rows = list(ws.iter_rows(values_only=True))
-        header = next(r for r in rows[:10] if "Question" in [str(c).strip() for c in r if c])
-        col = {str(c).strip(): i for i, c in enumerate(header) if c}
-        for row in rows[rows.index(header) + 1 :]:
-            raw = row[col["City-Systems Pillar"]]
-            text = row[col["Question"]]
-            if norm(raw) and text and str(text).strip():
-                out[norm(raw)] = {
-                    "raw": str(raw).strip(),
-                    "text": str(text).strip(),
-                    "tag": str(row[col["Tag"]] or "").strip().upper(),
-                    "max": row[col["Score / Max Score"]],
-                    "applicability": str(row[col["Applicability"]] or "").strip(),
-                    "methodology": str(row[col["Detailed Methodology"]] or "").strip(),
-                }
+        out.update(_rows(wb[name], (name,)))
+    return out
+
+
+def _rows(ws, sections) -> dict[str, dict]:
+    rows = list(ws.iter_rows(values_only=True))
+    header = next(r for r in rows[:10] if "Question" in [str(c).strip() for c in r if c])
+    col = {str(c).strip(): i for i, c in enumerate(header) if c}
+    out = {}
+    for row in rows[rows.index(header) + 1 :]:
+        raw = row[col["City-Systems Pillar"]]
+        text = row[col["Question"]]
+        code = norm(raw)
+        if code and code.split(" ")[0] in sections and text and str(text).strip():
+            out[code] = {
+                "raw": str(raw).strip(),
+                "text": str(text).strip(),
+                "tag": str(row[col["Tag"]] or "").strip().upper(),
+                "max": row[col["Score / Max Score"]],
+                "applicability": str(row[col["Applicability"]] or "").strip(),
+                "methodology": str(row[col["Detailed Methodology"]] or "").strip(),
+            }
     return out
 
 

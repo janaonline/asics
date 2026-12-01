@@ -84,12 +84,13 @@ def make_source(tmp_path):
 def ask(tmp_path, bank, agency):
     """Ask Step 2 one question: ask(code, reply, sources, setting=True) -> (Answer, message)."""
 
-    def run(code, reply, sources, *, required=True, human=True):
+    def run(code, reply, sources, *, required=True, human=True, scale=False):
         settings = dataclasses.replace(
             category_settings(get_settings(), "parastatal"),
             outputs_dir=tmp_path,
             required_sources=required,
             human_verified_sources=human,
+            scale_levels_to_max=scale,
         )
         llm = Scripted(reply=reply)
         llm.sent.clear()
@@ -272,3 +273,53 @@ def test_an_ordinary_zero_with_a_quote_from_an_archived_copy_is_not_written_eith
     ]
     answer, _ = ask("UPD 1a", reply, sources)
     assert answer.proposed_score is None
+
+
+# -- the scale of a question whose levels do not fit its Max Score (24 Nov 2026) ---------------------------
+def _score_reply(score, **kw):
+    return {
+        "sufficiency": "sufficient",
+        "answer": "The Act requires publication.",
+        "proposed_score": score,
+        "citation_id": "AAA-01",
+        "evidence_excerpt": "shall publish its annual budget in an open data format",
+        "notes": "CLASS: A1; CONFIDENCE: Medium; BAND: 5",
+        **kw,
+    }
+
+
+ACT_TEXT = "Section 9. The Board shall publish its annual budget in an open data format."
+
+
+@pytest.mark.parametrize("score", [5, 2.5, 2])
+def test_step2_leaves_a_scale_mismatch_score_for_a_person_when_the_setting_is_off(
+    ask, make_source, score
+):
+    """DPG 4a: the methodology lists 5 / 2.5 / 0 but the Max Score is 2. Nothing is capped or guessed."""
+    answer, message = ask("DPG 4a", _score_reply(score), [make_source("ACT", ACT_TEXT)])
+    assert answer.proposed_score is None
+    assert "scale mismatch" in answer.notes.lower() and f"{score:g}" in answer.notes
+    assert "SCALE MISMATCH" in message and "5 / 2.5 / 0" in message  # the model is told, too
+
+
+def test_step2_scales_the_levels_when_the_setting_is_on(ask, make_source):
+    sources = [make_source("ACT", ACT_TEXT)]
+    answer, message = ask("DPG 4a", _score_reply(2), sources, scale=True)
+    assert answer.proposed_score == 2 and "SCALE MISMATCH" not in answer.notes
+    assert "ALLOWED SCORES" not in message and "exactly one of 2 / 1 / 0" in message
+    answer, _ = ask("DPG 4a", _score_reply(1), sources, scale=True)
+    assert answer.proposed_score == 1
+    answer, _ = ask(
+        "DPG 4a", _score_reply(5), sources, scale=True
+    )  # an unscaled level is not converted
+    assert answer.proposed_score is None and "2 / 1 / 0" in answer.notes
+
+
+def test_step2_dpg_6_takes_the_totals_of_its_two_parts(ask, make_source):
+    sources = [make_source("WEB", "The citizen charter is on the website.")]
+    for score, ok in ((10, True), (5, True), (3, False)):
+        answer, message = ask(
+            "DPG 6", _score_reply(score, citation_id="AAA-01"), sources, required=False
+        )
+        assert (answer.proposed_score == score) == ok, score
+        assert "exactly one of 10 / 5 / 0" in message

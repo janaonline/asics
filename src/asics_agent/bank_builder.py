@@ -96,6 +96,9 @@ class BuildReport:
     not_understood: list[str] = field(default_factory=list)
     ignored: list[str] = field(default_factory=list)
     rows: list[tuple[str, str, list[dict]]] = field(default_factory=list)  # (sheet, section, rows)
+    # Section sheets (UPD, SC, DPG) found next to the methodology sheet that no longer match it
+    stale: list[str] = field(default_factory=list)
+    stale_differences: int = 0  # field differences in all of them together
 
     @property
     def count(self) -> int:
@@ -120,12 +123,148 @@ def _looks_like_questions(ws: Worksheet) -> bool:
     return _find_header(ws) is not None
 
 
-def read_source(source: Path, sections=DEFAULT_SECTIONS) -> BuildReport:
-    """Read the question rows of the section sheets of the team's workbook."""
+def _read_sheet(
+    ws: Worksheet, name: str, report: "BuildReport", rep: SheetReport, split: bool = False
+):
+    """The question rows of one sheet: (rows, section title, {code prefix: title}).
+
+    `split`: the sheet holds several sections (the methodology sheet): the title row above each
+    section is kept for its code prefix."""
+    found = _find_header(ws)
+    if found is None:
+        report.not_understood.append(
+            f'Sheet "{name}": no header row with the question code and Question columns.'
+        )
+        return [], "", {}
+    header_row, cols = found
+    headers = [
+        _text(c)
+        for c in next(ws.iter_rows(min_row=header_row, max_row=header_row, values_only=True))
+    ]
+    used = {i for i in cols.values()}
+    for i, h in enumerate(headers):
+        if h and i not in used:
+            rep.not_copied.append(h)
+    section_name, rows, seen, titles, pending = "", [], {}, {}, ""
+    for r, row in enumerate(
+        ws.iter_rows(min_row=header_row + 1, values_only=True), start=header_row + 1
+    ):
+
+        def get(field, row=row, cols=cols):
+            i = cols.get(field)
+            return row[i] if i is not None and i < len(row) else None
+
+        raw = _text(get("code"))
+        text = _text(get("question"))
+        if not raw and not text:
+            if any(row):  # a section title row, e.g. "...(UPD)"
+                title = next((_text(v) for v in row if _text(v)), "")
+                if not section_name:
+                    section_name = title
+                pending = title
+            continue
+        match = CODE.match(raw)
+        if not match:
+            if text:
+                report.not_understood.append(
+                    f'Sheet "{name}" row {r}: has question text but the code "{raw}" is not '
+                    "a question code, so it was not copied."
+                )
+            elif raw:
+                if not section_name and re.fullmatch(r"[A-Za-z]{2,6}", raw):
+                    # the pillar row ("SC", "UPD"): its first cell may name the section
+                    title = _text(row[0])
+                    section_name = title if title and title != raw else section_name
+                else:
+                    rep.data_rows += 1
+            continue
+        if not text:
+            rep.data_rows += 1  # "DPG 5c" repeated without text: a parastatal's row
+            continue
+        if raw in seen:
+            report.not_understood.append(
+                f'Sheet "{name}" row {r}: the code "{raw}" is used again (first on row '
+                f"{seen[raw]}); the second was not copied."
+            )
+            continue
+        seen[raw] = r
+        tag = _text(get("tag")).upper()
+        if tag not in ("MQ", "SQ", ""):
+            rep.notes.append(f'{raw}: the Tag is "{tag}" (not MQ or SQ); copied as it is.')
+        if not tag:
+            rep.notes.append(
+                f"{raw}: no Tag in the source (the loader works it out from the code)."
+            )
+        if _text(get("unit")).upper() in ("MQ", "SQ"):
+            rep.notes.append(
+                f'{raw}: the Unit of Assessment says "{_text(get("unit"))}", which looks like a Tag; copied as it is.'
+            )
+        if get("max") in (None, ""):
+            rep.notes.append(f"{raw}: no max score in the source (it stays unscored).")
+        if split and pending:
+            titles.setdefault(match.group(1).upper(), pending)
+        rows.append(
+            {
+                "slno": get("slno"),
+                "code": raw,
+                "question": get("question"),
+                "tag": get("tag"),
+                "max": get("max"),
+                "level": get("level"),
+                "unit": get("unit"),
+                "applicability": get("applicability"),
+                "methodology": get("methodology"),
+                "evidence": get("evidence"),
+                "origin": None,  # the source has none: never invented
+                "rationale": None,
+            }
+        )
+        rep.questions += 1
+    return rows, section_name, titles
+
+
+FIELDS = ("question", "tag", "max", "level", "unit", "applicability", "methodology", "evidence")
+
+
+def _code_id(raw) -> str:
+    m = CODE.match(_text(raw))
+    return f"{m.group(1).upper()} {m.group(2)}{m.group(3).lower()}" if m else _text(raw)
+
+
+def _same_value(field: str, a, b) -> bool:
+    if field == "max":
+        try:
+            return float(a) == float(b)
+        except (TypeError, ValueError):
+            return not _text(a) and not _text(b)
+    return re.sub(r"\s+", " ", _text(a)).casefold() == re.sub(r"\s+", " ", _text(b)).casefold()
+
+
+def field_differences(
+    a_rows: list[dict], b_rows: list[dict]
+) -> tuple[list[tuple[str, str]], list[str], list[str]]:
+    """([(question id, field)] that differ, ids only in a, ids only in b) for two lists of source rows."""
+    a = {_code_id(r["code"]): r for r in a_rows}
+    b = {_code_id(r["code"]): r for r in b_rows}
+    diffs = [(k, f) for k in a if k in b for f in FIELDS if not _same_value(f, a[k][f], b[k][f])]
+    return diffs, sorted(set(a) - set(b)), sorted(set(b) - set(a))
+
+
+def read_source(
+    source: Path, sections=DEFAULT_SECTIONS, methodology_sheet: str | None = None
+) -> BuildReport:
+    """Read the question rows of the team's workbook.
+
+    By default each section has its own sheet (UPD, SC, DPG). With `methodology_sheet` the
+    questions of every section are read from that one sheet (the team's "Parastatal Methodology
+    (DNU)" sheet) and split by code prefix; section sheets next to it are NOT used, and each one
+    that no longer matches is listed in `report.stale` with its number of field differences."""
     report = BuildReport(source)
     wb = load_workbook(source, data_only=True)
     wanted = {s.upper(): s for s in sections}
     by_name = {ws.title.strip().upper(): ws for ws in wb.worksheets}
+    if methodology_sheet:
+        return _read_methodology_sheet(report, wb, by_name, wanted, methodology_sheet)
     for sheet_code in wanted:
         if sheet_code not in by_name:
             report.not_understood.append(
@@ -149,97 +288,66 @@ def read_source(source: Path, sections=DEFAULT_SECTIONS) -> BuildReport:
             continue
         rep = SheetReport(name)
         report.sheets.append(rep)
-        found = _find_header(ws)
-        if found is None:
-            report.not_understood.append(
-                f'Sheet "{name}": no header row with the question code and Question columns.'
-            )
+        rows, section_name, _ = _read_sheet(ws, name, report, rep)
+        if not rows and _find_header(ws) is None:
             continue
-        header_row, cols = found
-        headers = [
-            _text(c)
-            for c in next(ws.iter_rows(min_row=header_row, max_row=header_row, values_only=True))
-        ]
-        used = {i for i in cols.values()}
-        for i, h in enumerate(headers):
-            if h and i not in used:
-                rep.not_copied.append(h)
-        section_name, rows, seen = "", [], {}
-        for r, row in enumerate(
-            ws.iter_rows(min_row=header_row + 1, values_only=True), start=header_row + 1
-        ):
-
-            def get(field, row=row, cols=cols):
-                i = cols.get(field)
-                return row[i] if i is not None and i < len(row) else None
-
-            raw = _text(get("code"))
-            text = _text(get("question"))
-            if not raw and not text:
-                if not section_name and any(row):  # a section title row, e.g. "...(UPD)"
-                    section_name = next((_text(v) for v in row if _text(v)), "")
-                continue
-            match = CODE.match(raw)
-            if not match:
-                if text:
-                    report.not_understood.append(
-                        f'Sheet "{name}" row {r}: has question text but the code "{raw}" is not '
-                        "a question code, so it was not copied."
-                    )
-                elif raw:
-                    if not section_name and re.fullmatch(r"[A-Za-z]{2,6}", raw):
-                        # the pillar row ("SC", "UPD"): its first cell may name the section
-                        title = _text(row[0])
-                        section_name = title if title and title != raw else section_name
-                    else:
-                        rep.data_rows += 1
-                continue
-            if not text:
-                rep.data_rows += 1  # "DPG 5c" repeated without text: a parastatal's row
-                continue
-            if raw in seen:
-                report.not_understood.append(
-                    f'Sheet "{name}" row {r}: the code "{raw}" is used again (first on row '
-                    f"{seen[raw]}); the second was not copied."
-                )
-                continue
-            seen[raw] = r
-            tag = _text(get("tag")).upper()
-            if tag not in ("MQ", "SQ", ""):
-                rep.notes.append(f'{raw}: the Tag is "{tag}" (not MQ or SQ); copied as it is.')
-            if not tag:
-                rep.notes.append(
-                    f"{raw}: no Tag in the source (the loader works it out from the code)."
-                )
-            if _text(get("unit")).upper() in ("MQ", "SQ"):
-                rep.notes.append(
-                    f'{raw}: the Unit of Assessment says "{_text(get("unit"))}", which looks like a Tag; copied as it is.'
-                )
-            if get("max") in (None, ""):
-                rep.notes.append(f"{raw}: no max score in the source (it stays unscored).")
-            rows.append(
-                {
-                    "slno": get("slno"),
-                    "code": raw,
-                    "question": get("question"),
-                    "tag": get("tag"),
-                    "max": get("max"),
-                    "level": get("level"),
-                    "unit": get("unit"),
-                    "applicability": get("applicability"),
-                    "methodology": get("methodology"),
-                    "evidence": get("evidence"),
-                    "origin": None,  # the source has none: never invented
-                    "rationale": None,
-                }
-            )
-            rep.questions += 1
         prefix = {CODE.match(r["code"]).group(1).upper() for r in rows}
         if prefix and prefix != {name.upper()}:
             rep.notes.append(
                 f"codes start with {', '.join(sorted(prefix))}, not the sheet name {name}."
             )
         report.rows.append((name, section_name or name, rows))
+    return report
+
+
+def _read_methodology_sheet(report, wb, by_name, wanted, sheet_name) -> BuildReport:
+    ws = by_name.get(sheet_name.strip().upper())
+    if ws is None:
+        report.not_understood.append(
+            f'There is no sheet named "{sheet_name}" in {report.source.name}; nothing was read.'
+        )
+        return report
+    rep = SheetReport(ws.title.strip())
+    report.sheets.append(rep)
+    rows, _, titles = _read_sheet(ws, ws.title.strip(), report, rep, split=True)
+    grouped: dict[str, list[dict]] = {}
+    for r in rows:
+        grouped.setdefault(CODE.match(r["code"]).group(1).upper(), []).append(r)
+    for prefix, group in grouped.items():
+        if prefix not in wanted:
+            report.not_understood.append(
+                f'{len(group)} question(s) with codes starting "{prefix}" in "{ws.title.strip()}" are not in '
+                f"the section list ({', '.join(wanted.values())}); not read."
+            )
+            continue
+        report.rows.append((prefix, titles.get(prefix) or prefix, group))
+    for prefix in wanted:
+        if prefix not in grouped:
+            report.not_understood.append(f'The methodology sheet has no "{prefix}" questions.')
+    # the section sheets that sit next to it: not used, but say if they have drifted
+    for name, ws2 in by_name.items():
+        if name not in wanted or ws2 is ws:
+            continue
+        rep2 = SheetReport(ws2.title.strip())
+        scratch = BuildReport(report.source)
+        other, _, _ = _read_sheet(ws2, ws2.title.strip(), scratch, rep2)
+        mine = [r for r in rows if CODE.match(r["code"]).group(1).upper() == name]
+        diffs, only_other, only_mine = field_differences(other, mine)
+        count = len(diffs) + len(only_other) + len(only_mine)
+        report.stale_differences += count
+        if count:
+            report.stale.append(
+                f'Sheet "{ws2.title.strip()}" next to "{ws.title.strip()}" is STALE: {len(diffs)} field '
+                f"difference(s) in {len({k for k, _ in diffs})} question(s), {len(only_mine)} question(s) only "
+                f"in the methodology sheet, {len(only_other)} only in the stale sheet. It was not used."
+            )
+        else:
+            report.stale.append(f'Sheet "{ws2.title.strip()}" matches the methodology sheet.')
+    for name in wanted:
+        if name not in by_name:
+            report.stale.append(
+                f'There is no "{wanted[name]}" sheet next to the methodology sheet (not needed).'
+            )
     return report
 
 
@@ -420,6 +528,191 @@ def compare_with_templates(
             if code.split(" ")[0] == next(iter(index)).split(" ")[0]:
                 differences.append(f"{path.name}: {code} is in the bank but not in the template.")
     return differences, notes
+
+
+# -- field by field against the templates ------------------------------------------------------
+_SHEET_LABELS = {
+    "question": "question",
+    "tag": "tag",
+    "maxscore": "max",
+    "assessmentlevel": "level",
+    "applicabilitysource": "applicability",
+    "detailedmethodology": "methodology",
+    "evidencesourcerequirement": "evidence",
+}
+# What the templates write where the source had nothing (the bank keeps it empty)
+_PLACEHOLDERS = (
+    "not provided in the source workbook",
+    "see sub-indicators",
+    "(sum of sub-questions)",
+)
+
+
+@dataclass
+class FieldDifference:
+    template: str
+    code: str
+    place: str  # "question sheet" | "Question_Index"
+    field: str
+    bank: str
+    in_template: str
+    kind: str = "different"  # different | only capitals | template placeholder
+
+    def line(self) -> str:
+        return (
+            f"{self.template}: {self.code} [{self.place}] {self.field}: "
+            f'bank "{self.bank[:70]}" vs template "{self.in_template[:70]}"'
+            + (f" ({self.kind})" if self.kind != "different" else "")
+        )
+
+
+def _norm(text) -> str:
+    return re.sub(r"\s+", " ", _text(text)).strip()
+
+
+def _classify(field: str, ours, theirs) -> str | None:
+    """None when equal; else "different", "only capitals" or "template placeholder"."""
+    if field == "max":
+        try:
+            return None if float(ours) == float(theirs) else "different"
+        except (TypeError, ValueError):
+            return None if not _text(ours) and not _text(theirs) else "different"
+    a, b = _norm(ours), _norm(theirs)
+    if a == b:
+        return None
+    if a.casefold() == b.casefold():
+        return "only capitals"
+    if not a and b.casefold().rstrip(".") in _PLACEHOLDERS:
+        return "template placeholder"
+    return "different"
+
+
+def read_template_sheets(path: Path) -> dict[str, dict]:
+    """{question id: {field: value}} from the top rows of each question sheet of a template."""
+    wb = load_workbook(path, read_only=True, data_only=True)
+    out = {}
+    for ws in wb.worksheets:
+        values = {}
+        first = None
+        for r, row in enumerate(ws.iter_rows(min_row=1, max_row=12, values_only=True)):
+            if r == 0:
+                first = row
+                if _key(row[0] if row else None) != "questioncode":
+                    break
+            for i, cell in enumerate(row[:-1]):
+                key = _SHEET_LABELS.get(_key(cell))
+                if key and key not in values:
+                    values[key] = row[i + 1]
+        if first is None or _key(first[0] if first else None) != "questioncode" or len(first) < 2:
+            continue
+        out[_code_id(first[1])] = values
+    return out
+
+
+def read_template_index_fields(path: Path) -> dict[str, dict]:
+    """{question id: {field: value}} from a template's Question_Index (found by header text)."""
+    wb = load_workbook(path, read_only=True, data_only=True)
+    name = next((n for n in wb.sheetnames if _key(n) == "questionindex"), None)
+    if name is None:
+        return {}
+    rows = list(wb[name].iter_rows(values_only=True))
+    at = next(
+        (i for i, r in enumerate(rows[:20]) if any(_key(c) == "questioncode" for c in r)), None
+    )
+    if at is None:
+        return {}
+    cols = {}
+    for i, c in enumerate(rows[at]):
+        k = _key(c)
+        for prefix, fname in (
+            ("questioncode", "code"),
+            ("tag", "tag"),
+            ("questionassource", "question"),
+            ("maxscore", "max"),
+            ("assessmentlevel", "level"),
+            ("unitofassessment", "unit"),
+            ("applicabilitysource", "applicability"),
+        ):
+            if k.startswith(prefix) and fname not in cols:
+                cols[fname] = i
+    out = {}
+    for row in rows[at + 1 :]:
+        raw = _text(row[cols["code"]]) if cols["code"] < len(row) else ""
+        if CODE.match(raw):
+            out[_code_id(raw)] = {f: row[i] if i < len(row) else None for f, i in cols.items()}
+    return out
+
+
+def compare_fields_with_templates(
+    questions: dict[str, Question], templates: list[Path]
+) -> tuple[list[FieldDifference], list[str]]:
+    """Every difference between the bank and each template, field by field: the question sheets
+    (question, tag, Max Score, level, applicability, methodology, evidence) and the Question_Index
+    (question, tag, Max Score, level, unit, applicability). Also the questions a template has no
+    sheet for, and sheets for questions the bank does not have. Returns (differences, notes)."""
+    diffs, notes = [], []
+    mine = {
+        "question": "text",
+        "tag": "tag",
+        "max": "max_score",
+        "level": "assessment_level",
+        "unit": "unit",
+        "applicability": "applicability",
+        "methodology": "methodology",
+        "evidence": "evidence_requirement",
+    }
+    for path in templates:
+        try:
+            sheets, index = read_template_sheets(path), read_template_index_fields(path)
+        except Exception as e:  # one unreadable template never hides the others
+            notes.append(f"{path.name}: could not be read ({e}).")
+            continue
+        section = next(iter(index or sheets), "").split(" ")[0]
+        leaves = {
+            q.id for q in questions.values() if q.pillar.upper() == section and not q.is_rollup
+        }
+        for code in sorted(leaves - set(sheets)):
+            notes.append(
+                f"{path.name}: the bank has {code} (answerable) but the template has no sheet for it."
+            )
+        for code in sorted(set(sheets) - set(questions)):
+            notes.append(f"{path.name}: sheet {code} is not a question in the bank.")
+        for code in sorted((set(sheets) & set(questions)) - leaves):
+            notes.append(
+                f"{path.name}: sheet {code} is a roll-up in the bank (it has sub-questions)."
+            )
+        for where, table in (("question sheet", sheets), ("Question_Index", index)):
+            for code, values in table.items():
+                q = questions.get(code)
+                if q is None:
+                    if where == "Question_Index":
+                        notes.append(
+                            f"{path.name}: Question_Index has {code}, which is not in the bank."
+                        )
+                    continue
+                for name, value in values.items():
+                    if name not in mine:
+                        continue
+                    kind = _classify(name, getattr(q, mine[name]), value)
+                    if kind:
+                        diffs.append(
+                            FieldDifference(
+                                path.name,
+                                code,
+                                where,
+                                name,
+                                _text(getattr(q, mine[name])),
+                                _text(value),
+                                kind,
+                            )
+                        )
+        for code in sorted(
+            {q.id for q in questions.values() if q.pillar.upper() == section} - set(index)
+        ):
+            notes.append(
+                f"{path.name}: {code} is in the bank but not in the template's Question_Index."
+            )
+    return diffs, notes
 
 
 def unrecognised_applicability(questions: dict[str, Question]) -> list[str]:

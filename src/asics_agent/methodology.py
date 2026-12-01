@@ -29,6 +29,33 @@ def placeholder_reason(code: str) -> str:
     )
 
 
+def scale_line(max_score: float | None, methodology: str, scale_to_max: bool) -> str:
+    """What Step 2's model is told about the scale of a question whose levels do not fit its Max Score
+    (or that is made of parts), else "". The check in code is score_levels.score_levels."""
+    if not max_score:
+        return ""
+    rule = score_levels(methodology or "", max_score, scale_to_max)
+    listed = " / ".join(f"{v:g}" for v in sorted(rule.listed, reverse=True))
+    if rule.mismatch:
+        return (
+            f"SCALE MISMATCH: the methodology lists the levels {listed} but this question's Max Score is "
+            f"{max_score:g}, so none of them above 0 can be given. Do not give a score above 0: leave "
+            "proposed_score empty so a person decides (a 0 only if the zero rule allows it).\n"
+        )
+    if rule.scaled:
+        return (
+            f"SCALE: the methodology's levels ({listed}) are above this question's Max Score of "
+            f"{max_score:g}, so they are scaled in proportion to it. Give proposed_score as exactly one "
+            f"of {rule.allowed_text()}.\n"
+        )
+    if rule.parts:
+        return (
+            f"SCORE LEVELS: the score is the total of the parts ({rule.basis}); give proposed_score as "
+            f"exactly one of {rule.allowed_text()}.\n"
+        )
+    return ""
+
+
 def band_problem(methodology: str, max_score: float | None, band: str) -> str | None:
     """Why a BAND (the methodology level or part an answer says it supports) does not match the
     methodology, or None. Only clear mismatches are reported: an empty, "?" or descriptive band

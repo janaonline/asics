@@ -26,6 +26,20 @@ Tags such as [ACT] or [RULES] are the first word of "What This Source Is Useful 
 
 ## What I changed in the table for you to see
 
-- **Needs a decision (19 of 52 rows):** the "Check ..." sentence and the Evidence cell named different sources, or the Evidence cell is empty. The row uses both (the stricter). Search `needs_decision: true` in the table.
+- **Needs a decision (19 of the original 52 rows; the 5 DPG 4a-4e rows added on 24 Nov 2026 are all drafts to decide, see the end of this file):** the "Check ..." sentence and the Evidence cell named different sources, or the Evidence cell is empty. The row uses both (the stricter). Search `needs_decision: true` in the table.
 - **Source tags used:** [ACT], [RULES], [TCP] (Town and Country Planning Act), [ULG-LAW] (State Municipal Act), [BUDGET], [ACCOUNTS], [AR] (annual report), [PLANS] or [SECTORPLAN], [TARIFF], [CE-APPT], [BOARD-LIST], [WEB] (official website) and the new [CONSTITUTION].
 - **Review status:** every row says `draft`. Nobody has reviewed it.
+
+## Added on 26 Nov 2026 (the team's methodology of 24 Nov 2026)
+
+The table now has 56 rows (DPG 4 became a roll-up, so its row was removed; DPG 4a to 4e were added). The new rows are drafts, like the rest. Full list of changes: [QUESTION_BANK_CHANGES_2026-11-24.md](QUESTION_BANK_CHANGES_2026-11-24.md).
+
+| # | Question | Default | Effect of the default |
+|---|---|---|---|
+| 16 | **DPG 4a to 4e: scale.** The methodology scores 5 / 2.5 / 0 but the Max Score is 2. Should the levels be scaled to 2 (5 becomes 2, 2.5 becomes 1), or should the Max Score become 5 (DPG 4 would then add up to 25, not 10)? | Not decided: the setting `scale_levels_to_max` is **off**, so a score above 2 is not written and the row is left for a person ("scale mismatch"); a 0 is still allowed when the gate allows it | Every non-zero DPG 4a to 4e row is left blank until you decide |
+| 17 | **DPG 4a to 4e: Evidence.** The template says "Not provided in the source workbook". Which documents should the app look for? | The parastatal's Act (for an agency with no parent Act, its constitution document) | A 0 needs the Act in the sheet and the scan finds no publication wording |
+| 18 | **DPG 4** says "all four components" but has five sub-questions (budget, annual report, annual financial statements, quarterly financial statements, service-level benchmarks). Is "four" a typo? | Five, 2 points each, add up to 10 | None |
+| 19 | **SC 6a and 7a**: the Check sentence says "Act and rules"; the new Evidence cell says only "Enabling act of the relevant parastatal". Both required? | **Yes** (the stricter) | A 0 also needs a [RULES] row |
+| 20 | **Parts that add up** (DPG 5a to 5f and 5h, DPG 6): should Part A + Part B give fixed totals (DPG 6: 0 / 5 / 10; DPG 5: 0 / 0.625 / 1.25) instead of any number from 0 to the Max Score? | **Yes**, fixed totals | A score such as 3 for DPG 6 is refused instead of written |
+| 21 | Questions whose top level is **below** the Max Score (UPD 3a, 3b, 4a, 4b list 2.5 for a Max Score of 5; DPG 5g, 7b, 7c list less than their Max; DPG 7 adds up to 9.99). Intended, or raise the levels? | As written (the range check only) | None |
+

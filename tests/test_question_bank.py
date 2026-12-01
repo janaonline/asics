@@ -13,7 +13,13 @@ from asics_agent.bank_version import bank_version, content_hash
 from asics_agent.config import get_settings
 from asics_agent.question_bank import load_question_bank
 from asics_agent.scoring.skeleton import check_questions
-from tests.refdata import expected_questions, reference_workbook
+from tests.refdata import (
+    METHODOLOGY_SHEET,
+    expected_pilot_questions,
+    expected_questions,
+    methodology_workbook,
+    reference_workbook,
+)
 
 
 @pytest.fixture(scope="module")
@@ -28,7 +34,7 @@ def built(tmp_path_factory):
 
 def test_every_question_loads_with_exact_text_tag_max_and_applicability(built):
     _, _, questions, _ = built
-    expected = expected_questions()
+    expected = expected_pilot_questions()
     assert set(questions) == set(expected)
     for code, want in expected.items():
         q = questions[code]
@@ -42,11 +48,55 @@ def test_every_question_loads_with_exact_text_tag_max_and_applicability(built):
             assert q.tag == want["tag"]
 
 
-def test_the_bank_file_in_the_repo_matches_the_reference_workbook():
+def test_the_bank_file_in_the_repo_matches_the_current_methodology():
     questions, _ = load_question_bank(get_settings().question_bank)
     expected = expected_questions()
     assert set(questions) == set(expected)
-    assert all(questions[c].text == w["text"] for c, w in expected.items())
+    for code, want in expected.items():
+        q = questions[code]
+        assert q.text == want["text"] and q.applicability == want["applicability"]
+        assert q.methodology == want["methodology"]
+        assert q.max_score == (None if want["max"] in (None, "") else float(want["max"]))
+
+
+def test_the_current_bank_has_56_answerable_questions_and_the_five_new_ones():
+    """24 Nov 2026 methodology: 74 questions, 18 roll-ups, 56 answerable (52 before: DPG 4 became a
+    roll-up and DPG 4a to 4e were added)."""
+    questions, _ = load_question_bank(get_settings().question_bank)
+    answerable = [q for q in questions.values() if not q.is_rollup]
+    assert len(questions) == 74 and len(answerable) == 56
+    assert sum(q.is_rollup for q in questions.values()) == 18
+    by_section = {s: sum(q.pillar == s for q in answerable) for s in ("UPD", "SC", "DPG")}
+    assert by_section == {"UPD": 14, "SC": 18, "DPG": 24}
+    dpg4 = questions["DPG 4"]
+    assert dpg4.is_rollup and dpg4.max_score == 10
+    assert dpg4.children == ["DPG 4a", "DPG 4b", "DPG 4c", "DPG 4d", "DPG 4e"]
+    for code in dpg4.children:
+        q = questions[code]
+        assert (q.tag, q.max_score, q.assessment_level) == ("SQ", 2.0, "Law/Policy")
+        assert q.parent_id == "DPG 4" and "Check the relevant Parastatal Act" in q.methodology
+
+
+def test_the_methodology_sheet_mode_reads_every_section_and_warns_about_stale_sheets(tmp_path):
+    report = bb.read_source(methodology_workbook(), methodology_sheet=METHODOLOGY_SHEET)
+    assert {s for s, _, _ in report.rows} == {"UPD", "SC", "DPG"}
+    assert report.count == len(expected_questions())
+    # the DPG and SC sheets next to it have drifted: the builder says so, with the number of differences
+    assert report.stale_differences > 0
+    stale = [m for m in report.stale if "STALE" in m]
+    assert any(m.startswith('Sheet "DPG"') for m in stale) and any(m.startswith('Sheet "SC"') for m in stale)
+    assert all("field difference" in m for m in stale)
+    path = bb.write_bank(report, tmp_path / "b.xlsx")
+    questions, issues = load_question_bank(path)
+    assert not [i for i in issues if i.severity == "error"]
+    assert sorted(questions) == sorted(expected_questions())
+
+
+def test_the_methodology_sheet_is_never_used_by_default(tmp_path):
+    """Without the option the builder keeps reading section sheets, and ignores a (DNU) sheet."""
+    report = bb.read_source(methodology_workbook())
+    assert {s for s, _, _ in report.rows} <= {"SC", "DPG"}  # no UPD sheet in the current workbook
+    assert any('no sheet named "UPD"' in n for n in report.not_understood)
 
 
 def test_standalone_questions_are_derived_from_the_codes(built):
@@ -63,15 +113,15 @@ def test_standalone_questions_are_derived_from_the_codes(built):
 
 
 def test_per_parastatal_rows_are_not_questions(built):
-    report, _, questions, _ = built
+    report, _, questions, _ = built  # built from the earlier workbook, which has such rows
     assert sum(s.data_rows for s in report.sheets) > 0  # e.g. "DPG 3 - BDA", "SC 9a: BDA"
     assert not [c for c in questions if not re.fullmatch(r"[A-Z]+ \d+[a-z]?", c)]
 
 
 def test_a_question_with_no_max_score_does_not_break_anything(built):
-    _, _, questions, _ = built
+    _, _, questions, _ = built  # the earlier workbook has such a question (DPG 4, a placeholder)
     unscored = [q for q in questions.values() if q.max_score is None]
-    assert unscored, "the reference workbook has a question with no max score today"
+    assert unscored, "the earlier reference workbook has a question with no max score"
     problems = check_questions(questions)  # the scoring skeleton's checks do not crash
     assert any(unscored[0].raw_id in p for p in problems)
 
@@ -126,7 +176,7 @@ def test_a_bank_with_an_extra_question_and_an_extra_column_still_loads(tmp_path)
     path = bb.write_bank(report, tmp_path / "bank.xlsx")
     questions, issues = load_question_bank(path)
     assert "SC 99z" in questions and questions["SC 99z"].max_score == 2
-    assert len(questions) == len(expected_questions()) + 1
+    assert len(questions) == len(expected_pilot_questions()) + 1
     assert not [i for i in issues if i.severity == "error"]
 
     # a column the bank file itself gains later is kept on the question, not dropped

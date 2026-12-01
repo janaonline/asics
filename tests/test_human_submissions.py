@@ -452,3 +452,52 @@ def test_intern_copies_are_copies_of_the_templates_with_the_assigned_rows(settin
     p = submissions.preview_file(settings, "UPD", upd.name, upd.read_bytes())
     assert "Your assignment" not in " ".join(p.ignored)
     assert "nothing to store" in p.errors[0]  # a copy with no scores yet
+
+
+@needs_calc
+def test_a_merged_file_made_from_an_earlier_template_is_archived_before_the_new_one_replaces_it(
+    settings, tmp_path
+):
+    """24 Nov 2026 rule: the old merged file is kept (readable) and a new one is built from the template."""
+    upload(
+        settings,
+        make_file(tmp_path / "a.xlsx", [("UPD 1a", CITY, UNIT, {"score": 3})]),
+        "Asha",
+    )
+    human_merge.merge_category(settings)
+    merged = submissions.merged_path(settings, "UPD")
+    info_file = human_merge.info_path(merged)
+    info = json.loads(info_file.read_text())
+    info_file.write_text(
+        json.dumps({**info, "template_sha256": "0" * 64})
+    )  # "made from an older template"
+    report = human_merge.merge_category(settings)
+    kept = sorted((merged.parent / "archive").rglob(merged.name))
+    assert len(kept) == 1 and kept[0].parent.name.endswith("_earlier_template")
+    assert (kept[0].parent / info_file.name).exists()
+    assert any("was made from an earlier version" in line for line in report.done)
+    # the new file carries the current template's hash; the archived one is still readable
+    assert human_merge.read_merge_info(merged)["template_sha256"] != "0" * 64
+    assert any(r.score == 3 for r in read_filled_template(kept[0], "").rows)
+    # the next merge finds nothing to archive
+    human_merge.merge_category(settings)
+    assert len(sorted((merged.parent / "archive").rglob(merged.name))) == 1
+
+
+@needs_calc
+def test_a_file_merged_from_a_submission_made_with_an_earlier_bank_is_marked_so(settings, tmp_path):
+    """The merged file counts as made with the OLDEST bank any of its submissions was made with."""
+    upload(settings, make_file(tmp_path / "a.xlsx", [("UPD 1a", CITY, UNIT, {"score": 3})]), "Asha")
+    sidecar = next(submissions.submissions_dir(settings, "UPD").glob("*.json"))
+    if sidecar.name == "index.json":
+        sidecar = next(
+            p
+            for p in submissions.submissions_dir(settings, "UPD").glob("*.json")
+            if p.name != "index.json"
+        )
+    data = json.loads(sidecar.read_text())
+    data["bank_version"] = "Bengaluru_Parastatal_Pilot_NC19102026_1@2026-11-04#9d2acfb3"
+    sidecar.write_text(json.dumps(data))
+    human_merge.merge_category(settings)
+    merged = submissions.merged_path(settings, "UPD")
+    assert human_merge.read_merge_info(merged)["bank_version"].endswith("#9d2acfb3")

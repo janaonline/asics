@@ -1,24 +1,29 @@
 question_code,template,sheet,score_kind,max_score,input_headers,input_types,allowed_options,inputs_needed_for_score,evidence_columns,calculated_columns,formula_headers,score_levels,ai_coverage,reason,detailed_methodology
-DPG 1a,Parastatal_DPG_Template.xlsx,DPG 1a,calculated by template formula,5,Devolution scenario (A not devolved / B fully devolved / C partially devolved) | Acts explicit and non-overlapping (scenarios B and C),choice | choice,Devolution scenario (A not devolved / B fully devolved / C partially devolved): A/B/C | Acts explicit and non-overlapping (scenarios B and C): Yes/No,Devolution scenario (A not devolved / B fully devolved / C partially devolved) | Acts explicit and non-overlapping (scenarios B and C),Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),Response Summary,0,,AI fills all,every input is needed; the row is written only when all are decided,"Step 1 — Check devolution status under the Municipal Act.
+DPG 1a,Parastatal_DPG_Template.xlsx,DPG 1a,calculated by template formula,5,"Devolution scenario (A not devolved / B fully devolved / C partially devolved / D partially devolved discretionary) | Acts explicit and non-overlapping (scenarios B, C and D)",choice | choice,"Devolution scenario (A not devolved / B fully devolved / C partially devolved / D partially devolved discretionary): A/B/C/D | Acts explicit and non-overlapping (scenarios B, C and D): Yes/No","Devolution scenario (A not devolved / B fully devolved / C partially devolved / D partially devolved discretionary) | Acts explicit and non-overlapping (scenarios B, C and D)",Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),Response Summary,0,,AI fills all,every input is needed; the row is written only when all are decided,"Step 1 — Check devolution status under the Municipal Act.
 Review the Municipal Act to determine whether the specific function/service is:
-
+ 
 A — Not devolved: the function is not assigned to the ULG at all.
 B — Fully devolved: the function is assigned to the ULG in full, and the parastatal also delivers it (i.e. a potential overlap exists).
 C — Partially devolved: only specific sub-functions are assigned to the ULG (e.g. domestic water supply to the ULG, bulk supply/production to the parastatal).
-
+D —  Partially devolved: the law indicates that the function is a discretionary function of the ULG, and the parastatal implements it. 
+ 
 Step 2 — Score based on which scenario applies.
-
+ 
 If A (not devolved): Score 5. There is no ULG claim to the function, so there is nothing to demarcate against — the parastatal Act's assignment stands on its own.
-
+ 
 If B (fully devolved, both deliver it): Check whether the Parastatal Act explicitly carves out or distinguishes the parastatal's role from the ULG's (e.g. the parastatal Act specifies it handles a particular aspect, area, or scale of the function, rather than simply repeating the ULG's full assignment).
-
+ 
 Score 5 if such a distinction is explicit in the Parastatal Act.
 Score 0 if both Acts assign the same function with no distinction between them.
-
+ 
 If C (partially devolved): Check whether the aspect assigned to the parastatal is explicit and does not overlap with the aspect assigned to the ULG (e.g. Municipal Act assigns domestic water supply to the ULG; Parastatal Act assigns bulk supply/production to the parastatal — no overlap).
-
+ 
 Score 5 if the two Acts' assignments are explicit and non-overlapping.
-Score 0 if the assigned aspects overlap, or if the parastatal's aspect is not clearly specified in its Act."
+Score 0 if the assigned aspects overlap, or if the parastatal's aspect is not clearly specified in its Act.
+ 
+If D (partial devolved: discretionary function): Check whether the law indicates that the function is a discretionary function of the ULG. 
+Score 5 if the municipal and parastatal act, or any other enabling framework assigns the function to parastatal, establishing explicit and non-overlapping mandates.
+Score 0 if the assigned aspects overlap, or if the parastatal's role is not clearly specified in its municipal or parastatal act/enabling framework."
 DPG 1b,Parastatal_DPG_Template.xlsx,DPG 1b,typed points,5,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,5 | 0,AI fills all,typed points (score 0 to Max) + evidence,"Check the relevant Parastatal Act and Municipal Act as the primary sources to determine the parastatal’s territorial/geographic jurisdiction.
 If the applicable legislation does not clearly define the jurisdiction, or provides for jurisdiction to be specified or altered through subsequent notification, check relevant government notifications/gazette publications and, where necessary, the parastatal’s official website for the current jurisdictional boundary.
  
@@ -49,8 +54,33 @@ DPG 3,Parastatal_DPG_Template.xlsx,DPG 3,typed points,10,,typed points,,,Chapter
 Score 10 if an official website of the relevant parastatal exists, opens without error, and shows content updated within the last 12 months (verifiable ""last updated"" date or dated content such as a recent notice/circular). 
 
 Score 0 if no official website is found."
-DPG 4,Parastatal_DPG_Template.xlsx,DPG 4,typed points,,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,not scored: the template gives no Max Score,left for a person,no Max Score in the template (the team does not score it),[Note: The scoring of this question has not been undertaken in the manual exercise as he universe of legislation and subordinate legislation governing the parastatals are not fully clear. Awaiting support from the state teams before manually scoring this question.]
-DPG 5a,Parastatal_DPG_Template.xlsx,DPG 5a,typed points,1.25,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,"free / partial credit: range check 0 to 1.25 only (parts are added up: Part A, Part B)",AI fills all,typed points (score 0 to Max) + evidence,"Part A: Availability and currency — 0.625
+DPG 4a,Parastatal_DPG_Template.xlsx,DPG 4a,typed points,2,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,"scale mismatch: the methodology lists 5 | 2.5 | 0 but the Max Score is 2; only 0 can be given, any other score is left for a person (setting scale_levels_to_max scales the levels instead)",AI fills some,"typed points + evidence; scale mismatch: the methodology lists 5 / 2.5 / 0 but the Max Score is 2, so only 0 can be given (setting scale_levels_to_max is off); any other score is left for a person","Check the relevant Parastatal Act for provisions requiring that the annual budget is to be published in accessible, open-data formats.
+
+Score 5 if the applicable framework requires the parastatal to publish annual budgets using mandatory language such as “shall” or “must”.
+Score 2.5 if the applicable framework permits or enables parastatals to publish annual budgets using discretionary language such as “may”, but does not make it mandatory.
+Score 0 if no provision to publish the parastatal's annual budget is found."
+DPG 4b,Parastatal_DPG_Template.xlsx,DPG 4b,typed points,2,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,"scale mismatch: the methodology lists 5 | 2.5 | 0 but the Max Score is 2; only 0 can be given, any other score is left for a person (setting scale_levels_to_max scales the levels instead)",AI fills some,"typed points + evidence; scale mismatch: the methodology lists 5 / 2.5 / 0 but the Max Score is 2, so only 0 can be given (setting scale_levels_to_max is off); any other score is left for a person","Check the relevant Parastatal Act for provisions requiring that the annual report is to be published in accessible, open-data formats. 
+
+Score 5 if the applicable framework requires the parastatal to publish annual reports using mandatory language such as “shall” or “must”.
+Score 2.5 if the applicable framework permits or enables parastatals to publish annual reports using discretionary language such as “may”, but does not make it mandatory.
+Score 0 if no provision to publish the parastatal's annual report is found.
+Note: The annual report may contain sections with the annual financial statements and service-level benchmarks/performance reports."
+DPG 4c,Parastatal_DPG_Template.xlsx,DPG 4c,typed points,2,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,"scale mismatch: the methodology lists 5 | 2.5 | 0 but the Max Score is 2; only 0 can be given, any other score is left for a person (setting scale_levels_to_max scales the levels instead)",AI fills some,"typed points + evidence; scale mismatch: the methodology lists 5 / 2.5 / 0 but the Max Score is 2, so only 0 can be given (setting scale_levels_to_max is off); any other score is left for a person","Check the relevant Parastatal Act for provisions requiring that the annual financial statements are to be published in accessible, open-data formats. 
+
+Score 5 if the applicable framework requires the parastatal to publish annual financial statements using mandatory language such as “shall” or “must”.
+Score 2.5 if the applicable framework permits or enables parastatals to publish annual financial statements using discretionary language such as “may”, but does not make it mandatory.
+Score 0 if no provision to publish the parastatal's annual financial statements are found."
+DPG 4d,Parastatal_DPG_Template.xlsx,DPG 4d,typed points,2,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,"scale mismatch: the methodology lists 5 | 2.5 | 0 but the Max Score is 2; only 0 can be given, any other score is left for a person (setting scale_levels_to_max scales the levels instead)",AI fills some,"typed points + evidence; scale mismatch: the methodology lists 5 / 2.5 / 0 but the Max Score is 2, so only 0 can be given (setting scale_levels_to_max is off); any other score is left for a person","Check the relevant Parastatal Act for provisions requiring that the quarterly financial statements are to be published in accessible, open-data formats. 
+
+Score 5 if the applicable framework requires the parastatal to publish quarterly financial statements using mandatory language such as “shall” or “must”.
+Score 2.5 if the applicable framework permits or enables parastatals to publish quarterly financial statements using discretionary language such as “may”, but does not make it mandatory.
+Score 0 if no provision to publish the parastatal's quarterly financial statements are found."
+DPG 4e,Parastatal_DPG_Template.xlsx,DPG 4e,typed points,2,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,"scale mismatch: the methodology lists 5 | 2.5 | 0 but the Max Score is 2; only 0 can be given, any other score is left for a person (setting scale_levels_to_max scales the levels instead)",AI fills some,"typed points + evidence; scale mismatch: the methodology lists 5 / 2.5 / 0 but the Max Score is 2, so only 0 can be given (setting scale_levels_to_max is off); any other score is left for a person","Check the relevant Parastatal Act for provisions requiring that the service-level benchmarks and performance report is to be published in accessible, open-data formats. 
+
+Score 5 if the applicable framework requires the parastatal to publish service-level benchmarks and performance using mandatory language such as “shall” or “must”.
+Score 2.5 if the applicable framework permits or enables parastatals to publish service-level benchmarks and performance reports using discretionary language such as “may”, but does not make it mandatory.
+Score 0 if no provision to publish the parastatal's service-level benchmarks and performance report is found."
+DPG 5a,Parastatal_DPG_Template.xlsx,DPG 5a,typed points,1.25,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,1.25 | 0.625 | 0 (the totals the parts add up to: Part A + Part B),AI fills all,typed points (score 0 to Max) + evidence,"Part A: Availability and currency — 0.625
 Score 0.625: Budget for the current FY or either of the immediately preceding two FYs is publicly available on the website.
 Score 0: Budget cannot be found/accessed on the website., or the latest available budget is older than the permitted period.
  
@@ -69,7 +99,7 @@ Score 0 — Budget information is available only in a non-open or non-reusable f
 4. documents containing tables that are not provided as structured downloadable data.
  
 The open-data format should allow budget figures to be readily extracted, analysed and reused without manual transcription."
-DPG 5b,Parastatal_DPG_Template.xlsx,DPG 5b,typed points,1.25,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,"free / partial credit: range check 0 to 1.25 only (parts are added up: Part A, Part B)",AI fills all,typed points (score 0 to Max) + evidence,"Part A: Availability and currency —0.625
+DPG 5b,Parastatal_DPG_Template.xlsx,DPG 5b,typed points,1.25,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,1.25 | 0.625 | 0 (the totals the parts add up to: Part A + Part B),AI fills all,typed points (score 0 to Max) + evidence,"Part A: Availability and currency —0.625
 Score 0.625 —Quarterly financial statements are publicly available on the website, and the latest available statements are not older than two years.
 Score 0 — Quarterly financial statements cannot be found/accessed on the website, or the latest available statements are older than the permitted period.
  
@@ -87,7 +117,7 @@ Score 0 — Quarterly financial information is available only in a non-open or n
 3. unstructured webpages; or
 4. documents containing financial tables that are not provided as structured reusable data.
  The open-data format should allow financial figures to be readily extracted, analysed and reused without manual transcription."
-DPG 5c,Parastatal_DPG_Template.xlsx,DPG 5c,typed points,1.25,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,"free / partial credit: range check 0 to 1.25 only (parts are added up: Part A, Part B)",AI fills all,typed points (score 0 to Max) + evidence,"Part A: Availability and currency —0.625
+DPG 5c,Parastatal_DPG_Template.xlsx,DPG 5c,typed points,1.25,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,1.25 | 0.625 | 0 (the totals the parts add up to: Part A + Part B),AI fills all,typed points (score 0 to Max) + evidence,"Part A: Availability and currency —0.625
 Score 0.625: The annual report is on the website, and the latest available report is not older than two years.
 Score 0: The annual report cannot be found/accessed on the website, or the latest available report is older than the permitted period.
  
@@ -106,7 +136,7 @@ Score 0: The annual report is available only as a document or other non-structur
 5. webpages containing narrative information without structured reusable data.
  
 The open-data format should allow key annual-report information to be extracted, analysed and reused without manual transcription."
-DPG 5d,Parastatal_DPG_Template.xlsx,DPG 5d,typed points,1.25,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,"free / partial credit: range check 0 to 1.25 only (parts are added up: Part A, Part B)",AI fills all,typed points (score 0 to Max) + evidence,"Part A: Availability and currency — 0.625
+DPG 5d,Parastatal_DPG_Template.xlsx,DPG 5d,typed points,1.25,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,1.25 | 0.625 | 0 (the totals the parts add up to: Part A + Part B),AI fills all,typed points (score 0 to Max) + evidence,"Part A: Availability and currency — 0.625
 Score 0.625: Data on civic works/projects and/or information on ongoing projects is on the website, and the latest available information is not older than two years.
 Score 0: Data on civic works/projects and/or information on ongoing projects cannot be found/accessed on the website, or the latest available information is older than two years.
  
@@ -124,7 +154,7 @@ Score 0 — Information is available only in a non-structured or non-reusable fo
 3. image-only plan/project information;
 4. individual project pages or notices that do not provide structured, reusable data;
 5. project information presented only through images or unstructured text."
-DPG 5e,Parastatal_DPG_Template.xlsx,DPG 5e,typed points,1.25,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,"free / partial credit: range check 0 to 1.25 only (parts are added up: Part A, Part B)",AI fills all,typed points (score 0 to Max) + evidence,"Part A: Check availability and currency — 0.625
+DPG 5e,Parastatal_DPG_Template.xlsx,DPG 5e,typed points,1.25,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,1.25 | 0.625 | 0 (the totals the parts add up to: Part A + Part B),AI fills all,typed points (score 0 to Max) + evidence,"Part A: Check availability and currency — 0.625
 Score 0.625: At least one set of minutes from the current FY or immediately preceding FY is on the website.
 Score 0: Meeting Minutes cannot be found/accessed on the website or is older than the permitted period.
 Record the FY/year/date of the latest information found in a separate evidence field even where the score is 0.
@@ -132,9 +162,9 @@ Record the FY/year/date of the latest information found in a separate evidence f
 Part B: Minimum format/accessibility — 0.625
 Score 0.625: Meeting Minutes available in a searchable/text-readable and downloadable document (Searchable PDF, HTML, DOC/DOCX)
 Score 0: Meeting Minutes is available but does not meet that standard (Scanned/image-only minutes; image gallery)"
-DPG 5f,Parastatal_DPG_Template.xlsx,DPG 5f,typed points,1.25,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,"free / partial credit: range check 0 to 1.25 only (parts are added up: Part A, Part B)",AI fills all,typed points (score 0 to Max) + evidence,"Part A: Availability and currency — 0.625
+DPG 5f,Parastatal_DPG_Template.xlsx,DPG 5f,typed points,1.25,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,1.25 | 0.625 | 0 (the totals the parts add up to: Part A + Part B),AI fills all,typed points (score 0 to Max) + evidence,"Part A: Availability and currency — 0.625
 Score 0.625: At least the parastatal's parent act, allied rules, and government orders or notifications are available on the website. 
-Score 0:Score 0: If the parastatal's parent act/enabling legislation is not found  on the website.
+Score 0:Score 0: If the parastatal's parent act is not found  on the website.
  
 Part B: Open-data format — 0.625
 Score 0.625 — The parastatal's parent act, allied rules, and government orders or notifications are  available in a searchable/text-readable and downloadable document (Searchable PDF, HTML, DOC/DOCX)
@@ -143,7 +173,7 @@ DPG 5g,Parastatal_DPG_Template.xlsx,DPG 5g,typed points,1.25,,typed points,,,Cha
 Score 0.208 if each of the following are publicly available on the website:
 (1) The parastatal’s organisational structure/organogram; and
 (2) Details of key officers, including name/designation and at least one official contact detail (phone number and/or email address).
-(3) Current PIO/APIO details are available
+(3) Current PIO/APIO details and RTI Procedure are available
 
 Score 0 if none are on the website.
  
@@ -152,8 +182,8 @@ Score 0.208 each if the organisational strucure/organogram, details of key offic
 a searchable webpage;
 searchable/downloadable PDF or document;
 structured table or directory.
-Score 0 if each are only available non-searchable/non-readable format, such as an image-only organogram, scanned list or image-based directory/PIO details."
-DPG 5h,Parastatal_DPG_Template.xlsx,DPG 5h,typed points,1.25,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,"free / partial credit: range check 0 to 1.25 only (parts are added up: Part A, Part B)",AI fills all,typed points (score 0 to Max) + evidence,"Part A: Availability and currency — 0.625
+Score 0 is each are only available non-searchable/non-readable format, such as an image-only organogram, scanned list or image-based directory/PIO details."
+DPG 5h,Parastatal_DPG_Template.xlsx,DPG 5h,typed points,1.25,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,1.25 | 0.625 | 0 (the totals the parts add up to: Part A + Part B),AI fills all,typed points (score 0 to Max) + evidence,"Part A: Availability and currency — 0.625
 Score 0.625: Service-level benchmark/performance information is on the website, and the latest available information is not older than two years.
 Score 0 — Performance information cannot be found/accessed on the website, or the latest available information is older than the permitted period.
  
@@ -175,10 +205,14 @@ The open-data format should allow service-level or performance information to be
  
 Note: For Development Authorities whose functions are limited to planning and preparation of spatial/development plans, mark this indicator ‘NA’.
 Where a Development Authority also performs operational or service-delivery functions — such as building/development permissions, land allotment/development, infrastructure provision, housing, estate management or other citizen-facing services — assess this indicator against the performance information relevant to those functions."
-DPG 6,Parastatal_DPG_Template.xlsx,DPG 6,typed points,10,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,10 | 0,AI fills all,typed points (score 0 to Max) + evidence,"Part A: Check availability and currency — 5.0
+DPG 6,Parastatal_DPG_Template.xlsx,DPG 6,typed points,10,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,10 | 5 | 0 (the totals the parts add up to: Part A + Part B),AI fills all,typed points (score 0 to Max) + evidence,"Part A: Check availability and currency — 5.0
 
-Score 10: If there is a currently applicable Charter is available on the website. Do not treat it as outdated solely because it predates the preceding FY if it remains in force. There may be no annual publication requirement;
-Score 0: Charter cannot be found/accessed on the website."
+Score 5: A currently applicable Charter is available on the website. Do not treat it as outdated solely because it predates the preceding FY if it remains in force. There may be no annual publication requirement;
+Score 0: Charter cannot be found/accessed on the website.
+
+Part B: Check Minimum format/accessibility — 5.0
+Score 5: Charter available in a searchable/text-readable webpage or downloadable document (Searchable PDF, HTML, DOC/DOCX)
+Score 0: Charter is available but does not meet that standard (Scanned/image-only Charter)"
 DPG 7a,Parastatal_DPG_Template.xlsx,DPG 7a,calculated by template formula,3.33,Web-based grievance channel or endorsed app functioning | Telephone grievance channel dedicated or designated | Grievance acknowledgement and tracking available,choice | choice | choice,Web-based grievance channel or endorsed app functioning: Yes/No | Telephone grievance channel dedicated or designated: Yes/No | Grievance acknowledgement and tracking available: Yes/No,Web-based grievance channel or endorsed app functioning | Telephone grievance channel dedicated or designated | Grievance acknowledgement and tracking available,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),Response Summary,0,,AI fills all,every input is needed; the row is written only when all are decided,"Check the parastatal’s official website and other officially notified grievance channels. Score based on the following components:
 
 1. Web-based grievance channel or the parastatal endorsed app— 1.11marks
@@ -192,14 +226,14 @@ A generic office switchboard should not qualify unless it is explicitly identifi
 Score 1.25 if the grievance mechanism provides for acknowledgement and subsequent tracking of a registered grievance through a complaint/reference number, status-tracking facility or equivalent mechanism.
  
 Where all 3 components are available, award the full score of 3.33"
-DPG 7b,Parastatal_DPG_Template.xlsx,DPG 7b,typed points,3.33,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,3.33 | 0,AI fills all,typed points (score 0 to Max) + evidence,"Check the parastatal’s official website and check whether there are dedicated portal through which citizens can apply for access to the different services the parastatla provides.
+DPG 7b,Parastatal_DPG_Template.xlsx,DPG 7b,typed points,3.33,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,free / partial credit: range check 0 to 3.33 only (top level 3 is below the Max Score 3.33),AI fills all,typed points (score 0 to Max) + evidence,"Check the parastatal’s official website and check whether there are dedicated portal through which citizens can apply for access to the different services the parastatla provides.
 
 Look for identifiable measures such as (non-exhaustive):
 1. For Development Authorities: Portal to apply for approvals, portals to pay tax (?)
 2. For Water Supply Entities : Paying the water bill, apply for targeted water schemes, apply for water connection
 3. For Bus Transport Entities: Apply for travel passess particulalry for students, women, senior citizens and persons with disabilities.
 
-Score 3.33,  if such portals exist in the parastatal's website. 
+Score 3,  if such portals exist in the parastatal's website. 
 Score 0, if such portals are inaccessible, defunct or unavailable on the website."
 DPG 7c,Parastatal_DPG_Template.xlsx,DPG 7c,typed points,3.33,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,free / partial credit: range check 0 to 3.33 only (top level 3 is below the Max Score 3.33),AI fills all,typed points (score 0 to Max) + evidence,"Check the parastatal’s official website and identify whether it has information on the union, state or parastatal specific schemes it implements. 
 
@@ -316,7 +350,7 @@ SC 11,Parastatal_SC_Template.xlsx,SC 11,calculated by template formula,10,Chief 
 
 Score 5 if 2–3 chief executives have served during the five-year period.
 Score 0 if more than 3 chief executives have served during the five-year period."
-SC 12a,Parastatal_SC_Template.xlsx,SC 12a,typed points,5,Working staff permanent and contractual | Population Census 2011 (number of people) | Benchmark highest staff per lakh,number | number | number,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),Staff per lakh population | Ratio to benchmark | Response Summary,0,,left for a person,needs a benchmark across cities (and census population); one city's sources cannot supply it,"Collect data on the parastatal's working staff strength (permanent and contractual staff) from the ULG website, budget documents/establishment schedules, or RTI/formal data request where necessary. 
+SC 12a,Parastatal_SC_Template.xlsx,SC 12a,typed points,5,Working staff permanent and contractual | Population Census 2011 (number of people) | Benchmark highest staff per lakh,number | number | number,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),Staff per lakh population | Ratio to benchmark | Response Summary,0,,left for a person,needs a benchmark across cities (and census population); one city's sources cannot supply it,"Collect data on the parastatal's working staff strength (permanent and contractual staff) from the Parastatal  website, budget documents/establishment schedules, or RTI/formal data request where necessary. 
 Staff per lakh population = working staff ÷ population × 1,00,000.
 Population: Census 2011 for Indian cities;
 
@@ -331,16 +365,16 @@ Proportion of women staff (%) = (Number of women staff ÷ Total number of perman
 Score 5: Award 5 marks to the city with the highest proportion of women staff.
 Other cities: Award marks proportionately using the formula:
 Score = (Proportion of women staff in the city ÷ Highest proportion of women staff among assessed cities) × 5"
-UPD 1a,Parastatal_UPD_Template.xlsx,UPD 1a,typed points,5,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,"5 | 2.5 | 0 (methodology lists 10 | 2.5 | 0; the cell takes 0 to 5, so the top level is entered as 5 and the others as written)",AI fills all,typed points (score 0 to Max) + evidence,"Check the relevant Parastatal Act/Rules and the State Town and Country Planning Act to determine whether the parastatal is required to coordinate with the ULG(s) while preparing its sectoral plans.
+UPD 1a,Parastatal_UPD_Template.xlsx,UPD 1a,typed points,5,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,5 | 2.5 | 0,AI fills all,typed points (score 0 to Max) + evidence,"Check the relevant Parastatal Act/Rules and the State Town and Country Planning Act to determine whether the parastatal is required to coordinate with the ULG(s) while preparing its sectoral plans.
 Identify the nature of the ULG’s formal role in the plan-making process and score as follows:
-10 — ULG approval/concurrence is mandatory with terms such as 'shall consult' 
+5 — ULG approval/concurrence is mandatory with terms such as 'shall consult' 
 2.5 — Consultation with the ULG is discretionary with terms such as “may consult”.
 0 — No formal role for the ULG in preparation of the parastatal’s plan can be established.
  
 Where different provisions apply to different plans prepared by the parastatal, assess the principal sectoral plan relevant to the service being evaluated."
-UPD 1b,Parastatal_UPD_Template.xlsx,UPD 1b,typed points,5,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,"5 | 0 (methodology lists 10 | 0; the cell takes 0 to 5, so the top level is entered as 5 and the others as written)",AI fills all,typed points (score 0 to Max) + evidence,"Check the latest available plan-making cycle for evidence of ULG participation in the parastatal’s plan-making process, irrespective of whether such participation is legally mandated.
+UPD 1b,Parastatal_UPD_Template.xlsx,UPD 1b,typed points,5,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,5 | 0,AI fills all,typed points (score 0 to Max) + evidence,"Check the latest available plan-making cycle for evidence of ULG participation in the parastatal’s plan-making process, irrespective of whether such participation is legally mandated.
 
-Score 10 where there is evidence of ULG participation. Such evidence may include plan documents, consultation records, meeting minutes, ULG resolutions/comments, responses to ULG inputs, or information published on the parastatal/ULG website.
+Score 5 where there is evidence of ULG participation. Such evidence may include plan documents, consultation records, meeting minutes, ULG resolutions/comments, responses to ULG inputs, or information published on the parastatal/ULG website.
 
 Score 0 where there is no such evidence.
 
@@ -432,8 +466,7 @@ defined targets, projects or investments addressing identified barriers faced by
 Scoring
 Score 2.5: Women’s needs are addressed through a comprehensive policy or scheme and translated into specific operational/design measures, targets or projects.
 Score 1.25: Women are explicitly identified and their needs recognised, but this is limited to broad policy intent or isolated provisions without clearly defined operational/design measures, targets or projects.
-Score 0: No identifiable consideration of women’s access or service-delivery needs is found.
-Score 0 if there is no identifiable equity/accessibility consideration."
+Score 0: No identifiable consideration of women’s access or service-delivery needs is found."
 UPD 4a,Parastatal_UPD_Template.xlsx,UPD 4a,typed points,5,,typed points,,,Chapter | Provision | Clause | Page Number | Scorer Comments (Why the score was given) | Additional Comments | Source Link or Evidence Document | Latest Information (FY or Year or Date),,0,"free / partial credit: range check 0 to 5 only (parts are added up: Part A, Part B)",AI fills all,typed points (score 0 to Max) + evidence,"Check the transport authority/corporation Act, other Acts (Companies Act/Road Transport Corporation Act/Motor Vehicles Act), rules, fare policies and other binding policy instruments.
 
 Part A – Urban Poor: Affordability and inclusion in service coverage – Score 2.5

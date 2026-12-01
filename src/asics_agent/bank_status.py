@@ -5,6 +5,7 @@ questions"), or use an id that now means a different question. They are shown wi
 never as an error: `BankContext.flag` says which case a row is in.
 """
 
+import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -16,6 +17,20 @@ from asics_agent.scoring.template_import import normalise_code
 RETIRED = "retired question"
 NOT_IN_BANK = "question not in this bank version"
 CHANGED = "question changed since this was written"
+# What a question says, for "did it change?": field name -> how the team calls it
+CONTENT_FIELDS = {
+    "text": "question wording",
+    "tag": "tag (MQ/SQ)",
+    "max_score": "Max Score",
+    "assessment_level": "assessment level",
+    "unit": "unit of assessment",
+    "applicability": "applicability",
+    "methodology": "methodology",
+    "evidence_requirement": "evidence required",
+}
+# A change in one of these alters how an answer is scored; the others change the wording or who it
+# applies to. (Both make a saved score "question changed": it was made under the earlier text.)
+SUBSTANTIVE = ("tag", "max_score", "assessment_level", "methodology")
 
 
 @dataclass
@@ -24,6 +39,8 @@ class BankContext:
     retired: dict[str, Question] = field(default_factory=dict)  # codes only earlier banks had
     raw_to_code: dict[str, str] = field(default_factory=dict)  # a bank's own id -> normalised
     old_raw_to_code: dict[str, str] = field(default_factory=dict)  # same, earlier banks only
+    # code -> the fields that differ between the latest earlier bank that had the code and the bank in use
+    changed: dict[str, list[str]] = field(default_factory=dict)
 
     def code_for_raw(self, raw: str) -> tuple[str | None, bool]:
         """(normalised code, found in the bank in use) for an id as a saved file spells it."""
@@ -48,9 +65,42 @@ class BankContext:
         return ""
 
 
+def _same(field_name: str, a, b) -> bool:
+    if field_name == "max_score":
+        return (a in (None, "") and b in (None, "")) or (
+            a not in (None, "") and b not in (None, "") and float(a) == float(b)
+        )
+    return (
+        re.sub(r"\s+", " ", str(a or "")).strip().casefold()
+        == re.sub(r"\s+", " ", str(b or "")).strip().casefold()
+    )
+
+
+def changed_fields(old: Question, new: Question) -> list[str]:
+    """The names (CONTENT_FIELDS) of what differs between two versions of one question."""
+    return [
+        label
+        for f, label in CONTENT_FIELDS.items()
+        if not _same(f, getattr(old, f), getattr(new, f))
+    ]
+
+
+def is_substantive(fields: list[str]) -> bool:
+    return any(CONTENT_FIELDS[f] in fields for f in SUBSTANTIVE)
+
+
+def _archive_order(path: Path):
+    """Older banks first: a folder named with a date sorts by that date, a bank filed directly in archive/
+    is older than any of them."""
+    folder = path.parent.name
+    return (folder if re.fullmatch(r"\d{4}-\d{2}-\d{2}", folder) else "0000", path.name)
+
+
 def archived_banks(bank_file: Path):
     """(path, questions) of every earlier bank kept in the bank folder's archive/."""
-    for path in sorted((Path(bank_file).parent / "archive").glob("*.xlsx")):
+    # banks are archived in a folder named with the date of the update (archive/2026-11-26/), and
+    # older ones sit directly in archive/
+    for path in sorted((Path(bank_file).parent / "archive").rglob("*.xlsx"), key=_archive_order):
         questions, _ = load_question_bank(path)
         yield path, questions
 
@@ -58,12 +108,17 @@ def archived_banks(bank_file: Path):
 def build_context(bank: dict[str, Question], bank_file: Path) -> BankContext:
     ctx = BankContext(bank, raw_to_code={q.raw_id: q.id for q in bank.values()})
     current_raw = set(ctx.raw_to_code)
+    latest: dict[str, Question] = {}
     for _, questions in archived_banks(bank_file):
         for q in questions.values():
             if q.id not in bank:
                 ctx.retired.setdefault(q.id, q)
             if q.raw_id not in current_raw:
                 ctx.old_raw_to_code.setdefault(q.raw_id, q.id)
+            latest[q.id] = q  # archived banks are in date order: the last one wins
+    for code, q in bank.items():
+        if code in latest and (fields := changed_fields(latest[code], q)):
+            ctx.changed[code] = fields
     return ctx
 
 

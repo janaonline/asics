@@ -163,8 +163,8 @@ def version_note(recorded: dict | str | None, current: BankVersion | None) -> st
         )
     if (digest and digest != current.content_hash) or (not digest and version != current.version):
         return (
-            f"This file was made with question bank {version}, but the bank now in use is "
-            f"{current.version}. Its results are kept as they are; questions that changed since "
-            "then may now mean something different."
+            f"This file was made with an earlier question bank version ({version}); the bank now "
+            f"in use is {current.version}. Its results are kept as they are; questions that "
+            'changed since then are marked "question changed" and may now mean something different.'
         )
     return None

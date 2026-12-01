@@ -127,7 +127,7 @@ Formulas read from the templates (`t` = same-row table, three years Yr1-Yr3):
 | SC 3 | per year: budgeted income BE, actual income | variance % = ABS(actual - BE) / BE (BE > 0); counts; average | blank / 0 as SC 1; else 10 if average variance <= 0.15, else 0 |
 | SC 11 | chief executives in last five years (count) | summary | blank if < 1; 10 if 1; 5 if 2-3; else 0 |
 | SC 12b | women staff, total staff, benchmark % | proportion % | `proportion / benchmark x 5` when both numbers and benchmark > 0 (not capped: template flags a score above max) |
-| DPG 1a | scenario A/B/C; "Acts explicit and non-overlapping" Yes/No | summary | 5 if A; else 5 if Yes, 0 if No; blank otherwise |
+| DPG 1a | scenario A/B/C/D (D: partially devolved, discretionary; read from the template's drop-down); "Acts explicit and non-overlapping" Yes/No | summary | 5 if A; else 5 if Yes, 0 if No; blank otherwise |
 | DPG 2b | plans, budgets, reports tabled: Yes/No each | summary | 5 if 3 Yes, else Yes x 1.67; blank if none answered |
 | DPG 7a | web channel, telephone channel, acknowledgement/tracking: Yes/No each | summary | 3.33 if 3 Yes, else Yes x 1.11; blank if none answered |
 
@@ -152,7 +152,7 @@ Not stored. From the City Summary sheets and `Implementation_Note.md`:
 | `city_totals` | total = average of UPD, DPG, SC, shown only when all three exist |
 
 All marked **to be confirmed by the program team**, with the note's own open items (pooled vs
-averaged "all questions"; DPG 4 left out of every max; benchmark scope).
+averaged "all questions"; DPG 4 (until 24 Nov 2026: unscored, left out of every max; now a roll-up of DPG 4a to 4e, Max 10); benchmark scope).
 
 ## 11. Runs, events, reviews
 

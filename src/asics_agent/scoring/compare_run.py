@@ -76,6 +76,26 @@ def _recorded(workbook: Path | None, sidecar: bool):
     return found.as_dict() if found else None
 
 
+def stale_sides(
+    settings, answers: Path | None, ais: list[Path], humans: list[Path], current
+) -> set:
+    """Which sides hold work made with a question bank other than the one in use: "step2", "step3"
+    (the AI's scoring files) and "human" (the merged people's files)."""
+    sides = set()
+    if answers is not None and bv.version_note(_recorded(answers, False), current):
+        sides.add("step2")
+    if any(bv.version_note(read_info(p).get("bank_version"), current) for p in ais):
+        sides.add("step3")
+    if humans and settings.scoring_templates:
+        from asics_agent.scoring.human_merge import read_merge_info
+
+        if any(
+            bv.version_note(read_merge_info(p).get("bank_version") or None, current) for p in humans
+        ):
+            sides.add("human")
+    return sides
+
+
 def version_notes(settings, answers: Path | None, ais: list[Path], humans: list[Path], current):
     """Plain-language notes when the human files, the AI files, Step 2's answers and the question
     bank in use don't all match."""
@@ -229,6 +249,8 @@ def build_inputs(
         retired=ctx.retired,
         raw_to_code=ctx.raw_to_code,
         old_raw_to_code=ctx.old_raw_to_code,
+        changed=ctx.changed,
+        stale_sides=stale_sides(settings, answers, ais, human_paths or [], current),
         step2=cmp.read_step2(answers, ids) if answers else {},
         step3=step3,
         unregistered=unregistered,

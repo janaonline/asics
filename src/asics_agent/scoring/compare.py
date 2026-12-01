@@ -247,6 +247,10 @@ class CityInputs:
     retired: dict[str, Question] = field(default_factory=dict)  # codes of earlier banks
     raw_to_code: dict[str, str] = field(default_factory=dict)  # a bank's own id -> normalised
     old_raw_to_code: dict[str, str] = field(default_factory=dict)  # same, for earlier banks
+    # code -> what changed between the last earlier bank and the one in use (bank_status.changed_fields)
+    changed: dict[str, list[str]] = field(default_factory=dict)
+    # which sides of the comparison hold work made with an earlier bank: "human", "step2", "step3"
+    stale_sides: set = field(default_factory=set)
     step2: dict[tuple[str, str], Step2Row] = field(default_factory=dict)
     step3: dict[tuple[str, str], Step3Row] = field(default_factory=dict)
     ulg: bool = False  # the ULG category: one unit per city, labelled by the bare city name
@@ -573,10 +577,29 @@ def compare_city(info: CityInputs, templates: list[TemplateRead]) -> Comparison:
                 changed.append("Step 2 answered a different question under this code")
             if s3 and s3.question_text and not same_question(s3.question_text, q.text):
                 changed.append("Step 3 scored a different question under this code")
+            if code in info.changed:
+                # the question was edited in the current bank: a score made under the earlier
+                # wording or methodology is not comparable with one made under the new
+                old_work = [
+                    side
+                    for side, present in (("People's", h), ("Step 2's", s2), ("Step 3's", s3))
+                    if present is not None
+                    and {"People's": "human", "Step 2's": "step2", "Step 3's": "step3"}[side]
+                    in info.stale_sides
+                ]
+                if old_work:
+                    changed.append(
+                        f"the question changed in the current bank ({', '.join(info.changed[code])}) "
+                        f"and {' and '.join(old_work)} score was made with the earlier question bank"
+                    )
             row.notes += changed
         if row.status == "":
             has_human, has_ai = row.human_score is not None, row.ai_score is not None
-            if changed_text := [n for n in row.notes if "different question" in n]:
+            if changed_text := [
+                n
+                for n in row.notes
+                if "different question" in n or "question changed in the current bank" in n
+            ]:
                 row.status = "question changed"
                 row.notes.append("not compared: " + "; ".join(changed_text))
             elif has_human and has_ai:

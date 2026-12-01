@@ -34,11 +34,8 @@ rules:
 # A question whose source text and intended audience differ. The rule here replaces the one the
 # text would give, for the Parastatal category only (the ULG has its own question list).
 # Every override is shown to the team as a CONFIRM message.
-overrides:
-  UPD 3b:
-    rule: type_is
-    value: water_supply_entity
-    confirm: >-
-      The question bank says "Common" for UPD 3b, but it is a water supply question, so it is
-      applied to Water Supply Entities only (the same assumption the scoring templates make).
-      This is an assumption, not a fact from the source. Please confirm.
+#
+# UPD 3b had an override until the 24 Nov 2026 methodology: its source text said "Common" although
+# it is a water supply question. The new methodology says "Water supply board", which the rules above
+# read correctly, so the override was removed (the wording itself now decides).
+overrides: {}
