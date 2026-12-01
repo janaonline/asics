@@ -2,7 +2,7 @@ import yaml
 
 from asics_agent import applicability as ap
 from asics_agent.models import Parastatal, Question
-from asics_agent.parastatal_types import PARASTATAL_TYPES, ULG_TYPE
+from asics_agent.parastatal_types import PARASTATAL_TYPES
 from tests.refdata import expected_questions, template_index
 
 
@@ -87,15 +87,40 @@ def test_a_type_added_to_the_rules_file_is_one_edit(tmp_path):
     assert ap.applies_to(q("UPD 9", "Rail operator"), unit("other"), rules)
 
 
-def test_the_override_is_for_parastatals_only_and_is_shown_for_confirmation():
-    expected = expected_questions()
-    assert "UPD 3b" in expected
-    question = q("UPD 3b", expected["UPD 3b"]["applicability"])
+def test_upd_3b_needs_no_override_any_more():
+    """Until 24 Nov 2026 the bank said "Common" for UPD 3b and an override applied it to water supply
+    entities only. The new methodology says "Water supply board", which the rules read themselves."""
+    assert not ap.get_rules().overrides
+    text = expected_questions()["UPD 3b"]["applicability"]
+    assert text == "Water supply board"
+    question = q("UPD 3b", text)
     assert ap.applies_to(question, unit("water_supply_entity")) is True
     assert ap.applies_to(question, unit("public_bus_transport_operator")) is False
-    assert ap.applies_to(question, unit(ULG_TYPE)) is True  # the ULG has its own UPD 3b
-    notes = ap.override_notes({"UPD 3b": question})
-    assert notes and "confirm" in notes[0][1].lower()
+    assert ap.applies_to(question, unit("development_authority")) is False
+    assert ap.override_notes({"UPD 3b": question}) == []  # nothing to confirm with the team
+
+
+def test_the_old_common_wording_would_apply_to_everyone_which_is_why_the_override_existed():
+    assert ap.applies_to(
+        q("UPD 3b", "Common — all parastatal types."), unit("public_bus_transport_operator")
+    )
+
+
+def test_every_applicability_phrase_of_the_current_methodology_is_recognised():
+    unknown = [
+        c for c, w in expected_questions().items() if ap.match_rule(w["applicability"], c) is None
+    ]
+    assert unknown == []  # an unknown phrase would be reported by question name (see below)
+
+
+def test_an_unknown_phrase_is_reported_by_question_name_and_includes_everyone():
+    from asics_agent import bank_builder as bb
+
+    question = q("UPD 77", "Rail operators with a ferry licence")
+    assert ap.applies_to(question, unit("other")) is None
+    assert bb.unrecognised_applicability({"UPD 77": question}) == [
+        'UPD 77: "Rail operators with a ferry licence"'
+    ]
 
 
 def test_rules_against_the_templates_question_index():

@@ -85,6 +85,10 @@ class Settings:
     # How long Step 1 waits for a scan-reading batch (minutes) before it finishes and collects the
     # result on the next Step 1 or re-check.
     scan_batch_wait_minutes: float = 20.0
+    # A question whose methodology lists a level above its Max Score (DPG 4a to 4e: 5 / 2.5 / 0 against
+    # 2). off (default): nothing is guessed, a score above the Max Score is not written and the row is
+    # left for a person ("scale mismatch"). on: the levels are scaled in proportion to the Max Score.
+    scale_levels_to_max: bool = False
 
 
 @lru_cache

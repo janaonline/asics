@@ -234,12 +234,22 @@ def _match_template(p: Preview, read: TemplateRead, templates: dict[str, Path], 
         )
         return
     missing, extra = sorted(mine - found), sorted(found - mine)
-    if missing:
+    if missing and extra:
+        # a file made with the template before an update: its sheets for questions the new template
+        # replaced (DPG 4 became DPG 4a to 4e on 24 Nov 2026) next to the new template's own
+        p.warnings.append(
+            f"This file was made with an EARLIER version of the {section} template: it has "
+            f"{', '.join(extra)}, which the current template no longer has, and lacks "
+            f"{', '.join(missing[:8])}{'…' if len(missing) > 8 else ''}, which the current template added. "
+            "What it holds for the old sheet(s) is kept in the submission but not merged; the new "
+            "sheet(s) stay empty."
+        )
+    elif missing:
         p.warnings.append(
             f"{len(missing)} question sheet(s) of the {section} template are not in this file "
             f"(deleted or renamed): {', '.join(missing[:8])}{'…' if len(missing) > 8 else ''}."
         )
-    if extra:
+    if extra and not missing:
         p.warnings.append(
             f"Sheets for questions the {section} template doesn't have: {', '.join(extra)}. "
             "They are kept in the submission but not merged."

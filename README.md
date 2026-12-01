@@ -363,7 +363,10 @@ register.
   only; if one disagrees with the methodology, the AI follows the methodology and adds `CONFIRM: <file> says X, the methodology says Y`.
   Step 2's BAND (the methodology level or part an answer rests on) is checked against the methodology's levels and parts; a mismatch
   adds a `CONFIRM:` note. Step 3 writes "Methodology: <band>" at the start of the Scorer Comments and checks it the same way.
-  A question whose methodology is only a placeholder note (DPG 4) is left for a person.
+  A question whose methodology is only a placeholder note is left for a person (DPG 4 was one until 24 Nov 2026;
+  it is a roll-up over DPG 4a to 4e now). A question whose methodology lists a level above its Max Score (DPG 4a to 4e: 5 / 2.5 / 0
+  against 2) is not guessed: with `scale_levels_to_max: off` (the default) a score above the Max Score is left for a person
+  ("scale mismatch"); with `on` the levels are scaled in proportion to the Max Score. DPG 6 (Part A 5 + Part B 5) takes 0, 5 or 10.
 - **Cut-off for Law/Policy questions.** `agent_setup/categories/parastatal.md` sets `law_cutoff: 2026-08-31` and
   `undated_law_policy: confirm`. The Citation Sheet has two more columns, **Effective / As-of Date** (when the cited text or version
   took effect, or its "amended up to" date; never the page's "last updated" or "Last Checked") and **Cut-off Check**
@@ -413,7 +416,7 @@ and fills it in the way a person would, so people and the AI can be compared sid
   problem" message instead of being dropped;
 - a calculated question is written only when every input its score needs has a value, so a
   missing figure never shows as a calculated 0. Questions that need other cities' data (a
-  benchmark: SC 2, 12a, 12b) and DPG 4 (the team did not score it) are left for a person;
+  benchmark: SC 2, 12a, 12b) are left for a person;
 - `PARASTATAL_<SECTION>_AI.ai_info.json` records who scored (AI), the model, the agent-setup
   fingerprint (prompt version), the question bank version and the template it was made from.
 
@@ -724,18 +727,38 @@ the **Technical Log**.
 
 ## Updating the question bank from the team's workbook
 
-The Parastatal bank is built from the team's question workbook (sheets `UPD`, `SC`, `DPG`, found
-by name; columns by header text). A copy of the current workbook, the three scoring templates
-and the Implementation Note are in [docs/reference/](docs/reference/).
+The Parastatal bank is built from the team's methodology workbook. Since 24 Nov 2026 all questions are on its
+one sheet `Parastatal Methodology (DNU)` (read with `--methodology-sheet`, split into UPD, SC and DPG by code);
+an earlier workbook had one sheet per section (`UPD`, `SC`, `DPG`), which is still the default mode. Columns are
+found by header text. The current methodology workbook is in [docs/reference/](docs/reference/) with the
+Implementation Note; the scoring templates are in `scoring/2027/templates/`.
+
+**The whole update in one command** (the team's five files: methodology, the three templates, the consolidated
+workbook; the folder is only read):
 
 ```bash
-uv run python scripts/build_question_bank.py docs/reference/Bengaluru_Parastatal_Pilot_NC19102026_1.xlsx --dry-run
-uv run python scripts/build_question_bank.py NEW_WORKBOOK.xlsx
+uv run python scripts/update_methodology.py --from ~/Downloads/updatedFiles --dry-run   # writes nothing
+uv run python scripts/update_methodology.py --from ~/Downloads/updatedFiles --stage bank  # archive, rebuild, compare
+uv run python scripts/update_methodology.py --from ~/Downloads/updatedFiles --stage report # checks + change report
+```
+
+It archives the current bank, templates and consolidated workbook in folders named with the date (`git mv`,
+nothing is deleted), rebuilds the bank, compares it with the new templates field by field (it stops if they
+disagree), runs the free required-source checks and writes `docs/QUESTION_BANK_CHANGES_<date>.md`. The builder
+prints a warning with the number of field differences when the workbook also holds stale `UPD`/`SC`/`DPG` sheets
+next to the methodology sheet. Builder alone:
+
+```bash
+uv run python scripts/build_question_bank.py docs/reference/Parastatal_Questions_Methodology_NC24112026.xlsx --methodology-sheet "Parastatal Methodology (DNU)" --dry-run
+uv run python scripts/build_question_bank.py docs/reference/Bengaluru_Parastatal_Pilot_NC19102026_1.xlsx --dry-run   # earlier workbook, section sheets
 ```
 
 It prints what was added, removed, or changed (text, max score, applicability, tag), anything it
 did not understand, the question x parastatal-type table, and every difference from the
-templates' `Question_Index`. The previous bank is moved to `data/question_banks/archive/`.
+templates' `Question_Index` and, field by field, from the templates' question sheets. The previous bank is
+moved to `data/question_banks/archive/<date>/`. When a scoring template changes, the first Step 3 (and the next
+merge of people's files) keeps the old AI and merged files in an `archive/<date>_earlier_template/` folder and starts new
+ones; a question that changed shows as "question changed" on the Compare page.
 Every bank has a **version** (`<source>@<date>#<hash>`, on its "Bank Info" sheet); Step 2 records
 it in `run_summary.json` and Step 3 beside the AI workbook, and the City files page says when a
 file was made with another bank. A question code can be reused for a different question: old

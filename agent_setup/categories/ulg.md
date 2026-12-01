@@ -44,6 +44,11 @@ scan_reading_budget_usd: 3.00
 # How long Step 1 waits (minutes) for a scan-reading batch. If it is not finished, the row says "scan
 # reading in progress" and the next Step 1 or re-check collects the result.
 scan_batch_wait_minutes: 20
+# Scale mismatch: a question whose methodology lists a level above its Max Score (DPG 4a to 4e list 5 / 2.5 / 0
+# but score out of 2). off (the default): nothing is guessed. A score above the Max Score is not written, and the
+# row is left for a person with the reason "scale mismatch". on: the levels are scaled in proportion to the Max
+# Score (5 becomes 2, 2.5 becomes 1, 0 stays 0) in the prompts and in the allowed-scores check.
+scale_levels_to_max: off
 shared_rules: shared-rules-city
 steps:
   1:

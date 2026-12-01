@@ -18,6 +18,7 @@ from asics_agent.agents.sections import base
 from asics_agent.categories import _parse, category_settings, load_bank, load_categories
 from asics_agent.config import get_settings
 from asics_agent.models import Parastatal, Source
+from asics_agent.question_bank import load_question_bank
 from asics_agent.scoring import template_fill as fill
 from asics_agent.scoring import template_scoring as ts
 from asics_agent.scoring.ai import ScoreReply
@@ -58,13 +59,15 @@ def test_every_level_spelling_in_both_banks_is_read():
     assert {"Law/Policy", "Law/policy", "Law or Policy", "Law/Policy & Implementation"} <= law
     assert {"Law or Policy & Implementation", "Law or Policy/Implementation"} <= law
     assert {"Law/Policy + Implementation", "Law/Policy and Implementation"} <= law
-    assert {None, "Implementation", "Implementation (Numeric)"} <= other
+    assert {"Implementation", "Implementation (Numeric)"} <= other  # (UPD 6 had an empty level until 24 Nov)
     assert "NA- question already covered in ASICS 2017" in other
     bank, _ = load_bank(category_settings(get_settings(), "parastatal"))
     leaf_law = [
         q.id for q in bank.values() if not q.is_rollup and cutoff.is_law_policy(q.assessment_level)
     ]
-    assert len(leaf_law) == 19 and "DPG 1a" in leaf_law and "DPG 4" in leaf_law
+    # 24 Nov 2026 methodology: DPG 4 became a roll-up and DPG 4a to 4e (Law/Policy) were added: 19 - 1 + 5
+    assert len(leaf_law) == 23 and "DPG 1a" in leaf_law and "DPG 4a" in leaf_law
+    assert "DPG 4" not in leaf_law
 
 
 def test_a_date_needs_a_day_and_a_year_alone_is_not_a_date():
@@ -392,7 +395,7 @@ def test_the_band_must_be_a_level_of_the_methodology(monkeypatch, run_steps, ser
         a.question_id: a for a in run_steps("answers")["answers"] if a.parastatal_id == "SWB"
     }
     assert (
-        'CONFIRM: BAND "7.3" is not a level of the methodology (levels: 10 / 2.5 / 0)'
+        'CONFIRM: BAND "7.3" is not a level of the methodology (levels: 5 / 2.5 / 0)'
         in answers["UPD 1a"].notes
     )
 
@@ -511,7 +514,7 @@ def test_every_methodology_reaches_the_step_2_model_word_for_word():
     bank, _ = load_bank(category_settings(get_settings(), "parastatal"))
     run = SimpleNamespace(city_name="Bengaluru", state_name="Karnataka", ulg="GBA")
     unit = Parastatal(id="BWSSB", name="Board", type="water_supply_entity")
-    assert len(bank) == 69
+    assert len(bank) == 74  # 24 Nov 2026 methodology
     for q in bank.values():
         assert q.methodology.strip(), q.id
         message = base._question_block("t", {"question": q, "parastatal": unit, "run": run})
@@ -545,14 +548,24 @@ def test_the_template_and_the_bank_say_the_same_methodology_or_the_difference_is
     assert different == []  # a difference would mean Step 2 and Step 3 follow different rules
 
 
-def test_a_placeholder_methodology_is_left_for_a_person():
+def _earlier_bank_path():
+    """The bank in use before 24 Nov 2026 (archived by the update): its DPG 4 was a placeholder note and
+    its UPD 6 had an empty level."""
+    found = sorted((ROOT / "data" / "question_banks" / "archive").rglob("*9d2acfb3*.xlsx"))
+    if not found:
+        pytest.skip("the archived bank of 4 Nov 2026 is not in data/question_banks/archive")
+    return found[0]
+
+
+def test_no_methodology_of_the_current_bank_is_a_placeholder_but_the_check_still_works():
     bank, _ = load_bank(category_settings(get_settings(), "parastatal"))
-    placeholders = [q.id for q in bank.values() if methodology.is_placeholder(q.methodology)]
-    assert placeholders == ["DPG 4"]
+    assert [q.id for q in bank.values() if methodology.is_placeholder(q.methodology)] == []
+    earlier, _ = load_question_bank(_earlier_bank_path())
+    assert [q.id for q in earlier.values() if methodology.is_placeholder(q.methodology)] == ["DPG 4"]
 
 
 def test_a_placeholder_question_is_not_answered_by_step_2(monkeypatch, services):
-    bank, _ = load_bank(category_settings(get_settings(), "parastatal"))
+    earlier, _ = load_question_bank(_earlier_bank_path())
     agent = base.build_section_agent("DPG", services)
     called = []
     monkeypatch.setattr(base, "call_json", lambda *a, **k: called.append(1))
@@ -562,7 +575,7 @@ def test_a_placeholder_question_is_not_answered_by_step_2(monkeypatch, services)
     unit = Parastatal(id="BWSSB", name="Board", type="water_supply_entity")
     src_ = src("BWSSB-01", "ok", "2024-01-01")
     result = agent.invoke(
-        {"question": bank["DPG 4"], "parastatal": unit, "run": run, "citation_sources": [src_]}
+        {"question": earlier["DPG 4"], "parastatal": unit, "run": run, "citation_sources": [src_]}
     )
     answer = result["answers"][0]
     assert not called and answer.status == "Human Verification Required"
@@ -577,7 +590,7 @@ def test_the_band_check_reads_levels_and_parts():
         return methodology.band_problem(bank[code].methodology, bank[code].max_score, band)
 
     assert (
-        check("UPD 1a", "2.5") is None and check("UPD 1a", "10 — ULG approval is mandatory") is None
+        check("UPD 1a", "2.5") is None and check("UPD 1a", "5 — ULG approval is mandatory") is None
     )
     assert "not a level" in check("UPD 1a", "7.3")
     assert (
@@ -615,10 +628,20 @@ def test_a_help_file_naming_an_old_question_is_flagged(tmp_path):
 
 
 def test_the_bank_check_reports_a_placeholder_methodology_and_an_empty_level(services):
+    """Run on the earlier bank (DPG 4 a placeholder, UPD 6 with no level); the current bank has neither."""
+    import dataclasses
+
     from asics_agent.agents.initial_checks import build_initial_checks
 
-    graph = build_initial_checks(services)
-    result = graph.invoke({"city": "sample_city_a"})
-    text = " ".join(i.message for i in result["issues"])
+    def messages(svc):
+        result = build_initial_checks(svc).invoke({"city": "sample_city_a"})
+        return " ".join(i.message for i in result["issues"])
+
+    earlier = dataclasses.replace(
+        services, settings=dataclasses.replace(services.settings, question_bank=_earlier_bank_path())
+    )
+    text = messages(earlier)
     assert "DPG 4" in text and "placeholder note" in text
     assert "UPD 6" in text and "Assessment Level is empty" in text
+    now = messages(services)
+    assert "placeholder note" not in now and "Assessment Level is empty" not in now

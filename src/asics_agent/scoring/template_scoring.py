@@ -50,7 +50,7 @@ from asics_agent.scoring.phase2 import (
     load_evidence,
     phase2_status,
 )
-from asics_agent.scoring.score_levels import score_levels
+from asics_agent.scoring.score_levels import SCALE_MISMATCH, score_levels, set_scale_to_max
 from asics_agent.scoring.template_fill import (
     AITemplate,
     ai_path,
@@ -75,7 +75,7 @@ NOT_SCORED_REASONS = {
     "template_problem": "the template has a problem the team must fix (see the issues below)",
 }
 # why a row is left for a person that the team should see in the run's issue list, not only in the cell
-ISSUE_KINDS = {"off_level", "years", "template_problem", "cutoff"}
+ISSUE_KINDS = {"off_level", "scale_mismatch", "years", "template_problem", "cutoff"}
 
 
 @dataclass
@@ -218,6 +218,26 @@ def _score_scale(spec: SheetSpec) -> list[str]:
     if rule is None:
         return []
     maximum = f"{spec.max_score:g}"
+    listed = " / ".join(f"{v:g}" for v in sorted(rule.listed, reverse=True))
+    if rule.mismatch:
+        return [
+            f"SCALE MISMATCH: the methodology lists the levels {listed}, but this question's Max Score "
+            f"is {maximum}, so those levels cannot be entered. Do not give any score above 0: leave "
+            'the score empty ("score": null) so a person decides, or give 0 only if the zero rule '
+            "allows it."
+        ]
+    if rule.scaled:
+        return [
+            f"ALLOWED SCORES: {rule.allowed_text()}. The methodology's levels ({listed}) are above this "
+            f"question's Max Score of {maximum}, so they are scaled in proportion to it: give exactly "
+            "one of the scaled values. Any other value is discarded, not converted."
+        ]
+    if rule.parts:
+        return [
+            f"ALLOWED SCORES: {rule.allowed_text()}. The score is the total of the parts "
+            f"({rule.basis}); give exactly one of these totals. Any other value is discarded, not "
+            "converted."
+        ]
     if rule.kind == "free":
         return [
             f"PARTIAL CREDIT: this question can earn part of its score ({rule.basis}). Give the "
@@ -227,12 +247,6 @@ def _score_scale(spec: SheetSpec) -> list[str]:
         f"ALLOWED SCORES: {rule.allowed_text()}. The Points cell takes 0 to {maximum}: give "
         "exactly one of these values. Any other value is discarded, not converted."
     ]
-    if rule.above_max:
-        top = max(rule.listed)
-        lines.append(
-            f"The methodology lists a level of {top:g}, which the cell cannot take: enter "
-            f"{maximum} for it. The other levels are entered as written."
-        )
     return lines
 
 
@@ -250,6 +264,7 @@ def _left(task: TemplateTask, spec: SheetSpec, reason: str, log: dict) -> Templa
 def score_template_one(
     services, task: TemplateTask, spec: SheetSpec, evidence: CityEvidence, run_id: str
 ) -> TemplateCell:
+    set_scale_to_max(getattr(services.settings, "scale_levels_to_max", False))
     log = {
         "section": task.section,
         "code": task.code,
@@ -492,11 +507,25 @@ def _typed_score(reply: ScoreReply, spec: SheetSpec, values: dict, notes: list) 
     rule = _levels(spec)
     if reply.score in (None, ""):
         notes.append("Score left blank: the Citation Sheet doesn't decide it.")
+        if rule is not None and rule.mismatch:
+            notes.append(
+                f"{SCALE_MISMATCH}: the methodology's levels are above the Max Score "
+                f"({spec.max_score:g}); no score above 0 can be given."
+            )
         return False, "undecided", ""
     try:
         number = float(reply.score)
     except (TypeError, ValueError):
         number = None
+    if number is not None and rule is not None and rule.mismatch and not rule.allows(number):
+        detail = (
+            f"{SCALE_MISMATCH}: the methodology lists the levels "
+            f"{' / '.join(f'{v:g}' for v in sorted(rule.listed, reverse=True))} but the Max Score is "
+            f"{spec.max_score:g}, so the AI's {number:g} cannot be entered. Left for a person (the "
+            "setting scale_levels_to_max scales the levels instead)."
+        )
+        notes.append(f"Score not written: {detail}")
+        return False, "scale_mismatch", detail
     if (
         number is not None
         and rule is not None
@@ -606,8 +635,10 @@ def _ulg_unit(city) -> Parastatal:
 
 
 # -- carrying the AI's cells over to a rebuilt file ---------------------------------------------
-def carry_over(ai: AITemplate, old: Path) -> list[str]:
-    """Copy what the AI wrote in `old` (an earlier build of this file) into the rebuilt `ai`."""
+def carry_over(ai: AITemplate, old: Path, skip: frozenset = frozenset()) -> list[str]:
+    """Copy what the AI wrote in `old` (an earlier build of this file) into the rebuilt `ai`, for
+    the questions that did not change (`skip`: the codes that did; their work stays in the archived
+    file and is made again by the next Step 3)."""
     notes: list[str] = []
     try:
         read = read_filled_template(old)
@@ -617,10 +648,14 @@ def carry_over(ai: AITemplate, old: Path) -> list[str]:
         if cfg.active and cfg.parastatal and not ai.has_unit(cfg.city, cfg.parastatal):
             ai.ensure_unit(cfg.city, cfg.parastatal, cfg.parastatal_type)
     moved = lost = 0
+    left = 0
     for row in read.rows:
         spec = ai.specs.get(row.code)
         if spec is None:
             lost += 1
+            continue
+        if row.code in skip:
+            left += 1
             continue
         target = ai.ensure_row(row.code, row.city, row.parastatal)
         if target is None:
@@ -649,7 +684,10 @@ def carry_over(ai: AITemplate, old: Path) -> list[str]:
             result = ai.write(row.code, target, values)
             moved += bool(result.written)
             lost += bool(result.rejected)
-    notes.append(f"Carried over {moved} row(s) of the AI's work; {lost} could not move.")
+    notes.append(
+        f"Carried over {moved} row(s) of the AI's work; {lost} could not move; {left} row(s) are for "
+        "questions that changed in the new question bank and are left for the next Step 3."
+    )
     return notes
 
 
@@ -666,6 +704,7 @@ def run_template_scoring(
 ) -> TemplateRunReport:
     """Score the chosen questions for the chosen ready cities into copies of the templates."""
     scoring_dir = settings.scoring_dir
+    set_scale_to_max(getattr(settings, "scale_levels_to_max", False))
     report = TemplateRunReport(path=Path())
     sections = template_sections(settings.scoring_templates)
     if not sections:
@@ -674,11 +713,14 @@ def run_template_scoring(
         )
         return report
     ais: dict[str, AITemplate] = {}
+    from asics_agent.bank_status import context_for
+
+    changed = frozenset(context_for(settings).changed)  # questions edited in the current bank
     for section, template in sections.items():
         ai, notes = open_ai_template(
             ai_path(scoring_dir, settings.scoring_code, section),
             template,
-            carry_over=carry_over,
+            carry_over=lambda new, old, skip=changed: carry_over(new, old, skip),
         )
         ais[section] = ai
         report.problems += notes

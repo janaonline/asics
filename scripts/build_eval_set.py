@@ -51,6 +51,12 @@ def extract_urls(text: str) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+def context_for_changed() -> dict:
+    from asics_agent.bank_status import context_for
+
+    return context_for(category_settings(get_settings(), "parastatal")).changed
+
+
 def _rank(*parts) -> str:
     return hashlib.sha1("|".join([SEED, *map(str, parts)]).encode()).hexdigest()
 
@@ -125,15 +131,71 @@ def build() -> list[dict]:
     return rows
 
 
+def annotate(rows: list[dict], changed: dict[str, list[str]]) -> list[dict]:
+    """Add `methodology_changed` (true when the question changed in the current question bank, so a human
+    score made before then answered an earlier version of it) and `change_kind` ("substantive": the
+    methodology, Max Score, level or tag changed; "wording": only the wording, applicability, unit or
+    evidence) to every row. Nothing else about a row changes: the rows and the dev/test split stay as they were."""
+    from asics_agent.bank_status import is_substantive
+
+    for r in rows:
+        fields = changed.get(r["question"], [])
+        r["methodology_changed"] = bool(fields)
+        r["change_kind"] = (
+            "" if not fields else ("substantive" if is_substantive(fields) else "wording")
+        )
+        r["changed_fields"] = ", ".join(fields)
+    return rows
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=PROJECT_ROOT / "data" / "eval_set.yaml")
+    ap.add_argument(
+        "--annotate-changes",
+        action="store_true",
+        help="only add the columns methodology_changed / change_kind to the existing file (rows and splits are kept)",
+    )
     args = ap.parse_args(argv)
-    rows = build()
+    if args.annotate_changes:
+        from asics_agent.bank_status import context_for
+
+        data = yaml.safe_load(args.out.read_text())
+        header = "".join(
+            line for line in args.out.read_text().splitlines(True) if line.startswith("#")
+        )
+        if "methodology_changed" not in header:
+            header = header.replace(
+                "(the 52 that are not roll-ups)",
+                "(the 52 that were answerable when it was built; 56 now)",
+            ) + (
+                "# methodology_changed: the question changed in the 24 Nov 2026 question bank (change_kind:\n"
+                "# substantive = methodology, Max Score, level or tag; wording = wording, applicability, unit or\n"
+                "# evidence only), so a score a person gave earlier answered the earlier version. The eval report\n"
+                "# shows its numbers with and without these rows. DPG 4a to 4e have no human score yet.\n"
+            )
+        ctx = context_for(category_settings(get_settings(), "parastatal"))
+        rows = annotate(data["rows"], ctx.changed)
+        args.out.write_text(
+            header
+            + yaml.safe_dump(
+                {"seed": data["seed"], "rows": rows}, sort_keys=False, allow_unicode=True, width=110
+            )
+        )
+        n = sum(r["methodology_changed"] for r in rows)
+        kinds = collections.Counter(r["change_kind"] for r in rows if r["change_kind"])
+        print(
+            f"{len(rows)} rows annotated: {n} on a question that changed {dict(kinds)}, {len(rows) - n} unchanged"
+        )
+        return 0
+    rows = annotate(build(), context_for_changed())
     header = (
         "# Every answerable question (the 52 that are not roll-ups) that a person scored, in\n"
         "# Bengaluru and Bhubaneswar. split: dev (for tuning and experiments) or test (never tuned on).\n"
         "# spike: true marks the 20 dev questions used by the acquisition and reading spike.\n"
+        "# methodology_changed: the question changed in the 24 Nov 2026 question bank (change_kind: substantive =\n"
+        "# methodology, Max Score, level or tag; wording = wording, applicability, unit or evidence only), so a\n"
+        "# score a person gave earlier answered the earlier version. The eval report shows numbers with and without them.\n"
         "# Built by scripts/build_eval_set.py (fixed seed). The human_sources are the links people cited;\n"
         "# the human links were added to the Citation Sheet for these two cities, so they are easier\n"
         "# than a new city.\n"

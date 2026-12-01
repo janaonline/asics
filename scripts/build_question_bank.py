@@ -3,12 +3,19 @@
     uv run python scripts/build_question_bank.py docs/reference/Bengaluru_Parastatal_Pilot_NC19102026_1.xlsx
     uv run python scripts/build_question_bank.py SOURCE.xlsx --dry-run     # report only, write nothing
     uv run python scripts/build_question_bank.py SOURCE.xlsx --sections UPD SC DPG
+    uv run python scripts/build_question_bank.py SOURCE.xlsx --methodology-sheet "Parastatal Methodology (DNU)"
 
 Reads the section sheets (UPD, SC, DPG) by sheet name and the columns by header text, writes the
 bank file the app loads, moves the previous bank to data/question_banks/archive/ (git mv), and
 prints what changed: added, removed, text changed, max changed, applicability changed. Anything
 it does not understand is listed under "not understood" and skipped. Running it again on the same
 source changes nothing.
+
+--methodology-sheet NAME reads every section from that one sheet (the team's "Parastatal Methodology
+(DNU)" sheet, which holds UPD, DPG and SC together), splitting them by code prefix. Section sheets
+next to it are not used; if they have drifted the builder prints a warning with the number of field
+differences. After building, the bank is compared field by field with the scoring templates (question
+text, tag, Max Score, level, applicability, methodology, evidence): any difference is listed.
 """
 
 import argparse
@@ -16,6 +23,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,7 +53,7 @@ def _archive(old: Path) -> Path:
     questions, _ = load_question_bank(old)
     version = bank_version(old, questions)
     stem = f"{old.stem}__{version.version.split('@', 1)[-1].replace('@', '_').replace('#', '-')}"
-    target = BANKS / "archive" / f"{stem}.xlsx"
+    target = BANKS / "archive" / date.today().isoformat() / f"{stem}.xlsx"
     target.parent.mkdir(parents=True, exist_ok=True)
     tracked = (
         subprocess.run(
@@ -66,6 +74,11 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT, help="the bank file to write")
     ap.add_argument("--sections", nargs="+", default=list(bb.DEFAULT_SECTIONS))
     ap.add_argument(
+        "--methodology-sheet",
+        default=None,
+        help='read all sections from this one sheet, e.g. "Parastatal Methodology (DNU)"',
+    )
+    ap.add_argument(
         "--templates",
         nargs="*",
         type=Path,
@@ -75,7 +88,7 @@ def main(argv=None) -> int:
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
 
-    report = bb.read_source(args.source, args.sections)
+    report = bb.read_source(args.source, args.sections, args.methodology_sheet)
     previous, previous_issues = ({}, [])
     if args.out.exists():
         previous, previous_issues = load_question_bank(args.out)
@@ -132,6 +145,13 @@ def main(argv=None) -> int:
         else:
             print("\nThere is no previous bank to compare with.")
 
+        if report.stale:
+            print(
+                f"\nWARNING: section sheets next to the methodology sheet: "
+                f"{report.stale_differences} field difference(s) in all"
+            )
+            for line in report.stale:
+                print(f"  - {line}")
         _show("Not understood (listed and skipped)", report.not_understood)
         _show("Ignored sheets", report.ignored)
         _show(
@@ -156,6 +176,24 @@ def main(argv=None) -> int:
         differences, notes = bb.compare_with_templates(questions, args.templates)
         _show("Differences from the templates' Question_Index (columns J-L)", differences, 200)
         _show("Not compared", notes)
+        fields, field_notes = bb.compare_fields_with_templates(questions, args.templates)
+        real = [d for d in fields if d.kind != "template placeholder"]
+        _show(
+            "Field-by-field differences from the templates (real)",
+            [d.line() for d in real],
+            200,
+        )
+        _show(
+            "Cells where the template writes a placeholder for an empty source cell (not a difference)",
+            [d.line() for d in fields if d.kind == "template placeholder"],
+        )
+        _show("Template comparison notes", field_notes)
+        print(
+            f"\nTemplate comparison: {len(real)} real difference(s), "
+            f"{len(fields) - len(real)} placeholder cell(s), {len(field_notes)} note(s)."
+        )
+        if real or field_notes:
+            print("STOP: the bank and the templates do not agree; see above.")
 
         if args.dry_run:
             print("\nDry run: nothing written.")

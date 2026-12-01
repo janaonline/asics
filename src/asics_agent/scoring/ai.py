@@ -260,6 +260,7 @@ REASONS = {
     "cutoff": "The cited source is not usable for a Law/Policy question (dated after the "
     "cut-off, a Bill or draft, or undated and blocked): a person decides",
     "off_level": "The AI's score was not one of the question's allowed scores: not written",
+    "scale_mismatch": "The methodology's levels are above the question's Max Score (scale mismatch): not written, left for a person",
     "years": "Fewer years of figures were found than the template needs (at least 2)",
     "template_problem": "The template has a problem (a header the AI cannot read): fix it",
     "failed": "The AI call failed: run Step 3 again",

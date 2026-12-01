@@ -15,12 +15,25 @@ def test_locate_quote_finds_pdf_page_and_heading():
     assert locate_quote(text, "not in the text") == (None, None)
 
 
-def test_team_only_sees_messages_about_questions_in_the_run(run_steps):
-    run_steps("sources")
-    result = run_steps("answers")
-    refs = {i.ref for i in team_issues(result["final_issues"])}
-    assert "UPD 1a" in refs  # scale problem in a question that was run
-    assert "DPG d" not in refs  # problem in a question that wasn't
+def test_team_only_sees_messages_about_questions_in_the_run():
+    """A question-bank message about a question the run does not cover stays in the Technical Log."""
+    from asics_agent.agents.common import focus_on_selected
+    from asics_agent.models import Issue
+
+    def issue(ref):
+        return Issue(
+            phase="initial_checks",
+            severity="warning",
+            message=f"{ref}: a scale problem",
+            ref=ref,
+            audience="team",
+        )
+
+    questions = {c: type("Q", (), {"raw_id": c, "id": c})() for c in ("UPD 1a", "DPG 4a")}
+    out = focus_on_selected([issue("UPD 1a"), issue("DPG 4a")], questions, {"UPD 1a"})
+    refs = {i.ref for i in team_issues(out)}
+    assert "UPD 1a" in refs  # a question that was run
+    assert "DPG 4a" not in refs  # a question that wasn't
 
 
 def test_recheck_reports_changed_pages(run_steps):

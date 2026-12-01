@@ -42,7 +42,12 @@ from asics_agent.scoring.submissions import (
     sha256_of,
     template_specs,
 )
-from asics_agent.scoring.template_fill import AITemplate, check_value, template_hash
+from asics_agent.scoring.template_fill import (
+    AITemplate,
+    archive_prior,
+    check_value,
+    template_hash,
+)
 from asics_agent.scoring.template_import import EVIDENCE_FIELDS, read_filled_template
 
 INFO_SUFFIX = ".merge_info.json"
@@ -336,6 +341,14 @@ def _build_section(settings, report, section, template, subs, rows, units, bank_
         saved = ai.save(settings.scoring_dir / ".cache", None)
         report.problems += saved.problems
         report.calculated = report.calculated and saved.calculated
+        earlier = read_merge_info(out).get("template_sha256")
+        if out.exists() and earlier and earlier != template_hash(template):
+            # made from an earlier template: keep it (readable) before the new one replaces it
+            kept = archive_prior(out, [info_path(out)])
+            report.done.append(
+                f"{out.name} was made from an earlier version of {template.name}: the old file was "
+                f"kept as {kept.parent.parent.name}/{kept.parent.name}/{kept.name}."
+            )
         os.replace(saved.path, out)
         report.files.append(out)
         report.rows_merged += written
@@ -346,7 +359,11 @@ def _build_section(settings, report, section, template, subs, rows, units, bank_
             "merged_at": datetime.now(UTC).isoformat(timespec="seconds"),
             "template_name": template.name,
             "template_sha256": template_hash(template),
-            "bank_version": bank_version,
+            # the file counts as made with the OLDEST bank any of its submissions was made with
+            "bank_version": next(
+                (s.bank_version for s in subs if s.bank_version and s.bank_version != bank_version),
+                bank_version,
+            ),
             "calculated": saved.calculated,
             "submissions": [
                 {"submission_id": s.submission_id, "scorer": s.scorer, "file_sha256": s.file_sha256}
