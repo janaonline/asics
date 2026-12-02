@@ -36,6 +36,22 @@ crawl_max_pages: 15
 # report, tender, RTI, charter, board, plan ...) is ignored; a dead link that does stays a problem.
 # To switch, change the word, save, and restart the app.
 crawl_incomplete_on_dead_link: strict
+# The site crawl (src/asics_agent/crawl/): on = Step 1 crawls each agency's own website: a priority pass
+# (every menu link, then pages on RTI s.4 disclosures, finance and budget, services, grievance, board and
+# officers, rules and Acts; the keywords are in data/priority_pages.yaml), then breadth-first to the depth
+# below. A crawl is COMPLETE only when every topic page and document is read or listed as inaccessible
+# AND the last site_crawl_saturation pages fetched added no new topic page. The caps are safety limits:
+# when one is hit the crawl is INCOMPLETE and says which. It costs no model call. Switched OFF until the
+# crawled pages can be promoted into the Citation Sheet (Stage 2c): a website question needs both a complete
+# crawl and a [WEB] row, and the older menu-link crawl above still supplies the rows.
+site_crawl: off
+site_crawl_pages: 250
+site_crawl_minutes: 15
+site_crawl_attempts: 600
+site_crawl_depth: 3
+site_crawl_priority_pages: 40
+site_crawl_saturation: 30
+site_crawl_host_requests: 1200
 # The staged fetch for a link the plain check cannot open: retries and the http/https/www forms, then a
 # headless Chromium render (JavaScript pages, certificate errors on official hosts), then the Wayback
 # Machine for a 404, a 5xx or a site that cannot be reached. Every copy is marked in the Citation Sheet's

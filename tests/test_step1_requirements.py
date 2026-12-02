@@ -334,3 +334,53 @@ def test_a_crawl_is_never_complete_when_the_home_page_was_only_an_archived_copy(
         result["final_sources"],
     )
     assert gate.state == "missing" and "SITECRAWL" in gate.missing
+
+
+# -- the full site crawl in Step 1 ------------------------------------------------------------------
+def test_the_site_crawl_runs_in_step_1_and_its_note_is_what_the_gate_reads(
+    services, site_with_menu, tmp_path
+):
+    from openpyxl import load_workbook
+
+    from asics_agent.agents.sources_master import build_sources_graph
+    from asics_agent.sources_workbook import SITE_PAGES_SHEET, sources_path, workspace_for
+
+    on = dataclasses.replace(
+        services,
+        settings=dataclasses.replace(
+            services.settings, site_crawl=True, site_crawl_saturation=3, crawl_max_pages=0
+        ),
+    )
+    result = build_sources_graph(on).invoke(
+        {"city": "sample_city_a", "only_questions": ["UPD 1"], "auto_approve": True}
+    )
+    note = _home_note(result)
+    assert "SITE-CRAWL: complete" in note and "pages read" in note
+    swb = next(p for p in result["parastatals"] if p.id == "SWB")
+    # the test site has no page of some priority types: complete, with gaps (the gate holds those questions)
+    assert sr.crawl_status(swb, result["final_sources"])[0] == "gaps"
+    # the crawl state is kept for resuming, and the workbook gets its Site Pages sheet
+    workspace = workspace_for(on.settings.outputs_dir, "Sample City A")
+    assert (workspace / "crawl" / "SWB.db").exists()
+    book = load_workbook(sources_path(workspace, "Sample City A"))
+    assert SITE_PAGES_SHEET in book.sheetnames
+    urls = {row[1] for row in book[SITE_PAGES_SHEET].iter_rows(min_row=2, values_only=True)}
+    assert f"{site_with_menu}budget" in urls
+
+
+def test_without_the_setting_the_old_menu_crawl_is_unchanged_and_no_site_pages_sheet(
+    services, site_with_menu
+):
+    from openpyxl import load_workbook
+
+    from asics_agent.agents.sources_master import build_sources_graph
+    from asics_agent.sources_workbook import SITE_PAGES_SHEET, sources_path, workspace_for
+
+    result = build_sources_graph(services).invoke(
+        {"city": "sample_city_a", "only_questions": ["UPD 1"], "auto_approve": True}
+    )
+    assert "SITE-CRAWL: complete, 4 of 4 menu links captured." in _home_note(result)
+    book = load_workbook(
+        sources_path(workspace_for(services.settings.outputs_dir, "Sample City A"), "Sample City A")
+    )
+    assert SITE_PAGES_SHEET not in book.sheetnames

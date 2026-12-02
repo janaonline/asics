@@ -18,6 +18,7 @@ from urllib.robotparser import RobotFileParser
 
 import httpx
 
+from asics_agent.links.office import office_kind, office_to_text
 from asics_agent.links.text import html_to_text, pdf_to_text
 from asics_agent.models import AccessCheck
 
@@ -162,6 +163,20 @@ def _robots_allows(client: httpx.Client, url: str, user_agent: str) -> bool:
             _robots_cache[origin] = parser
         parser = _robots_cache[origin]
     return parser is None or parser.can_fetch(user_agent, url)
+
+
+def crawl_delay(url: str, user_agent: str) -> float:
+    """The Crawl-delay (seconds) this website's robots.txt asks of `user_agent`, 0 when it names none or
+    robots.txt has not been read yet (it is read by the first request to the site)."""
+    parts = urlsplit(url)
+    parser = _robots_cache.get(f"{parts.scheme}://{parts.netloc}")
+    if parser is None:
+        return 0.0
+    try:
+        delay = parser.crawl_delay(user_agent) or parser.crawl_delay("*")
+    except (AttributeError, ValueError):
+        return 0.0
+    return float(delay or 0.0)
 
 
 def _site(url: str) -> str:
@@ -314,7 +329,9 @@ def evaluate_response(
             check.verification_status = "Human Verification Required"
             check.failure = "redirect"
             return check
-    if any(t in check.content_type for t in METADATA_TYPES):
+    if any(t in check.content_type for t in METADATA_TYPES) and not office_kind(
+        url, check.content_type, response.content[:4]
+    ):
         reasons.append(f"Returns an API/metadata response ({check.content_type}), not a page.")
         check.failure = "unsupported"
         return check
@@ -329,8 +346,11 @@ def evaluate_response(
         return check
 
     is_pdf = "pdf" in check.content_type or response.content[:5] == b"%PDF-"
+    file_kind = office_kind(url, check.content_type, response.content[:4]) if not is_pdf else ""
     try:
-        if is_pdf:
+        if file_kind:
+            text = office_to_text(file_kind, response.content)
+        elif is_pdf:
             text = pdf_to_text(response.content)
         elif "html" in check.content_type or "text" in check.content_type:
             text = html_to_text(response.text)
@@ -353,7 +373,10 @@ def evaluate_response(
         text,
         cache_dir,
         body=response.content,
-        snapshot_ext=".pdf" if "pdf" in check.content_type else ".html",
+        snapshot_ext={"xlsx": ".xlsx", "docx": ".docx", "csv": ".csv"}.get(
+            file_kind, ".pdf" if "pdf" in check.content_type else ".html"
+        ),
+        short_ok=bool(file_kind),
     )
 
 
@@ -366,6 +389,7 @@ def accept_text(
     body: bytes,
     snapshot_ext: str,
     check_scan: bool = True,
+    short_ok: bool = False,
 ) -> AccessCheck:
     """Apply the content checks to readable `text` obtained for `url` and, if it passes, save the text
     and the copy (`body`, as downloaded or as rendered) under the URL's evidence name. Used for a plain
@@ -397,7 +421,11 @@ def accept_text(
         )
         check.failure = "metadata"
         return check
+    if problem == "too_short" and short_ok and check.words >= 5:
+        problem = None  # a small spreadsheet or letter is still a document: office files are kept at 5 words
     if problem == "too_short":
+        if snapshot_ext == ".html" and len(body) < 2_000_000:
+            check.page_html = body.decode("utf-8", errors="replace")
         reasons.append(
             f"Only {check.words} words of readable content (possibly JavaScript-rendered, "
             "a scanned PDF, or an empty page)."

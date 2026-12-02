@@ -76,6 +76,15 @@ class Category:
     # "strict": any menu link that did not open makes the crawl incomplete. "lenient": a dead link
     # whose text and address name no topic word is ignored (links/crawl.py).
     crawl_incomplete_on_dead_link: str = "strict"
+    # The site crawl and its safety limits (crawl/crawler.py); see config.Settings.
+    site_crawl: bool = False
+    site_crawl_pages: int = 250
+    site_crawl_minutes: float = 15.0
+    site_crawl_attempts: int = 600
+    site_crawl_depth: int = 3
+    site_crawl_priority_pages: int = 40
+    site_crawl_saturation: int = 30
+    site_crawl_host_requests: int = 1200
     # The staged fetch (links/fetch_chain.py) and its limits; see config.Settings.
     staged_fetch: bool = True
     archive_max_age_days: int = 365
@@ -167,6 +176,14 @@ def _parse(path: Path) -> Category:
         crawl_incomplete_on_dead_link=str(meta.get("crawl_incomplete_on_dead_link") or "strict")
         .strip()
         .lower(),
+        site_crawl=_switch(meta.get("site_crawl", "off")),
+        site_crawl_pages=int(_number(meta.get("site_crawl_pages"), 250)),
+        site_crawl_minutes=_number(meta.get("site_crawl_minutes"), 15.0),
+        site_crawl_attempts=int(_number(meta.get("site_crawl_attempts"), 600)),
+        site_crawl_depth=int(_number(meta.get("site_crawl_depth"), 3)),
+        site_crawl_priority_pages=int(_number(meta.get("site_crawl_priority_pages"), 40)),
+        site_crawl_saturation=int(_number(meta.get("site_crawl_saturation"), 30)),
+        site_crawl_host_requests=int(_number(meta.get("site_crawl_host_requests"), 1200)),
         staged_fetch=_switch(meta.get("staged_fetch", "on")),
         archive_max_age_days=int(_number(meta.get("archive_max_age_days"), 365)),
         failure_cache_hours=_number(meta.get("failure_cache_hours"), 24.0),
@@ -285,6 +302,14 @@ def category_settings(settings, name: str):
         crawl_incomplete_on_dead_link=v.crawl_incomplete_on_dead_link
         if v.crawl_incomplete_on_dead_link in ("strict", "lenient")
         else "strict",
+        site_crawl=v.site_crawl,
+        site_crawl_pages=v.site_crawl_pages,
+        site_crawl_minutes=v.site_crawl_minutes,
+        site_crawl_attempts=v.site_crawl_attempts,
+        site_crawl_depth=v.site_crawl_depth,
+        site_crawl_priority_pages=v.site_crawl_priority_pages,
+        site_crawl_saturation=v.site_crawl_saturation,
+        site_crawl_host_requests=v.site_crawl_host_requests,
         staged_fetch=v.staged_fetch,
         archive_max_age_days=v.archive_max_age_days,
         failure_cache_hours=v.failure_cache_hours,

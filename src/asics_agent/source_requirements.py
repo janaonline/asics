@@ -220,11 +220,42 @@ def crawl_status(parastatal: Parastatal, sources: list[Source]) -> tuple[str, st
     for s in sources:
         if own_site and site_of(s.url) == own_site:
             m = re.search(
-                rf"{SITE_CRAWL}: (complete|incomplete)[^\n]*?(?:\.(?=\s|$)|$)", s.notes or ""
+                rf"{SITE_CRAWL}: (complete with gaps|complete|incomplete)[^\n]*?(?:\.(?=\s|$)|$)",
+                s.notes or "",
             )
             if m:
-                state, text = m.group(1), m.group(0)
+                state, text = (
+                    ("gaps" if m.group(1) == "complete with gaps" else m.group(1)),
+                    m.group(0),
+                )
     return state, text
+
+
+def gap_blocks(text: str, requirement: "Requirement | None") -> list[str]:
+    """For a crawl that is "complete with gaps": the missing page types that still hold this question (those it
+    needs and that are not corroborated). A question whose text names no known page type needs all of them
+    (strict). Empty when the gap does not block the question."""
+    from asics_agent.crawl import pages
+
+    missing = re.search(r"not found: ([a-z0-9_, ]+?)(?:;|$)", text)
+    missing_types = {t.strip() for t in missing.group(1).split(",")} if missing else set()
+    done = re.search(r"corroborated: ([a-z0-9_, ]+?)(?:[.;]|$)", text)
+    corroborated = (
+        {t.strip() for t in done.group(1).split(",")}
+        if done and "none" not in done.group(1)
+        else set()
+    )
+    needed = set()
+    if requirement is not None:
+        needed = set(pages.classify(title=f"{requirement.check} {requirement.evidence}").types)
+    held = (
+        (needed & missing_types)
+        if needed & missing_types
+        else missing_types
+        if not needed
+        else set()
+    )
+    return sorted(held - corroborated)
 
 
 # -- the check ----------------------------------------------------------------------------------------
@@ -301,7 +332,10 @@ def check(
     for group in expand_groups(req.groups, kind):
         wanted = set(group)
         found, failed, late = [], [], False
-        if "WEBPAGE" in wanted and crawl_status(parastatal, sources)[0] != "complete":
+        crawl_state, crawl_text = crawl_status(parastatal, sources)
+        if crawl_state == "gaps" and not gap_blocks(crawl_text, req):
+            crawl_state = "complete"  # every missing page type this question needs was corroborated
+        if "WEBPAGE" in wanted and crawl_state != "complete":
             # The extra website pages count only when every menu link of the home page was
             # captured: an incomplete or missing crawl can never show that something is not on the site.
             gate.missing.append("SITECRAWL")
