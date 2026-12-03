@@ -82,12 +82,17 @@ def _squash(raw: str) -> str:
     return "".join(ch for ch in raw if ch not in " -").upper()
 
 
-def step2_table(settings, slug: str, unit_ids: dict, raw_to_code: dict) -> dict:
-    """{(unit, code): {"status", "score", "source_needed"}} from the city's latest Step 2 answers workbook."""
-    status = phase2_status(settings, slug)
-    if status.answers is None:
-        return {}
-    wb = load_workbook(status.answers, read_only=True, data_only=True)
+def step2_table(
+    settings, slug: str, unit_ids: dict, raw_to_code: dict, answers: Path | None = None
+) -> dict:
+    """{(unit, code): {"status", "score", "source_needed"}} from the city's latest Step 2 answers workbook
+    (or from `answers`, a given run's workbook: the portal's Eval page compares a strict and a draft run)."""
+    if answers is None:
+        status = phase2_status(settings, slug)
+        if status.answers is None:
+            return {}
+        answers = status.answers
+    wb = load_workbook(answers, read_only=True, data_only=True)
     sheet = next((w for w in wb.worksheets if is_scoring_sheet(w.title)), None)
     if sheet is None:
         return {}
@@ -141,7 +146,7 @@ def load_everything(archived: bool = False) -> dict:
     apply_provenance(humans, settings)
     ais = cr.read_human(ai_paths, "AI")
     raw_to_code = {_squash(q.raw_id): q.id for q in bank.values()}
-    data = {"settings": settings, "bank": bank, "cities": {}}
+    data = {"settings": settings, "bank": bank, "cities": {}, "raw_to_code": raw_to_code}
     for name in CITIES:
         slug = name.lower()
         city = cr.find_city(settings, name)
@@ -396,7 +401,8 @@ def simulate_items(rows: list[dict], data: dict) -> list[draft_eval.Item]:
 
 DRAFT_HEAD = [
     "Level", "Group", "Rows", "Draft score", "Coverage", "Agree", "Agreement", "False zeros",
-    "To check", "Share to check", "After review (agreement)", "Handled rows",
+    "To check", "Share to check", "After review (agreement)", "Handled rows", "Average error",
+    "Signed error (AI - person)",
 ]
 
 
@@ -408,12 +414,12 @@ def draft_sheet(wb, title: str, items: list[draft_eval.Item], note: str = "") ->
     for m in draft_eval.table(items):
         ws.append(
             [m["level"], m["group"], m["rows"], m["drafted"], m["coverage"], m["agree"], m["agreement"],
-             m["false_zeros"], m["review"], m["review_share"], m["after_review"], m["after_review_n"]]
+             m["false_zeros"], m["review"], m["review_share"], m["after_review"], m["after_review_n"], m["mean_abs"], m["mean_signed"]]
         )
     if note:
         ws.append([])
         ws.append([note])
-    for col in "ABCDEFGHIJKL":
+    for col in "ABCDEFGHIJKLMN":
         ws.column_dimensions[col].width = 20
 
 

@@ -22,10 +22,12 @@ STATUS_HELP: dict[str, tuple[str, str]] = {
         "Read the Notes to see what is missing; look for more evidence if needed.",
     ),
     "Insufficient Evidence": (
-        "No source in the Citation Sheet answers this question. No answer or score was given. "
-        "The Notes say what kind of source would answer it.",
+        "No source in the Citation Sheet answers this question, so there is no answer text. "
+        "In draft mode a draft score is still given where the methodology defines a zero for "
+        "nothing found (usually 0), marked Needs confirmation and listed in the Review Queue; "
+        "in strict mode no score is given. The Notes say what kind of source would answer it.",
         "Add a source to the Citation Sheet in the Sources workbook and run Step 2 again, or "
-        "accept that none is published.",
+        "accept that none is published. Check a draft 0 in the Review Queue.",
     ),
     "Human Verification Required": (
         "An answer was drafted, but something could not be confirmed automatically "

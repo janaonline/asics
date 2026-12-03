@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from asics_agent import review_queue  # noqa: E402
+from asics_agent import review_queue, reviews  # noqa: E402
 from asics_agent.categories import category_settings  # noqa: E402
 from asics_agent.config import get_settings  # noqa: E402
 from asics_agent.workbook import answers_files  # noqa: E402
@@ -44,22 +44,25 @@ def main(argv=None) -> int:
     paths = list(args.workbooks) + (latest_answers(settings) if args.latest else [])
     if not paths:
         ap.error("give a workbook, or --latest")
-    target = review_queue.reviews_path(settings.outputs_root or settings.outputs_dir)
+    root = settings.outputs_root or settings.outputs_dir
     total = 0
     for path in paths:
-        records = review_queue.read_decisions(path, category=settings.category)
-        usable = [r for r in records if r["final_score"] is not None]
-        added = review_queue.append_reviews(target, records)
-        total += added
+        queue = reviews.read_queue(path)
+        result = reviews.import_decisions(root, queue, category=settings.category, source=path.name)
+        total += result.added + result.replaced
+        decided = [r for r in queue if r["decision"]]
         print(
-            f"{path.name}: {len(records)} decided row(s), {len(usable)} with a final score, {added} added"
+            f"{path.name}: {len(decided)} decided row(s), {result.added} new, {result.replaced} replaced, "
+            f"{result.unchanged} already saved"
         )
-        for r in records:
+        for r in decided:
             if r["final_score"] is None:
                 print(
-                    f"  note: {r['parastatal']} {r['question']} ({r['decision']}) has no Reviewer Score: not golden data"
+                    f"  note: {r['parastatal']} {r['question']} is {r['label']}: not a final score yet"
                 )
-    print(f"{total} decision(s) added to {target}")
+    print(
+        f"{total} decision(s) saved in {review_queue.reviews_path(root)} (earlier file kept in reviews/history/)"
+    )
     return 0
 
 

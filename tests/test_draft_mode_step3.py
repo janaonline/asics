@@ -92,7 +92,7 @@ def test_draft_mode_a_positive_score_without_a_quote_is_still_discarded(tmp_path
     assert cell.outcome == "needs_person" and cell.kind == "check_failed"
 
 
-def test_draft_mode_the_model_proposing_no_score_becomes_a_draft_zero_when_nothing_relevant_was_found(
+def test_draft_mode_step3_has_no_fallback_zero_a_blank_from_the_model_is_left_for_a_person(
     tmp_path, monkeypatch
 ):
     cell, spec = _scorer(
@@ -105,7 +105,7 @@ def test_draft_mode_the_model_proposing_no_score_becomes_a_draft_zero_when_nothi
         sources=_all_required(tmp_path),
         mode="draft",
     )
-    assert cell.outcome == "scored" and cell.values[spec.score_column] == 0
+    assert cell.outcome == "needs_person" and spec.score_column not in cell.values
 
 
 def test_a_step2_draft_zero_is_written_without_a_model_call(tmp_path, monkeypatch):

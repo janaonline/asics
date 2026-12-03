@@ -41,7 +41,14 @@ from asics_agent.runner import BatchRun, PipelineRun
 from asics_agent.services import ALLOWED_MODELS, default_services
 from asics_agent.sources_workbook import read_sources_workbook, sources_path, workspace_for
 from asics_agent.workbook import answers_files, answers_patterns, city_outcome, coverage_counts
-from ui import confirm_cost, header, setup_page_chrome, sidebar_footer, step_card
+from ui import (
+    answer_mode_badge,
+    confirm_cost,
+    header,
+    setup_page_chrome,
+    sidebar_footer,
+    step_card,
+)
 
 st.set_page_config(
     page_title="ASICS · Janaagraha", page_icon=":material/fact_check:", layout="wide"
@@ -440,6 +447,7 @@ def step1_page():
 
 
 def step2_page():
+    answer_mode_badge(settings)
     start_page("answers")
 
 
@@ -1533,6 +1541,7 @@ def setup_page():
 def step3_page():
     import scoring_page as page
 
+    answer_mode_badge(settings)
     page.render_step3(settings, open_file, register, lambda: category_picker("step3"))
 
 
@@ -1541,7 +1550,22 @@ def scores_page():
 
     configs, _ = register()
     slug = st.session_state.get("city")
+    answer_mode_badge(settings)
     page.render_scores(settings, open_file, configs[slug].name if slug in configs else None)
+
+
+def reviews_page():
+    import reviews_page as page
+
+    answer_mode_badge(settings)
+    page.render(settings, open_file)
+
+
+def eval_page():
+    import eval_page as page
+
+    answer_mode_badge(settings)
+    page.render(settings, open_file)
 
 
 def help_page():
@@ -1924,6 +1948,8 @@ PAGES = {
     "setup": st.Page(setup_page, title="Agent setup", icon=":material/psychology:"),
     "checks": st.Page(checks_page, title="Question bank check", icon=":material/rule:"),
     "scores": st.Page(scores_page, title="Scores", icon=":material/leaderboard:"),
+    "reviews": st.Page(reviews_page, title="Reviews", icon=":material/rate_review:"),
+    "eval": st.Page(eval_page, title="Eval", icon=":material/analytics:"),
     "costs": st.Page(costs_page, title="Costs", icon=":material/payments:"),
     "help": st.Page(help_page, title="Help", icon=":material/help:"),
 }
@@ -1931,7 +1957,14 @@ navigation = st.navigation(
     {
         "": [PAGES["home"]],
         "Assess": [PAGES["plan"], PAGES["step1"], PAGES["step2"], PAGES["step3"], PAGES["run"]],
-        "Results": [PAGES["files"], PAGES["scores"], PAGES["costs"], PAGES["recheck"]],
+        "Results": [
+            PAGES["files"],
+            PAGES["scores"],
+            PAGES["reviews"],
+            PAGES["eval"],
+            PAGES["costs"],
+            PAGES["recheck"],
+        ],
         "Settings": [PAGES["register"], PAGES["setup"], PAGES["checks"]],
         "Support": [PAGES["help"]],
     },

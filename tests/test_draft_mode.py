@@ -605,3 +605,40 @@ def test_a_made_up_city_runs_in_draft_mode_without_any_code_change(run_steps, se
     answers = run_steps("answers")["answers"]
     assert answers and all(a.confidence in ("", *dm.LEVELS) for a in answers)
     assert any(a.what_i_checked for a in answers)
+
+
+def test_a_model_that_leaves_the_score_blank_for_the_reviewer_is_not_overruled_by_a_fallback_zero(
+    ask_draft, make_source
+):
+    """The model wrote SCORE-BLANK: the row stays blank, Needs confirmation, Review Priority 1."""
+    blank = {
+        "sufficiency": "insufficient",
+        "answer": "",
+        "proposed_score": None,
+        "notes": "CLASS: A2; CONFIDENCE: Needs confirmation; BAND: Part A ?. SCORE-BLANK: only the crawl is "
+        "missing, so I leave the score blank for the reviewer to decide whether 0 applies.",
+    }
+    answer, _ = ask_draft("UPD 1a", blank, FULL(make_source))
+    assert answer.proposed_score is None
+    assert answer.confidence == dm.NEEDS and answer.review_priority == 1
+    assert "DRAFT ZERO" not in answer.notes
+    assert dm.model_left_blank("x SCORE-BLANK: y") and not dm.model_left_blank("CLASS: A1; BAND: 0")
+    from asics_agent import review_queue as rq
+
+    queued = rq.from_answers([answer], {"UPD 1a": _bank_q()}, [], "Sample City")
+    assert [(r.code, r.priority, r.draft) for r in queued] == [("UPD 1a", 1, None)]
+
+
+def _bank_q():
+    from asics_agent.models import Question
+
+    return Question(
+        id="UPD 1a",
+        raw_id="UPD 1a",
+        row=1,
+        pillar="UPD",
+        pillar_name="UPD",
+        text="t",
+        tag="SQ",
+        max_score=5,
+    )

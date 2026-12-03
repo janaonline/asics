@@ -328,6 +328,12 @@ def to_check(*, urls=(), terms: str = "", missing=(), unreadable=(), where: str 
     return " | ".join(parts) or "Read the cited source and the question's methodology."
 
 
+def model_left_blank(notes: str) -> bool:
+    """Did the model itself leave the score blank for the reviewer ("SCORE-BLANK: ..." in its notes)? That choice
+    stands: the code never turns it into a 0. The row is Needs confirmation with Review Priority 1."""
+    return bool(re.search(r"SCORE-BLANK\s*:", notes or "", re.I))
+
+
 def zero_fallback_allowed(req, zero_state: str, own_hits: int) -> bool:
     """May the code write a draft 0 when the model proposed none? Only for a question whose methodology
     defines a zero for absence, when no relevant passage was found and the full-text scan did not block it."""

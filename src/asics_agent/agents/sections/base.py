@@ -446,10 +446,12 @@ def build_section_agent(code: str, services: Services):
             and reply.sufficiency == "insufficient"
             and decision is not None
             and search is not None
+            and not draft_mode.model_left_blank(reply.notes)
             and draft_mode.zero_fallback_allowed(req, decision.state, search.own_hits)
         ):
-            # The model proposed no score, nothing relevant was found and the methodology defines a zero for
-            # absence: the draft is 0, to be confirmed
+            # The model proposed no score, did not choose to leave it blank, nothing relevant was found and the
+            # methodology defines a zero for absence: the draft is 0, to be confirmed. A model that wrote
+            # SCORE-BLANK chose to leave the row for the reviewer, and that stands (no fallback 0).
             draft_zero = True
             reply = reply.model_copy(update={"proposed_score": 0.0})
         if law and rule is not None:

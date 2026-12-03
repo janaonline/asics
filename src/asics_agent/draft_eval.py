@@ -77,7 +77,10 @@ def metrics(items: list[Item]) -> dict:
     review = [i for i in items if i.review or (i.level in dm.LEVELS and not i.drafted)]
     handled = [i for i in items if i.handled]
     right = [i for i in handled if i.level == dm.NEEDS or i.agrees]
+    diffs = [float(i.score) - float(i.golden) for i in drafted]
     return {
+        "mean_abs": round(sum(abs(d) for d in diffs) / len(diffs), 3) if diffs else None,
+        "mean_signed": round(sum(diffs) / len(diffs), 3) if diffs else None,
         "rows": len(items),
         "drafted": len(drafted),
         "coverage": _pct(len(drafted), len(items)),

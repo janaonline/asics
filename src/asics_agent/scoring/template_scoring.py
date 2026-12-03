@@ -416,26 +416,6 @@ def score_template_one(
     log.update(reply.model_dump(), tools_used=ctx.log)
     log["citation_id"] = reply.citation_id.strip()
     draft_zero = False
-    if (
-        draft
-        and spec.score_column
-        and not spec.score_is_formula
-        and reply.score in (None, "")
-        and req is not None
-        and decision is not None
-        and draft_mode.zero_fallback_allowed(
-            req,
-            decision.state,
-            draft_mode.local_search(
-                services.settings.outputs_root or services.settings.outputs_dir,
-                city=task.city,
-                agency=task.unit,
-                req=req,
-                shared_agency=ALL_PARASTATALS,
-            ).own_hits,
-        )
-    ):
-        reply.score = 0.0  # the model proposed none and nothing relevant was found: a draft 0
     if draft and is_zero(reply.score) and not (reply.quote or "").strip():
         # a draft 0 rests on nothing being found: no quote, but a real Citation Sheet row to point at
         pick = (

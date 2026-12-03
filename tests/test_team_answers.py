@@ -430,3 +430,34 @@ def test_the_audit_document_lists_every_answer_sheet_column():
     assert not missing, f"not in docs/OUTPUT_COLUMNS_AUDIT.md: {missing}"
     for name in ("Pending ruling", "Reviewer Decision = Agree", "3a.", "3b."):
         assert name in doc
+
+
+# -- the four wrong "Must fix" lines (3 Dec run): a financial year and a question code are not citation ids ------
+@pytest.mark.parametrize(
+    "notes",
+    [
+        "CLASS: A1. ALSO: BMTC-12, FY2024-25 (the budget year). CONFIRM: x",  # BMTC SC 4b
+        "CLASS: A1. Other sources used: BMTC-12 (human-verified), SC-7 (the question). CONFIRM: x",  # BMTC SC 7b
+        "CLASS: A1. ALSO: BDA-12, SC-4. CONFIRM: x",  # BDA SC 4b
+        "CLASS: A1. ALSO: WATCO-12 and FY2022-23. CONFIRM: x",  # WATCO SC 4b
+    ],
+)
+def test_a_financial_year_or_a_question_code_is_not_a_citation_id(notes):
+    a = Answer(parastatal_id="AAA", question_id="SC 4b", citation_id="", notes=notes)
+    prefixes = {"BMTC", "BDA", "WATCO", "ALL"}
+    assert all(not x.startswith(("FY", "SC-")) for x in citations_used(a, prefixes))
+    assert all(x.split("-")[0] in prefixes for x in citations_used(a, prefixes))
+    assert not any(x.startswith("FY") for x in citations_used(a))  # a financial year never matches
+
+
+def test_a_real_missing_id_is_still_caught_and_the_four_lines_are_gone():
+    sheet = [_source(1, "ACT")]  # AAA-01
+    sheet[0].citation_id = "AAA-01"
+    notes = "Evidence from Citation Sheet row AAA-01 (Doc 1). ALSO: AAA-99, FY2024-25, SC-7. CONFIRM: x" + " " * 30
+    answers = [
+        _answer("UPD 1a", status="Partially Answered", notes=notes, blank_reason=rc.DOES_NOT_DECIDE),
+    ]
+    issues = qa_answers(answers, sheet, {"AAA": ["UPD 1a"]})
+    messages = [i.message for i in issues if i.severity == "error"]
+    assert any("AAA-99" in m and "not in the Citation Sheet" in m for m in messages)
+    assert not any("FY2024-25" in m or "SC-7" in m for m in messages)

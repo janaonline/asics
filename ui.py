@@ -65,6 +65,21 @@ def step_card(number: int, title: str, text: str) -> None:
     )
 
 
+def answer_mode_badge(settings) -> None:
+    """A small badge with the answer mode of the run: draft (every question gets a draft score and a confidence
+    level, reviewers confirm the rest) or strict (a gate that is not met leaves the score blank)."""
+    if str(getattr(settings, "answer_mode", "strict")).strip().lower() == "draft":
+        st.markdown(
+            ":green-badge[:material/edit_note: Answer mode: draft] "
+            "Every question gets a draft score with a confidence label; the Review Queue lists what to check."
+        )
+    else:
+        st.markdown(
+            ":gray-badge[:material/lock: Answer mode: strict] "
+            "A gate that is not met leaves the score blank."
+        )
+
+
 def sidebar_footer() -> None:
     st.sidebar.markdown(
         f'<div class="asics-footer">ASICS · Janaagraha<br>{CATEGORY} assessment tool</div>',

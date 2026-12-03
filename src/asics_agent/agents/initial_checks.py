@@ -24,6 +24,7 @@ from asics_agent.categories import agent_for, load_bank
 from asics_agent.cities import issues_for_city, load_register
 from asics_agent.llm import call_json
 from asics_agent.models import Issue, RunContext
+from asics_agent.scoring.score_levels import scale_for
 from asics_agent.services import Services
 from asics_agent.skill_check import skill_problems
 from asics_agent.sources_workbook import read_sources_workbook, sources_path, workspace_for
@@ -216,17 +217,32 @@ def build_initial_checks(services: Services, step: str = "sources"):
                 )
             scale = [float(n) for n in _SCALE.findall(q.methodology)]
             if q.max_score and scale and max(scale) > q.max_score:
-                issues.append(
-                    _issue(
-                        "warning",
-                        f"{q.raw_id}: the scoring guide goes up to {max(scale):g}, but the "
-                        f"maximum score is {q.max_score:g}. Please confirm which is right. "
-                        f"Until then, scores above {q.max_score:g} are reduced to "
-                        f"{q.max_score:g}.",
-                        q.id,
-                        team=True,
+                if scale_for(settings, q.id):
+                    # the setting scale_levels_to_max scales this question's levels in Step 2 and Step 3
+                    top, ratio = max(scale), q.max_score / max(scale)
+                    issues.append(
+                        _issue(
+                            "info",
+                            f"{q.raw_id}: the scoring guide goes up to {top:g}, but the maximum score is "
+                            f"{q.max_score:g}. The levels are scaled in proportion to the maximum "
+                            f"({top:g} becomes {q.max_score:g}, {top / 2:g} becomes {top / 2 * ratio:g}, "
+                            "0 stays 0), as the programme team decided. Please confirm.",
+                            q.id,
+                            team=True,
+                        )
                     )
-                )
+                else:
+                    issues.append(
+                        _issue(
+                            "warning",
+                            f"{q.raw_id}: the scoring guide goes up to {max(scale):g}, but the "
+                            f"maximum score is {q.max_score:g}. Please confirm which is right. "
+                            f"Until then, a score above {q.max_score:g} is not written and the row is "
+                            "left for a person (scale mismatch).",
+                            q.id,
+                            team=True,
+                        )
+                    )
             if q.is_rollup and "sum" not in q.methodology.lower():
                 issues.append(
                     _issue(

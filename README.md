@@ -183,6 +183,41 @@ You don't need to open Excel just to look. On **Home**, press **View** on a city
 **Re-check links** shows its results on screen too, including earlier re-checks. The portal
 only shows what's in the workbooks; to change anything, open the workbook in Excel.
 
+## Draft mode, the Review Queue, the Reviews page and the Eval page
+
+In **draft mode** (the Parastatal setting `answer_mode: draft`) every applicable question gets a draft score with a
+confidence label, and a person checks what needs it. A badge on the Step 2, Step 3, Scores, Reviews and Eval pages
+shows the mode (**draft** or **strict**). The labels:
+
+- **High** = sure. **Medium** = probably. **Needs confirmation** = please check.
+
+The Step 2 workbook (and the Compare workbook) has a **Review Queue** sheet: the rows to check, sorted by Review
+Priority (1 = check first; drafted zeros come last so they can be confirmed in bulk), with what to check and three
+columns for the reviewer: **Reviewer Decision** (Agree, Change, Disagree), **Reviewer Score** and **Reviewer Comment**.
+
+**Reviews page** (no terminal needed):
+
+1. Upload the reviewed Step 2 workbook. The page shows how many rows are Agree, Change, Disagree, have no decision,
+   have no Reviewer Score, or have a draft that changed since the reviewer saw it.
+2. **Import** saves the decisions to `outputs/reviews/reviews.jsonl`: one decision per city, agency and question (the latest
+   wins), so importing the same workbook twice adds nothing. The earlier file is kept in `outputs/reviews/history/`.
+3. **Write the Final files** builds `scoring/<year>/final/PARASTATAL_<SECTION>_FINAL.xlsx` in the team's templates (the
+   earlier file is kept in `final/history/`). **Final score = the reviewer's score when there is one, else the AI's draft.**
+   The AI's own scoring files are never changed, so draft and final stay separate.
+
+Each row of a Final file is labelled in the template's **Additional Comments** column and in the **Final status** sheet:
+
+| Label | Meaning |
+|---|---|
+| Reviewed: Agree / Change / Disagree | the reviewer's score is final (the draft for Agree) |
+| Disagree, no score (draft shown) | the reviewer disagreed but typed no score: the draft stays visible and is **not** a final score until a score is entered |
+| Reviewed, score to enter by hand | a calculated question (its points come from Yes/No inputs), so a typed score cannot be written: enter it by hand |
+| Draft only | no reviewer decision: the AI's draft is the score |
+
+**Eval page**: the numbers of `scripts/eval_report.py` without Excel. It shows coverage, agreement, false zeros, the share
+to check and the average error by confidence label, city, section and step, with a **strict** run and a **draft** run side
+by side, and a button that runs the report (free: no model call) and writes `scoring/<year>/evals/eval_results_<date>.xlsx`.
+
 ## Reviewing the answers
 
 | Sheet | What it's for |

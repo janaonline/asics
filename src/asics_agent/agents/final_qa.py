@@ -79,7 +79,7 @@ def qa_sources(sources: list[Source], tool_urls: set[str]) -> list[Issue]:
     return issues
 
 
-CITATION_ID = re.compile(r"[A-Z][A-Z0-9]*-\d+")
+CITATION_ID = re.compile(r"\b([A-Z][A-Z]*)-(\d+)\b")
 _OTHER_IDS = re.compile(
     r"(?:ALSO:|Other sources used:)\s*(.+?)(?=\s*(?:CONFIRM:|SCORE-BLANK:|RTI-TARGET:|SCALE-MISMATCH|"
     r"Reviewer to capture)|$)",
@@ -87,11 +87,18 @@ _OTHER_IDS = re.compile(
 )
 
 
-def citations_used(a: Answer) -> list[str]:
-    """Every Citation ID an answer relies on: the main one and the ids its Notes name as other sources."""
+def citations_used(a: Answer, prefixes=None) -> list[str]:
+    """Every Citation ID an answer relies on: the main one and the ids its Notes name as other sources.
+
+    A Citation ID is a prefix (an agency's short code, or ALL) and a number: BMTC-43. A financial year
+    ("FY2024-25") or a question code ("SC-7") is not one. When `prefixes` is given (the prefixes of the
+    Citation Sheet's own ids), only a token with one of those prefixes counts, so a real id that is not in
+    the sheet (BMTC-999) is still found while "SC-7" is not."""
     ids = [a.citation_id] if a.citation_id else []
     for m in _OTHER_IDS.finditer(a.notes or ""):
-        ids += CITATION_ID.findall(m.group(1))
+        for prefix, number in CITATION_ID.findall(m.group(1)):
+            if prefixes is None or prefix in prefixes:
+                ids.append(f"{prefix}-{number}")
     return list(dict.fromkeys(ids))
 
 
@@ -127,6 +134,7 @@ def qa_answers(
 ) -> list[Issue]:
     issues: list[Issue] = []
     every = {s.citation_id for s in citations}
+    prefixes = {cid.rsplit("-", 1)[0] for cid in every if "-" in cid} | {"ALL"}
     reasons: collections.Counter = collections.Counter()
     usable = {
         s.citation_id: s
@@ -153,7 +161,7 @@ def qa_answers(
                 a.confidence,
             ):
                 _flag(issues, "error", f"This row {problem}.", ref)
-            for cid in citations_used(a):
+            for cid in citations_used(a, prefixes):
                 if cid not in every:
                     _flag(
                         issues,
