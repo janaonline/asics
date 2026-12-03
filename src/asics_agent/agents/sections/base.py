@@ -22,7 +22,7 @@ from typing import Literal
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 
-from asics_agent import cutoff, methodology, reason_codes, source_requirements
+from asics_agent import cutoff, draft_mode, methodology, reason_codes, source_requirements
 from asics_agent.agent_setup import (
     MemoryScope,
     section_codes,
@@ -32,9 +32,17 @@ from asics_agent.agent_setup import (
 from asics_agent.agents.common import read_source_text
 from asics_agent.agents.state import AnswerTask, AnswerTaskOutput
 from asics_agent.categories import agent_for
+from asics_agent.links import marks
 from asics_agent.links.text import locate_quote, relevance, search_phrase
 from asics_agent.llm import CallFailed, call_json
-from asics_agent.models import ANSWER_CLASSES, CONFIDENCES, HUMAN_VERIFIED_MARK, Answer, Source
+from asics_agent.models import (
+    ALL_PARASTATALS,
+    ANSWER_CLASSES,
+    CONFIDENCES,
+    HUMAN_VERIFIED_MARK,
+    Answer,
+    Source,
+)
 from asics_agent.scoring.score_levels import SCALE_MISMATCH, scale_for, score_levels
 from asics_agent.services import Services
 from asics_agent.tools import ToolContext
@@ -174,6 +182,32 @@ def _question_block(
     )
 
 
+def _draft_info(draft, req, decision, search, crawl_state, texts, used, all_rows, question) -> dict:
+    """The facts draft mode's confidence rules read, gathered while the answer is made."""
+    by_id = {s.citation_id: s for s in all_rows}
+    rows = list(decision.gate.rows) if decision is not None else []
+    ids = [s.citation_id for s in rows] + ([used[0].citation_id] if used else [])
+    archived = [
+        f"{cid} ({by_id[cid].copy_type})"
+        for cid in dict.fromkeys(ids)
+        if cid in by_id and marks.cannot_support_zero(by_id[cid].copy_type, by_id[cid].copy_checked)
+    ]
+    gate = decision.gate if decision is not None else None
+    names = source_requirements.DOCUMENT_NAMES
+    return {
+        "zero_kind": req.zero_kind if req is not None else "",
+        "zero_state": decision.state if decision is not None else "",
+        "crawl": crawl_state,
+        "own_hits": search.own_hits if search is not None else 0,
+        "archived": archived,
+        "missing": [names.get(m, m) for m in (gate.missing if gate is not None else [])],
+        "unreadable": list(gate.unreadable) if gate is not None else [],
+        "sources_read": list(texts),
+        "search": search,
+        "terms": search.terms if search is not None else "",
+    }
+
+
 def build_section_agent(code: str, services: Services):
     spec = _HOOKS.get(code, SectionSpec(code=code))
     if spec.build:
@@ -219,6 +253,22 @@ def build_section_agent(code: str, services: Services):
             if decision is not None
             else {}
         )
+        # Draft mode: the gates lower the confidence instead of blanking the score (draft_mode.py)
+        draft = draft_mode.is_draft(services.settings)
+        all_rows = task.get("citation_all") or task.get("citation_sources", [])
+        search = (
+            draft_mode.local_search(
+                services.settings.outputs_root or services.settings.outputs_dir,
+                city=task["run"].city_name,
+                agency=task["parastatal"].id,
+                req=req,
+                question=q,
+                shared_agency=ALL_PARASTATALS,
+            )
+            if draft
+            else None
+        )
+        crawl_state = source_requirements.crawl_status(task["parastatal"], all_rows)[0] if draft else ""
         law = rule is not None and cutoff.is_law_policy(q.assessment_level)
         screen = cutoff.screen_sources(task.get("citation_sources", []), rule, law)
         if screen.pending:
@@ -264,6 +314,11 @@ def build_section_agent(code: str, services: Services):
             texts[s.citation_id] = (s, text)
             trimmed |= cut
         if not texts:
+            info = (
+                _draft_info(draft, req, decision, search, crawl_state, texts, None, all_rows, q)
+                if draft
+                else None
+            )
             return {
                 "draft": {
                     "sufficiency": "insufficient",
@@ -271,6 +326,17 @@ def build_section_agent(code: str, services: Services):
                     "sources_reviewed": [],
                     "notes": "The Citation Sheet has no usable source for this parastatal (no rows "
                     "marked Use for Answers = Yes with readable, verified content).",
+                    "draft_info": info,
+                    "draft_zero": bool(
+                        draft
+                        and decision is not None
+                        and draft_mode.zero_fallback_allowed(req, decision.state, search.own_hits)
+                    ),
+                    "proposed_score": 0.0
+                    if draft
+                    and decision is not None
+                    and draft_mode.zero_fallback_allowed(req, decision.state, search.own_hits)
+                    else None,
                     **zero,
                 }
             }
@@ -289,6 +355,11 @@ def build_section_agent(code: str, services: Services):
             if hv_ids
             else ""
         )
+        format_line = (
+            draft_mode.format_facts([(x, full[x.citation_id]) for x in ranked if x.citation_id in full])
+            if draft and draft_mode.mentions_format(q.methodology, q.evidence_requirement)
+            else ""
+        )
         try:
             scope = MemoryScope(
                 city=task["run"].city_name, parastatals=[task["parastatal"].id], sections=[q.pillar]
@@ -296,8 +367,9 @@ def build_section_agent(code: str, services: Services):
             reply, _, _ = call_json(
                 services,
                 agent_for(services.settings, "answer"),
-                f"{_question_block(title, task, services.settings.unit_label, hv_line + methodology.scale_line(q.max_score, q.methodology, scale_for(services.settings, q.id)) + source_requirements.zero_block(req, decision))}"
-                f"\n--- CITATION SHEET SOURCES ---\n{evidence}",
+                f"{_question_block(title, task, services.settings.unit_label, hv_line + methodology.scale_line(q.max_score, q.methodology, scale_for(services.settings, q.id)) + source_requirements.zero_block(req, decision, draft=draft) + format_line)}"
+                f"\n--- CITATION SHEET SOURCES ---\n{evidence}"
+                + (f"\n{draft_mode.search_block(search)}" if search is not None else ""),
                 AnswerReply,
                 scope=scope,
                 extra_skills=[s] if (s := section_skill(root, q.pillar, category)) else [],
@@ -327,6 +399,7 @@ def build_section_agent(code: str, services: Services):
         confirm = ""
         zero_checked = False
         hold = ""
+        draft_zero = False  # a 0 given in draft mode without every gate met (confidence: Needs confirmation)
         if decision is not None:
             claims_zero = reply.zero_checked and reply.proposed_score in (None, 0)
             plain_zero = not reply.zero_checked and reply.proposed_score == 0
@@ -349,6 +422,10 @@ def build_section_agent(code: str, services: Services):
                         "score is 0.",
                     }
                 )
+            elif (claims_zero or plain_zero) and draft:
+                # Draft mode: the 0 stays, as a draft. What the gate found lowers the confidence (finalize)
+                draft_zero = True
+                reply = reply.model_copy(update={"proposed_score": 0.0})
             elif (claims_zero or plain_zero) and not (decision.allowed and primary is not None):
                 # A 0 needs the required sources: it is dropped, and the note says why
                 if decision.state == "unreadable":
@@ -359,8 +436,22 @@ def build_section_agent(code: str, services: Services):
                         "sufficiency": "insufficient" if claims_zero else reply.sufficiency,
                     }
                 )
-            elif decision.state == "unreadable" and reply.sufficiency == "insufficient":
+            elif decision.state == "unreadable" and reply.sufficiency == "insufficient" and not draft:
                 hold = decision.note  # a required source did not open: a person must open it
+        if (
+            draft
+            and not zero_checked
+            and not draft_zero
+            and reply.proposed_score is None
+            and reply.sufficiency == "insufficient"
+            and decision is not None
+            and search is not None
+            and draft_mode.zero_fallback_allowed(req, decision.state, search.own_hits)
+        ):
+            # The model proposed no score, nothing relevant was found and the methodology defines a zero for
+            # absence: the draft is 0, to be confirmed
+            draft_zero = True
+            reply = reply.model_copy(update={"proposed_score": 0.0})
         if law and rule is not None:
             if used is not None and used[0].citation_id in screen.unknown:
                 confirm = cutoff.confirm_note(used[0].citation_id, rule)
@@ -370,7 +461,7 @@ def build_section_agent(code: str, services: Services):
                     f"the answer's own period runs to {late.isoformat()}, after the "
                     f"{rule.label} cut-off for Law/Policy questions"
                 )
-        if reply.sufficiency != "insufficient" and not zero_checked:
+        if reply.sufficiency != "insufficient" and not zero_checked and not draft_zero:
             if used is None:
                 problems.append(
                     f'the answer cites "{reply.citation_id}", which is not one of '
@@ -395,6 +486,12 @@ def build_section_agent(code: str, services: Services):
                 "memory_used": scope.used,
                 "tools_used": tools.log,
                 "zero_checked": zero_checked,
+                "draft_zero": draft_zero,
+                "draft_info": _draft_info(
+                    draft, req, decision, search, crawl_state, texts, used, all_rows, q
+                )
+                if draft
+                else None,
                 "source_hold": hold,
                 "source_flags": {
                     cid: (hv_on and s.human_verified) for cid, (s, _) in texts.items()
@@ -449,6 +546,8 @@ def build_section_agent(code: str, services: Services):
             if q.max_score
             else None
         )
+        if score is not None and rule is not None:
+            score = rule.normalise(float(score))  # a loosely written top level is the Max Score
         if score is not None and rule is not None and rule.kind in ("mismatch", "levels"):
             if (rule.mismatch or rule.scaled or rule.parts) and not rule.allows(float(score)):
                 # never converted or capped: a person decides
@@ -477,8 +576,10 @@ def build_section_agent(code: str, services: Services):
                     f"{q.max_score:g}; capped. Confirm the methodology's scale."
                 )
             score = max(0.0, min(float(score), q.max_score))
-        if status == "Insufficient Evidence" or held:
+        if (status == "Insufficient Evidence" and not d.get("draft_zero")) or held:
             score = None
+        if d.get("draft_info") is not None and sufficiency != "insufficient" and not valid:
+            score = None  # draft mode: a positive score needs a quote that exists, so a failed check blanks it
 
         if source:
             notes.append(f"Evidence from Citation Sheet row {source.citation_id} ({source.title}).")
@@ -526,6 +627,49 @@ def build_section_agent(code: str, services: Services):
         if d.get("cutoff_confirm"):
             notes.append(d["cutoff_confirm"])
             confidence = cutoff.cap_confidence(confidence)
+        checked = review_reason = to_check = ""
+        priority = None
+        info = d.get("draft_info")
+        if info is not None and not held and not d.get("blocked") and not d.get("pending_fetch"):
+            # Draft mode: the level is worked out from the gates, the search and the copies, never from the
+            # model's say-so alone; the model's own word can only lower it
+            facts = draft_mode.Facts(
+                score=score if not scale_note else None,
+                answered=status.startswith("Answered"),
+                quote_found=bool(source and d.get("evidence_excerpt") and valid),
+                zero_kind=info["zero_kind"],
+                zero_state=info["zero_state"],
+                crawl=info["crawl"],
+                own_hits=info["own_hits"],
+                archived=bool(info["archived"]),
+                capped=bool(d.get("cutoff_confirm") or d.get("zero_confirm")),
+                model=draft_mode.model_level(confidence),
+            )
+            confidence, review_reason = draft_mode.confidence(facts)
+            if info["zero_kind"] == "none" and score is None and not scale_note:
+                review_reason = f"{draft_mode.NO_ZERO_CONDITION}: left for a person"
+            checked = draft_mode.what_i_checked(
+                sources_read=info["sources_read"],
+                search=info["search"],
+                crawl=info["crawl"],
+                missing=info["missing"],
+                unreadable=info["unreadable"],
+                archived=info["archived"],
+                basis=review_reason,
+            )
+            priority = draft_mode.priority(confidence, facts.score, review_reason)
+            to_check = draft_mode.to_check(
+                urls=[source.url] if source else [],
+                terms=info["terms"],
+                missing=info["missing"],
+                unreadable=info["unreadable"],
+                where=d.get("where_to_find", "") if source else "",
+            )
+            if d.get("draft_zero") and score == 0:
+                notes.append(
+                    f"DRAFT ZERO: nothing was found that meets the methodology; {review_reason}. "
+                    "Please confirm."
+                )
         if d.get("replied") and (
             flag := methodology.band_problem(q.methodology, q.max_score, band)
         ):
@@ -567,6 +711,10 @@ def build_section_agent(code: str, services: Services):
             confidence=confidence,
             rubric_band=band,
             missing_evidence=missing,
+            what_i_checked=checked,
+            review_priority=priority,
+            review_reason=review_reason,
+            to_check=to_check,
             where_to_find=d.get("where_to_find", "") if source else "",
             search_phrase=d.get("search_phrase", "") if source else "",
             snapshot_path=d.get("snapshot_path", "") if source else "",

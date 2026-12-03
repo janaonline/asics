@@ -5,6 +5,10 @@ import pytest
 
 # Tests use a fake model; this only keeps the module-level default graphs importable.
 os.environ.setdefault("ANTHROPIC_API_KEY", "test-key-not-used")
+# The Parastatal category file sets `answer_mode: draft`. The earlier tests describe strict mode, so the whole
+# session runs strict through the ASICS_ANSWER_MODE override; a draft-mode test replaces the setting on its own
+# settings object (dataclasses.replace(settings, answer_mode="draft")).
+os.environ["ASICS_ANSWER_MODE"] = "strict"
 
 
 _LOOPBACK = ("127.", "::1", "localhost")
@@ -117,3 +121,4 @@ def practice(tmp_path_factory):
         time.sleep(0.2)
     assert plan.status == "finished", plan.error
     return tmp / "scoring" / "practice", base, plan
+

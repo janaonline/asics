@@ -18,16 +18,17 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from asics_agent import cutoff, methodology, reason_codes, source_requirements
+from asics_agent import cutoff, draft_mode, methodology, reason_codes, source_requirements
 from asics_agent.agent_setup import fingerprint as setup_fingerprint
 from asics_agent.applicability import applies_to
 from asics_agent.bank_version import settings_version
 from asics_agent.categories import ULG_UNIT_ID, agent_for, load_bank
 from asics_agent.cutoff import cutoff_text
 from asics_agent.keep_awake import keep_awake
+from asics_agent.links import marks
 from asics_agent.links.text import locate_quote, rank_chunks
 from asics_agent.llm import CallFailed, call_json
-from asics_agent.models import HUMAN_VERIFIED_MARK, Parastatal
+from asics_agent.models import ALL_PARASTATALS, HUMAN_VERIFIED_MARK, Parastatal
 from asics_agent.parastatal_types import ULG_TYPE, type_label
 from asics_agent.run_options import current_options
 from asics_agent.scoring.ai import (
@@ -263,6 +264,75 @@ def _left(task: TemplateTask, spec: SheetSpec, reason: str, log: dict) -> Templa
     return TemplateCell(task, values, log, "needs_person", kind, reason)
 
 
+def _format_line(draft: bool, spec: SheetSpec, answer, sources) -> str:
+    """Draft mode: the FORMAT FACTS line for a question whose methodology turns on a document's format."""
+    if not draft or not draft_mode.mentions_format(
+        spec.details.get("Detailed Methodology", ""), spec.details.get("Evidence / Source Requirement", "")
+    ):
+        return ""
+    cited = [x for x in sources if x.citation_id == answer.citation_id] + [
+        x for x in sources if x.citation_id != answer.citation_id
+    ]
+    items = []
+    for x in cited[:6]:
+        try:
+            text = Path(x.content_path).read_text(encoding="utf-8") if x.content_path else ""
+        except OSError:
+            text = ""
+        items.append((x, text))
+    return draft_mode.format_facts(items)
+
+
+def answer_source(sources, answer):
+    """The source Step 2 cited, else the first one: where a draft 0 points."""
+    return next((x for x in sources if x.citation_id == answer.citation_id), None) or (
+        sources[0] if sources else None
+    )
+
+
+def _yes_no_inputs(spec: SheetSpec):
+    return [c for c in spec.inputs if {o.casefold() for o in (c.options or ())} == {"yes", "no"}]
+
+
+def _draft_zero_from_step2(
+    task: TemplateTask, spec: SheetSpec, answer, log: dict, reason: str
+) -> TemplateCell:
+    """Draft mode: Step 2 found no evidence and proposed a 0 (Needs confirmation or Medium). The 0 is written
+    without a model call: typed into a Points cell, or as "No" in every Yes/No input of a calculated score.
+    Anything else is left for a person, as in strict mode."""
+    if (
+        answer.proposed_score is None
+        or float(answer.proposed_score) != 0
+        or answer.confidence not in draft_mode.LEVELS
+    ):
+        return _left(task, spec, reason, log)
+    values: dict[int, object] = {}
+    if spec.score_column and not spec.score_is_formula:
+        values[spec.score_column] = 0.0
+    else:
+        yes_no = _yes_no_inputs(spec)
+        needed = [spec.columns[c].column for c in spec.required_inputs if c in spec.columns]
+        if not yes_no or not all(c in {y.column for y in yes_no} for c in needed):
+            return _left(task, spec, reason, log)
+        for c in yes_no:
+            values[c.column] = "No"
+    log["draft_zero"] = True
+    notes = [
+        "DRAFT ZERO from Step 2: nothing was found that meets the methodology. Please confirm.",
+        f"What I checked: {answer.what_i_checked}" if answer.what_i_checked else "",
+    ]
+    notes = [n for n in notes if n]
+    if col := spec.column_for("comments"):
+        values[col] = "\n".join(
+            [f"AI (confidence: {answer.confidence}), from the Step 2 draft ({answer.status}).", *notes]
+        )
+    if col := spec.column_for("additional_comments"):
+        values[col] = " | ".join(
+            ["Scored by AI", "Step 2 draft zero", f"Step 2 confidence {answer.confidence}"]
+        )
+    return TemplateCell(task, values, log, "scored", notes=notes)
+
+
 def score_template_one(
     services, task: TemplateTask, spec: SheetSpec, evidence: CityEvidence, run_id: str
 ) -> TemplateCell:
@@ -279,11 +349,14 @@ def score_template_one(
     }
     if spec.problems:  # never ask the model about a question whose headers cannot be trusted
         return _template_problem(task, spec, log)
+    draft = draft_mode.is_draft(services.settings)
     answer, sources, reason = check_step2(task.code, task.unit, spec.question, evidence, log)
     if reason:
+        if draft and answer is not None and reason.startswith("Step 2 found no evidence"):
+            return _draft_zero_from_step2(task, spec, answer, log, reason)
         return _left(task, spec, reason, log)
     req, decision, marked = zero_gate(services.settings, task.code, task.unit, answer, evidence)
-    if marked and decision is not None and not decision.allowed:
+    if marked and decision is not None and not decision.allowed and not draft:
         return _left(task, spec, f"Zero not allowed: {decision.note}", log)
     checked_zero = bool(marked and decision is not None and decision.allowed)
     # A Law/Policy question may only rest on sources that took effect by the cut-off.
@@ -327,7 +400,8 @@ def score_template_one(
                 answer,
                 sources,
                 unit_word,
-                source_requirements.zero_block(req, decision, step=3),
+                source_requirements.zero_block(req, decision, step=3, draft=draft)
+                + _format_line(draft, spec, answer, sources),
                 services.settings.human_verified_sources,
             ),
             ScoreReply,
@@ -341,13 +415,44 @@ def score_template_one(
         return TemplateCell(task, values, log, "failed", "failed", why)
     log.update(reply.model_dump(), tools_used=ctx.log)
     log["citation_id"] = reply.citation_id.strip()
+    draft_zero = False
+    if (
+        draft
+        and spec.score_column
+        and not spec.score_is_formula
+        and reply.score in (None, "")
+        and req is not None
+        and decision is not None
+        and draft_mode.zero_fallback_allowed(
+            req,
+            decision.state,
+            draft_mode.local_search(
+                services.settings.outputs_root or services.settings.outputs_dir,
+                city=task.city,
+                agency=task.unit,
+                req=req,
+                shared_agency=ALL_PARASTATALS,
+            ).own_hits,
+        )
+    ):
+        reply.score = 0.0  # the model proposed none and nothing relevant was found: a draft 0
+    if draft and is_zero(reply.score) and not (reply.quote or "").strip():
+        # a draft 0 rests on nothing being found: no quote, but a real Citation Sheet row to point at
+        pick = (
+            next((x for x in sources if x.citation_id == reply.citation_id.strip()), None)
+            or (decision.gate.rows[0] if decision is not None and decision.gate.rows else None)
+            or answer_source(sources, answer)
+        )
+        if pick is not None:
+            reply.citation_id, draft_zero = pick.citation_id, True
     source, full, reason = check_reply_evidence(
-        reply, sources, task.unit, zero_checked=checked_zero
+        reply, sources, task.unit, zero_checked=checked_zero or draft_zero
     )
     if reason:
         return _left(task, spec, reason, log)
     if (
         decision is not None
+        and not draft
         and not checked_zero
         and decision.state in ("missing", "unreadable")
         and spec.score_column
@@ -383,6 +488,7 @@ def score_template_one(
     gate_reason = ""
     if (
         decision is not None
+        and not draft
         and not checked_zero
         and spec.score_is_formula
         and req is not None
@@ -465,13 +571,26 @@ def score_template_one(
         if col and text and complete:
             values[col] = text
     human = services.settings.human_verified_sources and source.human_verified
+    level_word = f"{reply.confidence} confidence"
+    draft_lines: list[str] = []
+    if draft:
+        level, why, checked = _draft_confidence(
+            services, task, spec, req, decision, answer, source, sources, evidence, reply, values,
+            law and source.citation_id in screen.unknown, draft_zero or checked_zero,
+        )
+        level_word = f"confidence: {level}"
+        log["draft_confidence"] = {"level": level, "why": why}
+        draft_lines = [f"What I checked: {checked}"]
+        if draft_zero:
+            draft_lines.insert(0, "DRAFT ZERO: nothing was found that meets the methodology. Please confirm.")
     comments = [
         ("Source human-verified. " if human else "")
         + (f"Methodology: {band}. " if band else "")
-        + f"AI ({reply.confidence} confidence), from Step 2 answer ({answer.status}) and "
+        + f"AI ({level_word}), from Step 2 answer ({answer.status}) and "
         f"{source.citation_id}: {reply.comments}".strip()
         + (f" {based_on}" if based_on else ""),
         f'Quote: "{reply.quote}"',
+        *draft_lines,
         *notes,
     ]
     if col := spec.column_for("comments"):
@@ -495,6 +614,61 @@ def score_template_one(
     if complete:
         return TemplateCell(task, values, log, "scored", notes=notes)
     return TemplateCell(task, values, log, "needs_person", kind, detail or " ".join(notes), notes)
+
+
+def _draft_confidence(
+    services, task, spec, req, decision, answer, source, sources, evidence, reply, values, capped, zero_ok
+) -> tuple[str, str, str]:
+    """(level, why, what I checked) for a Step 3 draft: the same rules as Step 2 (draft_mode.confidence), read
+    from this row's gate, search, crawl and copies."""
+    unit = evidence.parastatals.get(task.unit)
+    rows = [c for c in evidence.all_citations if c.parastatal_id in (task.unit, ALL_PARASTATALS)]
+    crawl = source_requirements.crawl_status(unit, rows)[0] if unit is not None else ""
+    search = draft_mode.local_search(
+        services.settings.outputs_root or services.settings.outputs_dir,
+        city=task.city, agency=task.unit, req=req, shared_agency=ALL_PARASTATALS,
+    )
+    by_id = {c.citation_id: c for c in rows}
+    ids = [c.citation_id for c in (decision.gate.rows if decision is not None else [])] + [
+        source.citation_id
+    ]
+    archived = [
+        f"{cid} ({by_id[cid].copy_type})"
+        for cid in dict.fromkeys(ids)
+        if cid in by_id and marks.cannot_support_zero(by_id[cid].copy_type, by_id[cid].copy_checked)
+    ]
+    if spec.score_is_formula:  # calculated: positive when any Yes/No input is Yes
+        yes = any(
+            str(values.get(c.column, "")).strip().casefold() == "yes" for c in _yes_no_inputs(spec)
+        )
+        score = 1.0 if yes else 0.0
+    else:
+        try:
+            score = float(reply.score)
+        except (TypeError, ValueError):
+            score = None
+    gate = decision.gate if decision is not None else None
+    names = source_requirements.DOCUMENT_NAMES
+    missing = [names.get(m, m) for m in (gate.missing if gate is not None else [])]
+    unreadable = list(gate.unreadable) if gate is not None else []
+    facts = draft_mode.Facts(
+        score=score,
+        answered=answer.status.startswith("Answered"),
+        quote_found=bool((reply.quote or "").strip()),
+        zero_kind=req.zero_kind if req is not None else "",
+        zero_state=decision.state if decision is not None else "",
+        crawl=crawl,
+        own_hits=search.own_hits,
+        archived=bool(archived),
+        capped=capped,
+        model=draft_mode.model_level(reply.confidence),
+    )
+    level, why = draft_mode.confidence(facts)
+    checked = draft_mode.what_i_checked(
+        sources_read=sorted(set(ids)), search=search, crawl=crawl, missing=missing,
+        unreadable=unreadable, archived=archived, basis=why,
+    )
+    return level, why, checked
 
 
 def _template_problem(task: TemplateTask, spec: SheetSpec, log: dict) -> TemplateCell:
@@ -523,6 +697,8 @@ def _typed_score(reply: ScoreReply, spec: SheetSpec, values: dict, notes: list) 
         number = float(reply.score)
     except (TypeError, ValueError):
         number = None
+    if number is not None and rule is not None:
+        number = rule.normalise(number)  # a loosely written top level (3 for 3.33) is the Max Score
     if number is not None and rule is not None and rule.mismatch and not rule.allows(number):
         detail = (
             f"{SCALE_MISMATCH}: the methodology lists the levels "

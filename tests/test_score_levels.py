@@ -36,10 +36,10 @@ def test_every_typed_points_question_is_classified():
         k: sorted(c for c, (_, r) in rules.items() if r.kind == k)
         for k in ("levels", "free", "mismatch")
     }
-    assert (len(kinds["levels"]), len(kinds["free"]), len(kinds["mismatch"])) == (35, 7, 5)
+    assert (len(kinds["levels"]), len(kinds["free"]), len(kinds["mismatch"])) == (37, 5, 5)
     # parts that add up to the Max Score (Part A 0.625 + Part B 0.625 = 1.25) have fixed totals
     assert kinds["free"] == sorted(
-        ["DPG 5g", "DPG 7b", "DPG 7c", "UPD 3a", "UPD 3b", "UPD 4a", "UPD 4b"]
+        ["DPG 5g", "UPD 3a", "UPD 3b", "UPD 4a", "UPD 4b"]
     )
     # the methodology lists 5 / 2.5 / 0 but the Max Score is 2: never guessed
     assert kinds["mismatch"] == ["DPG 4a", "DPG 4b", "DPG 4c", "DPG 4d", "DPG 4e"]
@@ -76,10 +76,11 @@ def test_why_the_free_ones_are_free():
     assert (
         "parts are added up" in rules["DPG 5g"][1].basis
     )  # three items of 0.208, not fixed totals
-    assert "below the Max Score" in rules["DPG 7c"][1].basis
-    assert (
-        "below the Max Score" in rules["DPG 7b"][1].basis
-    )  # now lists 3 against a Max Score of 3.33
+    # DPG 7b and 7c list 3 against a Max Score of 3.33: within 12%, so the top level is the Max Score
+    assert "treated as the Max Score" in rules["DPG 7c"][1].basis
+    assert "treated as the Max Score" in rules["DPG 7b"][1].basis
+    assert rules["DPG 7c"][1].kind == "levels" and rules["DPG 7c"][1].allows(3.33)
+    assert rules["DPG 7c"][1].normalise(3.0) == 3.33 and not rules["DPG 7c"][1].allows(1.0)
     assert "parts are added up" in rules["UPD 3a"][1].basis
     free = rules["UPD 3a"][1]
     assert free.allows(3.75) and free.allows(0.1)  # no level check; the range check is elsewhere

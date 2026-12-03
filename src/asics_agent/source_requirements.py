@@ -354,7 +354,7 @@ def check(
                 hit = bool(tags & wanted)
             if not hit:
                 continue
-            if marks.cannot_support_zero(s.copy_type) and _usable(s):
+            if marks.cannot_support_zero(s.copy_type, s.copy_checked) and _usable(s):
                 # An archived copy (or a partial scan) may support a positive finding but never a zero:
                 # it does not satisfy a required source or the complete-crawl rule, so a person must
                 # open the live page (or read the whole document).
@@ -678,7 +678,17 @@ def has_rule(question) -> bool:
 MAX_PASSAGES = 5
 
 
-def zero_block(req: Requirement | None, decision: "ZeroDecision | None", *, step: int = 2) -> str:
+DRAFT_RULE = (
+    "DRAFT MODE: always give your best-supported score, or 0 when nothing in the sources meets the "
+    "methodology's test, and say in missing_evidence what is missing. Do not leave the score blank because a "
+    "document is missing, did not open or the evidence is partial: the code lowers the confidence to "
+    "Needs confirmation and a person reviews it. A positive score still needs a word-for-word quote."
+)
+
+
+def zero_block(
+    req: Requirement | None, decision: "ZeroDecision | None", *, step: int = 2, draft: bool = False
+) -> str:
     """The question's zero condition, what the agency's sources allow, and any scan hits, as lines for
     the model. The methodology's zero condition has precedence over any other zero rule in the prompts."""
     if req is None:
@@ -717,6 +727,13 @@ def zero_block(req: Requirement | None, decision: "ZeroDecision | None", *, step
             f"REQUIRED SOURCES: every one is in the Citation Sheet and was read: {ids}. {scanned}",
             how,
         ]
+    elif draft and decision.state in ("missing", "unreadable"):
+        what = (
+            f"MISSING: {decision.gate.missing_text()}"
+            if decision.state == "missing"
+            else f"in the Citation Sheet but did not open: {', '.join(decision.gate.unreadable)}"
+        )
+        lines += [f"REQUIRED SOURCES: {what}.", DRAFT_RULE]
     elif decision.state == "blocked_by_scan":
         lines.append(
             f"REQUIRED SOURCES: all present ({ids}). SCAN FOUND (full text of the required "
@@ -727,9 +744,11 @@ def zero_block(req: Requirement | None, decision: "ZeroDecision | None", *, step
             lines.append(f"  [{hit.citation_id}{where}] {hit.passage}")
         lines.append(
             "Decide from these passages: if they put the answer in a band of the methodology, score "
-            "that band and quote the decisive sentence word for word; if they do not, leave the score "
-            "blank and say why."
+            "that band and quote the decisive sentence word for word; if they do not, "
+            + ("give your best-supported score and say why." if draft else "leave the score blank and say why.")
         )
+        if draft:
+            lines.append(DRAFT_RULE)
     elif decision.state == "missing":
         lines += [
             f"REQUIRED SOURCES: MISSING: {decision.gate.missing_text()}.",
@@ -820,6 +839,10 @@ def copy_types_of(decision: "ZeroDecision", sources: list[Source]) -> str:
                 continue
             seen.add(cid)
             copy = (by_id[cid].copy_type if cid in by_id else "") or "not recorded"
-            note = " (cannot support a zero)" if marks.cannot_support_zero(copy) else ""
+            note = (
+                " (cannot support a zero)"
+                if marks.cannot_support_zero(copy, by_id[cid].copy_checked)
+                else ""
+            )
             parts.append(f"{cid}: {copy}{note}")
     return "; ".join(parts)

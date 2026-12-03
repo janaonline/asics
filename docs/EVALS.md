@@ -53,3 +53,28 @@ what changed ("staged fetch on", "scan budget 5").
    Rebuilding it from different scoring files makes a new baseline.
 4. **The spike questions** (`spike: true`) are 20 dev questions that were used to design the acquisition
    build. Do not use them as proof the build works; use the rest of dev, then test.
+
+
+## Draft mode: the eval by confidence, the reviews file and the free simulation
+
+In `answer_mode: draft` (see `agent_setup/categories/README.md`) every applicable question gets a score with a confidence
+level (High = sure, Medium = probably, Needs confirmation = please check), and the rows a person should check go to a
+**Review Queue** sheet in the Step 2 workbook and in the Compare workbook, sorted by Review priority (1 = check first).
+
+```bash
+uv run python scripts/eval_report.py --simulate           # free: draft mode's rules on the existing run, by DEV, TEST and ALL
+uv run python scripts/eval_report.py                      # adds "Draft mode Step 2", "Draft mode Step 3" and "Reviewed rows" sheets
+uv run python scripts/import_reviews.py --latest          # save the decisions typed in each city's Review Queue as golden data
+```
+
+- **Reviews file**: `outputs/reviews/reviews.jsonl`, one line per decision (city, agency, question, draft score, decision
+  Agree / Change / Disagree, reviewer score, final score, comment, source workbook). The final score is the draft for Agree
+  and the Reviewer Score for Change or Disagree. `eval_report.py` reads it as golden data: a reviewed row is scored against
+  the reviewer's final score instead of the person's, and the "Reviewed rows" sheet scores the drafts against the reviews.
+- **Draft sheets**: per confidence level, city, section and step: rows, rows with a draft score (coverage), agreement,
+  false zeros, the share a person must check, and the agreement **after review** (every Needs confirmation row replaced by
+  the person's score: what a reviewed result looks like). The strict-mode columns (Step 2 and Step 3 coverage, agreement
+  and false zeros) stay on the other sheets for comparison; a strict-mode run has no confidence level and no draft sheet.
+- **The simulation** needs no model call. A row with doubtful evidence and no AI score is Needs confirmation without a draft
+  score, so the simulation's coverage is a lower bound of what a draft-mode run gives.
+- Never tune a rule on TEST. Change rules while looking at DEV only; report TEST once.

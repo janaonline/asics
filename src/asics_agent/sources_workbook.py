@@ -38,6 +38,7 @@ from asics_agent.workbook import (
 PARASTATALS_SHEET, CITATIONS_SHEET, COVERAGE_SHEET = "Parastatals", "Citation Sheet", "Coverage"
 HUMAN_VERIFIED = "Human-Verified?"  # the last column the research team fills in
 COPY_TYPE = "Copy Type"  # the last column of the Citation Sheet: how the saved copy was obtained
+COPY_CHECKED = "Copy Checked?"  # optional, after Copy Type: a person checked a "check transcription" copy
 COPY_TYPE_GUIDE = (
     "\nCopy Type (the last column, written by the app): how the saved copy was obtained: plain HTTP, "
     "browser-rendered (a page drawn by JavaScript), certificate not verified (an official site whose "
@@ -45,6 +46,13 @@ COPY_TYPE_GUIDE = (
     "support a finding but never a zero, a required source or a complete crawl; check the live page), "
     "stale archive (too old to use) or saved by team (your own saved copy). The app rewrites this "
     "column each run; write your own remarks in Your Notes."
+)
+COPY_CHECKED_GUIDE = (
+    "\nCopy Checked? (optional, after Copy Type): set it to Yes when you have compared a copy marked "
+    "\"check transcription\" (a scan Claude read, where pages or section numbers look dropped) with the "
+    "original and the text is complete. That copy may then support a zero. It clears nothing else: an "
+    "archived copy, a partial scan or a scan still being read still cannot. The app reads this column and "
+    "never writes it, but it keeps what you typed; if the document is read again, check it again."
 )
 HUMAN_VERIFIED_GUIDE = (
     "\nHuman-Verified? (the last column): set it to Yes for a source a person has already "
@@ -144,7 +152,8 @@ GUIDE = [
         "source is not used for Law/Policy questions (it can still be used for Implementation "
         "questions); an unknown one is used with a CONFIRM note. You can correct both columns."
         + HUMAN_VERIFIED_GUIDE
-        + COPY_TYPE_GUIDE,
+        + COPY_TYPE_GUIDE
+        + COPY_CHECKED_GUIDE,
     ),
     (
         "3. Coverage sheet",
@@ -381,6 +390,7 @@ def read_sources_workbook(path: Path, cache_dir: Path):
                 cutoff_check=get("Cut-off Check"),
                 human_verified=_yes(get(HUMAN_VERIFIED)),
                 copy_type=get(COPY_TYPE),
+                copy_checked=_yes(get(COPY_CHECKED)),
                 content_path=text_path,
                 snapshot_path=copy_path,
             )
@@ -512,10 +522,13 @@ def write_sources_workbook(
     for label in FLAGS:
         _add_dropdown(ws, mapping[label], ["Yes", "No"])
 
+    columns = CITATION_COLUMNS + (
+        [(COPY_CHECKED, [])] if any(s.copy_checked for s in sources) else []
+    )
     ws = _new_sheet(
         wb,
         CITATIONS_SHEET,
-        CITATION_COLUMNS,
+        columns,
         {
             "Source Title": 40,
             "Official URL": 45,
@@ -527,12 +540,13 @@ def write_sources_workbook(
             "Cut-off Check": 14,
             HUMAN_VERIFIED: 16,
             COPY_TYPE: 26,
+            COPY_CHECKED: 14,
         },
     )
     ordered = sorted(sources, key=lambda s: (s.parastatal_id, s.citation_id))
     mapping = _write_rows(
         ws,
-        CITATION_COLUMNS,
+        columns,
         [
             (
                 (s.citation_id,),
@@ -558,6 +572,7 @@ def write_sources_workbook(
                     "Cut-off Check": s.cutoff_check,
                     HUMAN_VERIFIED: "Yes" if s.human_verified else "",
                     COPY_TYPE: s.copy_type,
+                    **({COPY_CHECKED: "Yes" if s.copy_checked else ""} if len(columns) > len(CITATION_COLUMNS) else {}),
                 },
             )
             for s in ordered

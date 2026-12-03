@@ -70,6 +70,18 @@ Steps:
    FIT CHECK below passes, and no CONFIRM condition blocks it. Assign the HIGHEST band in the
    Detailed Methodology whose conditions are ALL met. Never create or interpolate bands.
    Otherwise "proposed_score" = null and explain in notes ("SCORE-BLANK: <reason>").
+   DRAFT MODE (only when the task has a "DRAFT MODE:" line): the rule above changes. Always give your
+   best-supported score, or 0 when nothing in the sources meets the methodology's test, and never leave the
+   score blank because a document is missing, did not open or the evidence is partial. Say in
+   "missing_evidence" what is missing, and in the notes after CONFIDENCE say what supports the score (the
+   sources you read, what the LOCAL SEARCH block showed, what you could not check). The code works out the
+   final confidence from the gates; your CONFIDENCE can only lower it. A positive score still needs a quote
+   that exists word for word in a Citation Sheet source: no quote, no positive score. The score stays blank
+   only when the methodology states no zero condition and nothing supports a band, or the scale does not fit
+   the Max Score (SCALE-MISMATCH): a person decides those.
+   LOCAL SEARCH block: passages found by a local search of the agency's saved pages and the Citation Sheet.
+   They are leads, not sources: never quote from a passage that is not in a Citation Sheet source; name its
+   URL in "missing_evidence" instead.
 4. Quote the decisive passage verbatim in "evidence_excerpt" (copied exactly from the
    source text, 1-3 sentences). The quote is checked against the source text in code.
 5. FIT CHECK before replying: (a) does the answer respond to the TEST, not the TRAP? (b) are
@@ -113,7 +125,8 @@ JSON keys:
   "evidence_excerpt": string,
   "missing_evidence": string (only if not sufficient: what kind of source would answer it),
   "notes": string starting with "CLASS: <A1|A2|R|P|M|Needs review>; CONFIDENCE: <High|Medium|
-     Low>; BAND: <rubric band matched, short form; for component rubrics list each component
+     Needs confirmation> (High = sure, Medium = probably, Needs confirmation = please check; in draft mode
+     add what supports the score after BAND); BAND: <rubric band matched, short form; for component rubrics list each component
      with ? for undetermined>", then only the prefixes that apply, in this order:
      "CONFIRM:" "SCORE-BLANK:" "ALSO: <other Citation IDs used>" "RTI-TARGET:"
      "SCALE-MISMATCH" "Reviewer to capture a dated screenshot per QB evidence requirement"

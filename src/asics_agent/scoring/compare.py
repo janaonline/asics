@@ -22,7 +22,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from asics_agent import reason_codes, source_requirements
+from asics_agent import reason_codes, review_queue, source_requirements
 from asics_agent.agents.initial_checks import _SCALE
 from asics_agent.models import ALL_PARASTATALS, Question
 from asics_agent.parastatal_types import ULG_TYPE, canonical_type, known_type
@@ -113,6 +113,8 @@ class Step2Row:
     blank_reason: str = (
         ""  # why the score is blank (reason_codes); "" in a workbook made before it existed
     )
+    what_i_checked: str = ""  # draft mode: what supports the score (draft_mode.what_i_checked)
+    review_priority: int | None = None  # draft mode: 1 = check first
 
 
 @dataclass
@@ -131,6 +133,7 @@ class Step3Row:
     quote: str = ""  # the passage it quoted
     score_note: str = ""  # why there is no score (e.g. not calculated yet)
     reason: str = ""  # why the AI left the score blank (reason_codes); "" when older or scored
+    checked: str = ""  # draft mode: the "What I checked:" line of the Scorer Comments
 
 
 def read_step2(
@@ -174,6 +177,10 @@ def read_step2(
             notes=_text(get(row, "Notes")),
             citation_id=_text(get(row, "Citation ID")),
             blank_reason=_text(get(row, "Blank Reason")),
+            what_i_checked=_text(get(row, "What I Checked")),
+            review_priority=(
+                int(p) if (p := _number(get(row, "Review Priority"))) is not None else None
+            ),
         )
     return out
 
@@ -326,6 +333,11 @@ class CompareRow:
     )
     zero_scan: str = ""  # the scan's result
     ai_blank_reason: str = ""  # the AI's score is blank: why (reason_codes), or the final check
+    # Draft mode: the confidence level the draft carries (High | Medium | Needs confirmation), what supports
+    # it, and how urgently a person should check it (1 = first); all blank in a strict-mode run
+    ai_level: str = ""
+    ai_checked: str = ""
+    ai_priority: int | None = None
     notes: list[str] = field(default_factory=list)
 
 
@@ -364,6 +376,31 @@ def code_for_raw(raw: str, info: CityInputs) -> tuple[str | None, bool]:
     return BankContext(
         info.bank, info.retired, info.raw_to_code, info.old_raw_to_code
     ).code_for_raw(raw)
+
+
+def _draft_fields(row: "CompareRow", s2, s3) -> None:
+    """Draft mode: the level, what was checked and the priority of the AI's draft. The Step 3 reading counts
+    when the score is Step 3's; the level is the lower of the two when both have one."""
+    from asics_agent import draft_eval, draft_mode
+
+    l2 = draft_eval.level_of(s2.confidence) if s2 and s2.what_i_checked else ""
+    l3 = draft_eval.level_of(s3.confidence) if s3 and s3.checked else ""
+    from_step3 = row.ai_score_from == "Step 3" and l3
+    level = draft_mode.tighter(l2, l3) if from_step3 and l2 else (l3 if from_step3 else l2)
+    if not level:
+        return
+    row.ai_level = level
+    row.ai_checked = (s3.checked if from_step3 else (s2.what_i_checked if s2 else "")) or (
+        s2.what_i_checked if s2 else ""
+    )
+    row.ai_priority = (
+        s2.review_priority if s2 and s2.review_priority and not from_step3 else None
+    ) or draft_mode.priority(level, row.ai_score, _basis(row.ai_checked))
+
+
+def _basis(checked: str) -> str:
+    m = re.search(r"Basis: (.*?)(?: \| |$)", checked or "")
+    return m.group(1) if m else ""
 
 
 def _zero_route(row: "CompareRow", s2, s3) -> str:
@@ -577,6 +614,7 @@ def compare_city(info: CityInputs, templates: list[TemplateRead]) -> Comparison:
                 or (s2.blank_reason if s2 else "")
                 or reason_codes.FINAL_CHECK
             )
+        _draft_fields(row, s2, s3)
         row.ai_band = band_of(row.ai_score, scale)
         row.inputs_in_common = _inputs_overlap(
             {**(h.inputs if h else {}), **(h.calculated if h else {})}, s3.inputs if s3 else {}
@@ -1043,6 +1081,9 @@ def write_comparison(
     attention.column_dimensions["A"].width = 46
     attention.column_dimensions["B"].width = 12
     attention.column_dimensions["C"].width = 46
+    queue = review_queue.from_compare(comp.rows, comp.city)
+    if any(r.ai_level for r in comp.rows):  # a draft-mode run: the Review Queue sheet
+        review_queue.write_sheet(wb, queue, index=2, kept=review_queue.decisions_in(path))
     rev = wb.create_sheet("Review list")
     rev.append(["Where", "What needs a look"])
     for cell in rev[1]:
@@ -1062,6 +1103,8 @@ def write_comparison(
 _CITATION = re.compile(r"Citation\s+(\S+?):")
 _QUOTE = re.compile(r'Quote:\s*"(.*?)"\s*(?:\n|$)', re.S)
 _CONFIDENCE = re.compile(r"AI \((\w+) confidence\)")
+_CHECKED = re.compile(r"What I checked: (.*)")
+_CONFIDENCE_DRAFT = re.compile(r"AI \(confidence: ([\w ]+?)\)")  # draft mode: "AI (confidence: Needs confirmation)"
 
 
 def step3_from_templates(reads: list[TemplateRead]) -> dict[tuple[str, str], Step3Row]:
@@ -1073,7 +1116,7 @@ def step3_from_templates(reads: list[TemplateRead]) -> dict[tuple[str, str], Ste
             label = f"{row.city}{SEPARATOR}{row.parastatal}" if row.parastatal else row.city
             quote = _QUOTE.search(row.comments)
             cid = _CITATION.search(row.additional_comments)
-            conf = _CONFIDENCE.search(row.comments)
+            conf = _CONFIDENCE.search(row.comments) or _CONFIDENCE_DRAFT.search(row.comments)
             out[(row.code, label)] = Step3Row(
                 ai_score=row.score,
                 link=row.source_link,
@@ -1081,11 +1124,12 @@ def step3_from_templates(reads: list[TemplateRead]) -> dict[tuple[str, str], Ste
                 chapter=row.chapter,
                 provision=row.provision,
                 clause=row.clause,
-                confidence=conf.group(1).capitalize() if conf else "",
+                confidence=conf.group(1).strip().capitalize() if conf else "",
                 question_text=read.questions[row.code].text if row.code in read.questions else "",
                 citation_id=cid.group(1) if cid else "",
                 quote=quote.group(1) if quote else "",
                 score_note=row.score_note,
                 reason=reason_codes.parse_tag(row.comments),
+                checked=m.group(1).strip() if (m := _CHECKED.search(row.comments)) else "",
             )
     return out

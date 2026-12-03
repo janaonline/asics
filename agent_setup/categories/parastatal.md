@@ -88,6 +88,12 @@ scale_levels_to_max: DPG 4a, DPG 4b, DPG 4c, DPG 4d, DPG 4e
 # sentence; a question that tests the website names the whole site crawl). A required source that exists but did not
 # open still blocks the zero. A positive score is never blocked by a missing document.
 missing_required_source_policy: block
+# strict: a gate that is not met (required source missing, unread, a relevant scan hit, an incomplete crawl) leaves the
+# score blank. draft: every such gate lowers the CONFIDENCE and sets a flag instead; the model always proposes its
+# best-supported score or 0 and says what is missing; High = sure, Medium = probably, Needs confirmation = please
+# check; a person reviews the Needs confirmation rows (Review Queue sheet). A blank stays only for "Left for a person",
+# "Scale mismatch" and "No zero condition". Archived or partial-scan copies never support a High score or a Medium zero.
+answer_mode: draft
 shared_rules: shared-rules
 steps:
   1:
