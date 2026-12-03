@@ -25,6 +25,8 @@ Written by `workbook.write_workbook` (`src/asics_agent/workbook.py`). Sheets: **
 | Max Score | `Question.max_score` | `city_view_page` (display "score / max") | city view | No | **Keep** (cheap, reviewers need it beside the score) |
 | Class | `Answer.answer_class` | `phase2.load_evidence` (Step 3 prompt), `compare.read_step2` | city view | Informs Step 3 (R = held, not published) | **Merge** with Confidence into one "Class / Confidence" cell, or hide |
 | Confidence | `Answer.confidence` | `phase2.load_evidence`, `compare.read_step2` | city view | Informs Step 3 | **Merge** (see Class) |
+| Review Priority | `Answer.review_priority` | `phase2.load_evidence`, `review_queue.from_answers` | Review Queue sheet | Draft mode only: 1 = check first, blank = no review needed | Keep (draft mode) |
+| What I Checked | `Answer.what_i_checked` | `phase2.load_evidence` (Step 3 comment) | Review Queue sheet | Draft mode only: sources read, index searches, crawl state, missing or archived documents | Keep (draft mode) |
 | Rubric Band | `Answer.rubric_band` | `compare.read_step2` (shown as "AI rubric band (Step 2)") | Compare sheet only | No | **Hide** (details block) |
 | Citation ID | `Answer.citation_id` | `phase2.load_evidence`, `compare.read_step2`, `final_qa.qa_answers` (S3-06) | city view | Yes (Step 3 reads this row first) | **Keep** |
 | Citation | title + section | none | none | No | **Merge** into Citation ID / Link ("CIT-3 Karnataka Act, s.12") |

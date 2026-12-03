@@ -4,7 +4,7 @@ Source prompt: "Do not calculate scores unless the workbook methodology explicit
 requires it."
 """
 
-from asics_agent import reason_codes
+from asics_agent import draft_mode, reason_codes
 from asics_agent.models import Answer, Question
 
 
@@ -44,6 +44,16 @@ def compute_rollups(
                 for c, a in zip(children, child_answers, strict=True)
             )
             complete = len(scored) == len(children)
+            # Draft mode (a part with a "What I checked" record): a roll-up is as sure as its least sure part (and Needs confirmation while a part has no
+            # score). It is not queued itself: its parts are.
+            levels = [a.confidence for a in scored if a.what_i_checked and a.confidence in draft_mode.LEVELS]
+            level = ""
+            if levels:
+                level = levels[0]
+                for other in levels[1:]:
+                    level = draft_mode.tighter(level, other)
+                if not complete:
+                    level = draft_mode.NEEDS
             rollups.append(
                 Answer(
                     parastatal_id=parastatal_id,
@@ -52,6 +62,7 @@ def compute_rollups(
                     status="Computed from Sub-indicators" if complete else "Partially Answered",
                     blank_reason="" if scored else reason_codes.LEFT_FOR_PERSON,
                     source_used="Sub-indicators",
+                    confidence=level,
                     answer=f"Sum of applicable sub-indicators (maximum {max_total:g} of "
                     f"{mq.max_score or 0:g} for this parastatal type).",
                     notes=f"Components — {parts}."

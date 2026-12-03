@@ -32,6 +32,9 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font
 
 from asics_agent import bank_version as bv
+from asics_agent import draft_eval, review_queue
+from asics_agent import draft_mode as dm
+from asics_agent import source_requirements as sr
 from asics_agent.agent_setup import fingerprint
 from asics_agent.categories import category_settings, load_bank
 from asics_agent.config import PROJECT_ROOT, Settings, get_settings
@@ -101,6 +104,9 @@ def step2_table(settings, slug: str, unit_ids: dict, raw_to_code: dict) -> dict:
             out[(unit, code)] = {
                 "status": str(r[col["Status"]] or "") if "Status" in col else "",
                 "score": r[col["Proposed Score"]] if "Proposed Score" in col else None,
+                "confidence": str(r[col["Confidence"]] or "") if "Confidence" in col else "",
+                # a draft-mode row has a "What I Checked" record; an earlier (strict) run has none
+                "checked": str(r[col["What I Checked"]] or "") if "What I Checked" in col else "",
             }
     return out
 
@@ -150,7 +156,12 @@ def load_everything(archived: bool = False) -> dict:
             "rows": {(r.unit, r.code): r for r in comp.rows},
             "citations": citations,
             "step2": step2_table(settings, slug, unit_ids, raw_to_code),
+            "parastatals": {p.id: p for p in parastatals},
+            "unit_ids": unit_ids,
         }
+    data["golden"] = review_queue.golden(
+        review_queue.reviews_path(settings.outputs_root or settings.outputs_dir)
+    )
     return data
 
 
@@ -294,6 +305,137 @@ def table_for(rows: list[dict], data: dict) -> dict:
         "by_status": {k: score_metrics(v) for k, v in sorted(by_status.items())},
         "by_origin": {k: score_metrics(v) for k, v in sorted(by_origin.items())},
     }
+
+
+# -- draft mode ---------------------------------------------------------------------------------------------
+def _norm(text) -> str:
+    return review_queue._norm(text)
+
+
+def golden_for(data: dict, row: dict) -> tuple[float, bool]:
+    """(the golden score, reviewed?) of an eval row: a reviewer's final score from the reviews file when
+    there is one for this city, agency and question, else the person's score in the eval set."""
+    rec = data.get("golden", {}).get((_norm(row["city"]), _norm(row["parastatal"]), _norm(row["question"])))
+    if rec is None:  # the reviews file may hold the agency's full name
+        unit_names = {v: k for k, v in data["cities"][row["city"]]["unit_ids"].items() if k != v.casefold()}
+        name = unit_names.get(row["parastatal"], "")
+        rec = data.get("golden", {}).get((_norm(row["city"]), _norm(name), _norm(row["question"])))
+    return (float(rec["final_score"]), True) if rec else (float(row["human_score"]), False)
+
+
+def draft_items(rows: list[dict], data: dict, step: str) -> list[draft_eval.Item]:
+    """Items for Step 2 or Step 3 of a draft-mode run (a strict-mode row has no confidence level)."""
+    items = []
+    for r in rows:
+        c = data["cities"][r["city"]]
+        key = (r["parastatal"], r["question"])
+        golden, _ = golden_for(data, r)
+        if step == "Step 2":
+            a = c["step2"].get(key, {})
+            score, level = a.get("score"), (draft_eval.level_of(a.get("confidence")) if a.get("checked") else "")
+        else:
+            cmp_row = c["rows"].get(key)
+            from3 = cmp_row is not None and cmp_row.ai_score_from == "Step 3"
+            score = cmp_row.ai_score if from3 else None
+            level = cmp_row.ai_level if from3 else ""
+        items.append(
+            draft_eval.Item(
+                city=r["city"], section=r["section"], step=step, golden=golden,
+                score=score, level=level, unit=r["parastatal"], code=r["question"], split=r["split"],
+            )
+        )
+    return items
+
+
+def simulate_items(rows: list[dict], data: dict) -> list[draft_eval.Item]:
+    """The free simulation: draft mode's rules applied to the facts of the existing run (no model call)."""
+    from asics_agent import cutoff
+    from asics_agent.links import marks
+    from asics_agent.models import ALL_PARASTATALS
+
+    rule = cutoff.rule_from(data["settings"])
+    root = data["settings"].outputs_root or data["settings"].outputs_dir
+    items = []
+    for r in rows:
+        c = data["cities"][r["city"]]
+        key = (r["parastatal"], r["question"])
+        cmp_row = c["rows"].get(key)
+        s2 = c["step2"].get(key, {})
+        par = c["parastatals"].get(r["parastatal"])
+        cits = [x for x in c["citations"] if x.parastatal_id in (r["parastatal"], ALL_PARASTATALS)]
+        req = sr.required_for(r["question"])
+        facts = {
+            "ai": cmp_row.ai_score if cmp_row else None,
+            "status": s2.get("status", ""),
+            "benchmark": r["question"] in ("SC 2", "SC 12a", "SC 12b"),
+            "zero_kind": req.zero_kind if req else "",
+        }
+        if req is not None and par is not None:
+            decision = sr.decide_zero(req, par, cits, rule=rule)
+            search = dm.local_search(root, city=r["city"], agency=r["parastatal"], req=req, shared_agency=ALL_PARASTATALS)
+            by_id = {x.citation_id: x for x in cits}
+            facts.update(
+                zero_state=decision.state,
+                crawl=sr.crawl_status(par, cits)[0],
+                own_hits=search.own_hits,
+                archived=any(
+                    marks.cannot_support_zero(by_id[x.citation_id].copy_type)
+                    for x in decision.gate.rows
+                    if x.citation_id in by_id
+                ),
+            )
+        score, level, _why = draft_eval.simulate(facts)
+        items.append(
+            draft_eval.Item(
+                city=r["city"], section=r["section"], step="Simulation", golden=float(golden_for(data, r)[0]),
+                score=score, level=level, unit=r["parastatal"], code=r["question"], split=r["split"],
+            )
+        )
+    return items
+
+
+DRAFT_HEAD = [
+    "Level", "Group", "Rows", "Draft score", "Coverage", "Agree", "Agreement", "False zeros",
+    "To check", "Share to check", "After review (agreement)", "Handled rows",
+]
+
+
+def draft_sheet(wb, title: str, items: list[draft_eval.Item], note: str = "") -> None:
+    ws = wb.create_sheet(title[:31])
+    ws.append(DRAFT_HEAD)
+    for c in ws[1]:
+        c.font = Font(bold=True)
+    for m in draft_eval.table(items):
+        ws.append(
+            [m["level"], m["group"], m["rows"], m["drafted"], m["coverage"], m["agree"], m["agreement"],
+             m["false_zeros"], m["review"], m["review_share"], m["after_review"], m["after_review_n"]]
+        )
+    if note:
+        ws.append([])
+        ws.append([note])
+    for col in "ABCDEFGHIJKL":
+        ws.column_dimensions[col].width = 20
+
+
+def reviewed_items(data: dict) -> list[draft_eval.Item]:
+    """The rows a reviewer decided (the reviews file), against the draft they reviewed."""
+    out = []
+    for (city_n, unit_n, q_n), rec in data.get("golden", {}).items():
+        for name, c in data["cities"].items():
+            if _norm(name) != city_n:
+                continue
+            unit = next((v for k, v in c["unit_ids"].items() if _norm(k) == unit_n or _norm(v) == unit_n), None)
+            code = next((k[1] for k in c["step2"] if _norm(k[1]) == q_n and k[0] == unit), None)
+            a = c["step2"].get((unit, code), {}) if unit and code else {}
+            out.append(
+                draft_eval.Item(
+                    city=name, section=(code or "").split()[0] if code else "", step="Step 2",
+                    golden=float(rec["final_score"]), score=a.get("score"),
+                    level=draft_eval.level_of(a.get("confidence")) if a.get("checked") else "",
+                    unit=unit or "", code=code or "", split="reviewed",
+                )
+            )
+    return out
 
 
 def usage_runs(settings) -> list[dict]:
@@ -494,6 +636,17 @@ def write_results(
             "+ means the AI scored higher. Only rows the AI scored are counted."
         ]
     )
+    draft_total = 0
+    for step in ("Step 2", "Step 3"):
+        items = draft_items(rows, data, step)
+        if any(i.level in dm.LEVELS for i in items):  # a draft-mode run
+            draft_sheet(wb, f"Draft mode {step}", items)
+            draft_total += 1
+            summary[f"draft {step}"] = draft_eval.table(items)
+    reviewed = reviewed_items(data)
+    if reviewed:
+        draft_sheet(wb, "Reviewed rows", reviewed, "Golden score = the reviewer's final score (reviews file).")
+        summary["reviewed"] = draft_eval.table(reviewed)
     ws = wb.create_sheet("Runs (cost and time)")
     ws.append(["Usage file", "Step", "Cities", "US$", "Minutes"])
     for r in runs:
@@ -532,6 +685,7 @@ def settings_changed(settings) -> str:
         "find_sources_max_uses",
         "max_evidence_chars",
         "batch_answers",
+        "answer_mode",
     ]
     out = []
     for n in names:
@@ -597,6 +751,26 @@ def record(label: str, summary: dict, data: dict, runs: list[dict], bank_label: 
     wb.save(HISTORY)
 
 
+def print_simulation(rows: list[dict], data: dict) -> int:
+    """The free simulation of draft mode, with strict mode beside it (nothing is written)."""
+    print("SIMULATION (no model call): draft mode's rules on the existing run's facts. A row with doubtful\n"
+          "evidence and no AI score is Needs confirmation WITHOUT a draft score: a model call would be needed.\n")
+    for label, sub in (("DEV", [r for r in rows if r["split"] == "dev"]), ("TEST", [r for r in rows if r["split"] == "test"]), ("ALL", rows)):
+        if not sub:
+            continue
+        items = simulate_items(sub, data)
+        m = draft_eval.metrics(items)
+        step3 = [i for i in draft_items(sub, data, "Step 3")]
+        strict = [i for i in step3 if i.drafted]
+        print(f"[{label}] {m['rows']} rows | draft: coverage {m['coverage']}, agreement {m['agreement']}, "
+              f"false zeros {m['false_zeros']}, to check {m['review_share']}, after review {m['after_review']}"
+              f" | strict (Step 3): {len(strict)} answered, {sum(i.agrees for i in strict)} agree")
+        if label == "ALL":
+            for t in draft_eval.table(items):
+                print(f"   {t['level']:<11} {t['group']:<28} rows {t['rows']:>3}  drafted {t['drafted']:>3}  agree {t['agreement']:<14} false0 {t['false_zeros']}  check {t['review_share']}")
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--eval-set", type=Path, default=PROJECT_ROOT / "data" / "eval_set.yaml")
@@ -621,6 +795,11 @@ def main(argv=None) -> int:
         action="store_true",
         help="count only the rows whose question did not change",
     )
+    ap.add_argument(
+        "--simulate",
+        action="store_true",
+        help="free: apply draft mode's rules to the existing run (no model call) and print the table, by split",
+    )
     args = ap.parse_args(argv)
     rows = yaml.safe_load(args.eval_set.read_text())["rows"]
     data = load_everything(args.archived)
@@ -630,6 +809,8 @@ def main(argv=None) -> int:
     data["bank_name"] = _bv.bank_version(data["settings"].question_bank, data["bank"]).version
     if args.unchanged_only:
         rows = unchanged(rows)
+    if args.simulate:
+        return print_simulation(rows, data)
     runs = usage_runs(data["settings"])
     summary = write_results(args.out, rows, data, runs, args.bank_label)
     if args.bank_label:

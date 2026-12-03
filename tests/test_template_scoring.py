@@ -273,6 +273,8 @@ def _scorer(
     status="Answered — Verified Source",
     human=True,
     scale=False,
+    mode="strict",
+    answer_fields=None,
 ):
     ai = fill.AITemplate(tmp_path / f"{section}.xlsx", _templates()[section])
     spec = ai.specs[code]
@@ -293,15 +295,20 @@ def _scorer(
         content_path=str(page),
     )
     answer = StepTwoAnswer(
-        status=status,
-        answer="Yes",
-        citation_id="TWB-01",
-        evidence="shall prepare",
-        notes=notes,
-        source_needed="",
-        question=answer_question if answer_question is not None else spec.question,
-        answer_class="A1",
-        confidence="High",
+        **{
+            **dict(
+                status=status,
+                answer="Yes",
+                citation_id="TWB-01",
+                evidence="shall prepare",
+                notes=notes,
+                source_needed="",
+                question=answer_question if answer_question is not None else spec.question,
+                answer_class="A1",
+                confidence="High",
+            ),
+            **(answer_fields or {}),
+        }
     )
     rows = sources if sources is not None else [source]
     evidence = CityEvidence(
@@ -322,6 +329,9 @@ def _scorer(
         required_sources=required,
         human_verified_sources=human,
         scale_levels_to_max=scale is True,
+        answer_mode=mode,
+        outputs_dir=tmp_path,
+        outputs_root=tmp_path,
     )
     if scale != "category":  # the category's own list (DPG 4a to 4e) is off unless asked for
         settings = dataclasses.replace(settings, scale_levels_questions=())

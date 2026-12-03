@@ -31,6 +31,9 @@ _WHERE = re.compile(
 )  # "Score 3.33, if"
 _PART = re.compile(r"\bPart\s+([A-Z])\b")  # "Part A: ..." "Part B: ..."
 SCALE_MISMATCH = "scale mismatch"  # the reason a row is left for a person
+# A top level within this share of the Max Score is the Max Score written loosely (DPG 7c: 3 against 3.33):
+# the programme team's rule, so the top level is treated as the Max Score.
+TOP_LEVEL_TOLERANCE = 0.12
 
 
 def _num(value: float) -> str:
@@ -46,9 +49,17 @@ class LevelRule:
     basis: str = ""
     scaled: bool = False  # the levels were scaled to the Max Score (setting scale_levels_to_max)
     parts: bool = False  # the levels are the totals of the question's parts
+    alias: tuple[float, float] = ()  # (the top level as the methodology writes it, the Max Score it stands for)
 
     def allows(self, score: float) -> bool:
         return self.kind == "free" or any(abs(score - v) < EPS for v in self.levels)
+
+    def normalise(self, score: float) -> float:
+        """The score as the template takes it: a top level written loosely (3 for a Max Score of 3.33) is the
+        Max Score. Any other score is returned unchanged."""
+        if self.alias and abs(score - self.alias[0]) < EPS:
+            return self.alias[1]
+        return score
 
     @property
     def mismatch(self) -> bool:
@@ -169,6 +180,21 @@ def score_levels(
             "free", max_score, listed=listed, basis=f"levels listed: {found}; need 0 and another"
         )
     top = max(listed)
+    if (
+        max_score
+        and abs(top - max_score) > SUM_TOLERANCE
+        and abs(top - max_score) <= TOP_LEVEL_TOLERANCE * max_score
+    ):
+        levels = {round(v, 4) for v in listed if v != top} | {round(max_score, 4)}
+        return LevelRule(
+            "levels",
+            max_score,
+            tuple(sorted(levels, reverse=True)),
+            listed,
+            basis=f"the top level {_num(top)} is within {TOP_LEVEL_TOLERANCE:.0%} of the Max Score "
+            f"{_num(max_score)}, so it is treated as the Max Score",
+            alias=(top, round(max_score, 4)),
+        )
     if top < max_score - SUM_TOLERANCE:
         return LevelRule(
             "free",

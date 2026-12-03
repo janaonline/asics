@@ -22,6 +22,7 @@ UPD, SC and DPG are sections inside a category's question bank, not categories.
 """
 
 import dataclasses
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -96,6 +97,7 @@ class Category:
     scale_levels_to_max: bool = False
     scale_levels_questions: tuple[str, ...] = ()
     missing_required_source_policy: str = "block"
+    answer_mode: str = "strict"  # strict | draft (see draft_mode.py)
     shared_rules: str = "shared-rules"
     agents: dict = field(default_factory=dict)  # role -> agent name
     description: str = ""
@@ -129,6 +131,11 @@ def _scale_setting(value) -> tuple[bool, tuple[str, ...]]:
 def _policy(value) -> str:
     """missing_required_source_policy: block (the default) or confirm."""
     return "confirm" if str(value).strip().lower() == "confirm" else "block"
+
+
+def _answer_mode(value) -> str:
+    """answer_mode: strict (the default) or draft."""
+    return "draft" if str(value).strip().lower() == "draft" else "strict"
 
 
 def _count(value) -> int:
@@ -194,6 +201,7 @@ def _parse(path: Path) -> Category:
         scale_levels_to_max=_scale_setting(meta.get("scale_levels_to_max"))[0],
         scale_levels_questions=_scale_setting(meta.get("scale_levels_to_max"))[1],
         missing_required_source_policy=_policy(meta.get("missing_required_source_policy")),
+        answer_mode=_answer_mode(meta.get("answer_mode")),
         shared_rules=str(meta.get("shared_rules") or "shared-rules"),
         agents=agents,
         description=text[match.end() :].strip() if match else text.strip(),
@@ -320,6 +328,7 @@ def category_settings(settings, name: str):
         scale_levels_to_max=v.scale_levels_to_max,
         scale_levels_questions=v.scale_levels_questions,
         missing_required_source_policy=v.missing_required_source_policy,
+        answer_mode=_answer_mode(os.environ.get("ASICS_ANSWER_MODE") or v.answer_mode),
     )
 
 

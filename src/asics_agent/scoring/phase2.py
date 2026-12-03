@@ -39,7 +39,10 @@ class StepTwoAnswer:
     source_needed: str
     question: str = ""  # the question's text as Step 2 answered it
     answer_class: str = ""  # A1 | A2 | R | P | M | Needs review
-    confidence: str = ""  # High | Medium | Low
+    confidence: str = ""  # High | Medium | Needs confirmation (earlier runs: High | Medium | Low)
+    proposed_score: float | None = None  # Step 2's Proposed Score (a draft 0 in draft mode)
+    what_i_checked: str = ""  # draft mode: what supports the score
+    review_priority: int | None = None
 
 
 @dataclass
@@ -74,6 +77,18 @@ def phase2_status(settings, city: str) -> Phase2:
             when,
         )
     return Phase2(city, True, f"Answered {when:%d %b %Y %H:%M}.", sources, latest, when)
+
+
+def _as_number(text) -> float | None:
+    try:
+        return float(text) if str(text).strip() else None
+    except ValueError:
+        return None
+
+
+def _as_priority(text) -> int | None:
+    number = _as_number(text)
+    return int(number) if number is not None else None
 
 
 def usable(source: Source) -> bool:
@@ -167,5 +182,8 @@ def load_evidence(status: Phase2, ids: dict[str, str] | None = None) -> CityEvid
                 source_needed=get(row, "Source Needed"),
                 answer_class=get(row, "Class"),
                 confidence=get(row, "Confidence"),
+                proposed_score=_as_number(get(row, "Proposed Score")),
+                what_i_checked=get(row, "What I Checked"),
+                review_priority=_as_priority(get(row, "Review Priority")),
             )
     return evidence

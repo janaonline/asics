@@ -19,7 +19,9 @@ FoundBy = Literal["Agent", "Your team"]
 HUMAN_VERIFIED_MARK = "HUMAN-VERIFIED: a person confirmed this source for this agency"
 
 ANSWER_CLASSES = ("A1", "A2", "R", "P", "M", "Needs review")  # where an answer lives
-CONFIDENCES = ("High", "Medium", "Low")  # how good the evidence is
+# How sure the answer is. Draft mode (draft_mode.py) writes High = sure, Medium = probably, Needs confirmation =
+# please check; "Low" is the earlier word and is still read (it means Needs confirmation).
+CONFIDENCES = ("High", "Medium", "Needs confirmation", "Low")
 
 AnswerStatus = Literal[
     "Answered — Verified Source",
@@ -193,6 +195,9 @@ class Source(BaseModel):
     # Citation Sheet). Step 1 still opens and saves it and Steps 2 and 3 still quote it: the flag
     # is never proof that a provision exists or is absent. Step 1 never changes or clears it.
     human_verified: bool = False
+    # The optional Citation Sheet column "Copy Checked?": a person compared a "check transcription" copy with the
+    # original, which lets that copy support a zero (links/marks.py). Read, never written by the AI.
+    copy_checked: bool = False
 
     @property
     def key(self) -> str:
@@ -207,7 +212,7 @@ class Answer(BaseModel):
     status: AnswerStatus = "Insufficient Evidence"
     # Read from the start of the model's notes (agents/sections/base.py); blank if not valid
     answer_class: str = ""  # A1 | A2 | R | P | M | Needs review
-    confidence: str = ""  # High | Medium | Low
+    confidence: str = ""  # High | Medium | Needs confirmation (earlier runs: High | Medium | Low)
     rubric_band: str = ""
     citation_id: str = ""  # the Citation Sheet row the answer relies on
     citation: str = ""  # source title and the section/page used
@@ -219,6 +224,11 @@ class Answer(BaseModel):
         ""  # why the score is blank: one of reason_codes.REASON_CODES ("" = score given)
     )
     missing_evidence: str = ""  # when unanswered: what kind of source would answer it
+    # Draft mode (draft_mode.py): what supports the score, how to review it and in what order
+    what_i_checked: str = ""  # sources read, index searches, crawl state, missing or archived documents
+    review_priority: int | None = None  # 1 = check first; None = no review needed
+    review_reason: str = ""  # why the confidence is not higher
+    to_check: str = ""  # exactly what to look at: pages, documents, search terms
     # Help a reviewer find the evidence quickly
     where_to_find: str = ""  # e.g. "Page 12" or "Under the heading 'Section 16 ...'"
     search_phrase: str = ""  # words to search for with Ctrl+F / Cmd+F

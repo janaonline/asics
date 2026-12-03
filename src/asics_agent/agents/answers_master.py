@@ -210,6 +210,7 @@ def build_answers_graph(
                 ).as_dict(),
                 "law_cutoff": cutoff_text(services.settings),
                 "undated_law_policy": services.settings.undated_law_policy,
+                "answer_mode": services.settings.answer_mode,
                 "memory_used": sorted({m for a in all_answers for m in a.memory_used}),
                 "applicability": applicability,
                 "counts": {

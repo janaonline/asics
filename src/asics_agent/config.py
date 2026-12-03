@@ -110,6 +110,9 @@ class Settings:
     # "block" (today's behaviour): no zero. "confirm": the zero is given with a CONFIRM note, unless the
     # methodology names that document as the test. Positive scores are never blocked.
     missing_required_source_policy: str = "block"
+    # strict (the default): the zero gates leave a score blank. draft: every gate lowers the confidence and
+    # sets a flag, and the model always proposes its best-supported score or 0 (draft_mode.py).
+    answer_mode: str = "strict"
 
 
 @lru_cache
