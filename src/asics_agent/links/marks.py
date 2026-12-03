@@ -50,13 +50,17 @@ def is_claude_read(copy_type: str) -> bool:
     return has(copy_type, "read by Claude")
 
 
-def cannot_support_zero(copy_type: str) -> bool:
+def cannot_support_zero(copy_type: str, checked: bool = False) -> bool:
     """A copy that may support a positive finding but must not be the basis for a zero, and does not
     satisfy a required-source or complete-crawl check: an archived copy, a partial scan, a scan whose
-    transcription may have dropped text, or a scan still being read."""
+    transcription may have dropped text, or a scan still being read.
+
+    `checked` is the Citation Sheet's optional "Copy Checked?" column: a person compared the transcription
+    with the original. It clears "check transcription" and nothing else: an archived copy, a partial scan
+    or a scan still being read stays unable to support a zero."""
     return (
         is_archived(copy_type)
         or has(copy_type, PARTIAL_SCAN)
-        or has(copy_type, CHECK_TRANSCRIPTION)
+        or (has(copy_type, CHECK_TRANSCRIPTION) and not checked)
         or has(copy_type, SCAN_PENDING)
     )

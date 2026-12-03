@@ -65,3 +65,17 @@ codes: only those questions are scaled (5 to 2, 2.5 to 1, 0 to 0).
 Citation Sheet (the score stays blank, "Missing: <document>"). `confirm` gives the zero with a CONFIRM note and
 confidence at most Medium, unless the methodology names that document as the test; a required source that did not open
 still blocks it. Run `scripts/policy_preview.py` to see what each setting does on the latest Step 2 answers.
+
+**`answer_mode`** (default `strict`; Parastatal: `draft`): `strict` keeps every gate: a zero needs the required sources, a
+clear scan and (for a website question) a complete crawl, otherwise the score stays blank. `draft` turns each gate into a
+confidence reducer and a flag. The model always proposes its best-supported score or 0 and says what is missing; the code
+works out the confidence (the model's own word can only lower it): **High** = sure (a positive score, a quote found, every
+required source present), **Medium** = probably (a positive score with a gap, or a zero with no evidence where every
+required document is present, the own-site search found nothing and the site crawl is complete), **Needs confirmation** =
+please check (partial or doubtful evidence, or a zero whose support is incomplete). A zero is never High; an archived copy
+or a partial scan never supports a High score or a Medium zero. A positive score still needs a quote that exists in a saved
+copy. A blank stays only for "Left for a person", "Scale mismatch" and "No zero condition". Draft mode adds the columns
+Review Priority and What I Checked and a Review Queue sheet to the Step 2 and Compare workbooks, and gives the model a
+local search of the saved pages (LOCAL SEARCH) and, for a format question, a FORMAT FACTS line. To run strict once without
+editing this file, set the environment variable `ASICS_ANSWER_MODE=strict`. The rules read only the requirement register
+(`data/question_source_requirements.yaml`), these settings and the run's data, so a new city needs no code change.

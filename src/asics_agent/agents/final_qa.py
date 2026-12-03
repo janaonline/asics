@@ -10,7 +10,7 @@ import collections
 import re
 from pathlib import Path
 
-from asics_agent import reason_codes
+from asics_agent import draft_mode, reason_codes
 from asics_agent.links.accessibility import content_problem, is_india_code
 from asics_agent.models import Answer, Issue, Source
 from asics_agent.scoring.tolerance import SUM_TOLERANCE
@@ -95,7 +95,9 @@ def citations_used(a: Answer) -> list[str]:
     return list(dict.fromkeys(ids))
 
 
-def score_consistency(status: str, score, band: str, reason: str, max_score=None) -> list[str]:
+def score_consistency(
+    status: str, score, band: str, reason: str, max_score=None, confidence: str = ""
+) -> list[str]:
     """What is inconsistent between a row's Status, band and score (S3-04); empty when it is consistent."""
     found = []
     if score is None:
@@ -104,7 +106,11 @@ def score_consistency(status: str, score, band: str, reason: str, max_score=None
                 f'is Answered with the band "{band}" but has no score and no reason for it'
             )
     else:
-        if status in ("Insufficient Evidence", "Not Applicable"):
+        # a draft zero (draft mode) keeps the status Insufficient Evidence and carries a confidence level
+        draft_zero = status == "Insufficient Evidence" and float(score) == 0 and confidence in (
+            draft_mode.LEVELS
+        )
+        if status in ("Insufficient Evidence", "Not Applicable") and not draft_zero:
             found.append(f"has the status {status} but a score of {float(score):g}")
         if float(score) < -SUM_TOLERANCE:
             found.append(f"has a negative score ({float(score):g})")
@@ -144,6 +150,7 @@ def qa_answers(
                 a.rubric_band,
                 a.blank_reason,
                 getattr(q, "max_score", None),
+                a.confidence,
             ):
                 _flag(issues, "error", f"This row {problem}.", ref)
             for cid in citations_used(a):

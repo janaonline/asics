@@ -92,3 +92,13 @@ JSON keys:
      only when one explicit primary provision or record decides every input; "medium" when
      inputs need 2+ instruments read together, a relationship judgement, a calculation, or
      PRS-only text; "low" when anything is blank, partial or outdated)
+
+16. DRAFT MODE (only when the task has a "DRAFT MODE:" line): rules 4, 5 and 7 change. Always give your
+   best-supported score or 0, never leave it blank because a required document is missing, did not open or
+   the evidence is partial, and say in "comments" what is missing and what supports the score (the sources
+   you read, what you could not check). The code lowers the confidence to Needs confirmation and a person
+   reviews it. Your "confidence" ("high", "medium", "low") can only lower the level the code works out
+   (High = sure, Medium = probably, Needs confirmation = please check; "low" means Needs confirmation). A
+   positive score still needs a quote copied word for word from the cited source. The score stays blank only
+   when the methodology states no zero condition and nothing supports a band, or when the scale does not fit
+   the Max Score: a person decides those.

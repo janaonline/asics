@@ -15,6 +15,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.worksheet import Worksheet
 
+from asics_agent import draft_mode, review_queue
 from asics_agent.legacy_names import answers_globs
 from asics_agent.models import (
     ANSWER_CLASSES,
@@ -96,6 +97,8 @@ SCORING_COLUMNS = [
     ("Class", ["class"]),
     ("Confidence", ["confidence"]),
     ("Rubric Band", ["rubric band", "band"]),
+    ("Review Priority", ["review priority"]),
+    ("What I Checked", ["what i checked"]),
     ("Citation ID", ["citation id"]),
     ("Citation", ["citation", "source"]),
     ("Citation URL", ["citation url", "url", "source url"]),
@@ -523,6 +526,8 @@ def write_workbook(
             "Citation URL": 40,
             "Status": 26,
             "Rubric Band": 30,
+            "Confidence": 18,
+            "What I Checked": 60,
             "Where to Find It": 30,
             "Search Phrase": 30,
             "Evidence Excerpt": 45,
@@ -568,6 +573,8 @@ def write_workbook(
                         "Max Score": q.max_score,
                         "Class": a.answer_class,
                         "Confidence": a.confidence,
+                        "Review Priority": a.review_priority,
+                        "What I Checked": a.what_i_checked,
                         "Rubric Band": a.rubric_band,
                         "Citation ID": a.citation_id,
                         "Citation": a.citation,
@@ -594,9 +601,46 @@ def write_workbook(
 
     _write_guide(wb)
     _write_issue_sheets(wb, issues)
+    drafted = review_queue.from_answers(answers, questions, parastatals, city_name)
+    if any(a.confidence in draft_mode.LEVELS for a in answers):  # a draft-mode run
+        review_queue.write_sheet(wb, drafted)
+        _add_confidence_help(wb)
     relabel_unit(wb, unit_label)
     wb.save(out)
     return out
+
+
+def _add_confidence_help(wb: Workbook) -> None:
+    """The plain meaning of the three confidence labels, on the How to Review sheet."""
+    ws = _find_sheet(wb, "How to Review")
+    if ws is None:
+        return
+    ws.append([])
+    ws.append(["What the Confidence labels mean", "Meaning", "What to do"])
+    for c in range(1, 4):
+        ws.cell(row=ws.max_row, column=c).fill = _HEADER_FILL
+        ws.cell(row=ws.max_row, column=c).font = Font(bold=True)
+    for level, meaning, what in (
+        (
+            draft_mode.HIGH,
+            "A quote was found in the saved copy and every required source is present.",
+            "No review needed.",
+        ),
+        (
+            draft_mode.MEDIUM,
+            "Probably right: one of the checks has a gap (a required source missing, or a zero whose crawl "
+            "is not complete).",
+            "A zero here is confirmed in bulk, last. A positive score: skim it.",
+        ),
+        (
+            draft_mode.NEEDS,
+            "Partial or doubtful evidence, or a zero whose support is incomplete.",
+            "It is in the Review Queue sheet, sorted by Review Priority (1 = check first).",
+        ),
+    ):
+        ws.append([draft_mode.LABELS[level], meaning, what])
+        for c in range(1, 4):
+            ws.cell(row=ws.max_row, column=c).alignment = Alignment(wrap_text=True, vertical="top")
 
 
 def write_json(path: Path, payload) -> None:

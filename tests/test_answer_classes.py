@@ -37,7 +37,7 @@ def test_a_value_that_is_not_allowed_is_left_blank_not_guessed():
     )
     assert (answer_class, confidence, band) == ("", "", "Full")
     assert any("CLASS 'A3' is not one of A1, A2, R, P, M, Needs review" in p for p in problems)
-    assert any("CONFIDENCE 'Very high' is not one of High, Medium, Low" in p for p in problems)
+    assert any("CONFIDENCE 'Very high' is not one of High, Medium, Needs confirmation, Low" in p for p in problems)
 
 
 def test_missing_values_are_reported():
@@ -101,7 +101,9 @@ def test_the_columns_are_filled_and_the_notes_are_kept(answers_with):
     row = next(r for r in rows.values() if r[header.index("Citation ID")] == answer.citation_id)
     assert row[first : first + 3] == ("A1", "High", "Full marks")
     options = {v.formula1 for v in ws.data_validations.dataValidation}
-    assert '"A1,A2,R,P,M,Needs review"' in options and '"High,Medium,Low"' in options
+    assert '"A1,A2,R,P,M,Needs review"' in options and (
+        '"High,Medium,Needs confirmation,Low"' in options
+    )
 
 
 def test_a_reply_without_the_prefix_leaves_the_columns_blank_and_says_why(answers_with):
