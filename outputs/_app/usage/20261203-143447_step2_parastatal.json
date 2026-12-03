@@ -1,0 +1,61 @@
+{
+  "kind": "run",
+  "step": 2,
+  "category": "parastatal",
+  "category_title": "Parastatal",
+  "label": "Step 2: Answers \u00b7 2 cities",
+  "cities": [
+    "Bengaluru",
+    "Bhubaneswar"
+  ],
+  "work": 280,
+  "unit": "answer",
+  "started": "2026-12-03T14:00:04",
+  "finished": "2026-12-03T14:34:47",
+  "group": null,
+  "total_usd": 13.7759,
+  "by_model": {
+    "claude-sonnet-5-5 (batch)": {
+      "calls": 600,
+      "input": 1770,
+      "cache_read": 14621228,
+      "cache_write": 7415264,
+      "output": 359749,
+      "searches": 0,
+      "fetches": 0,
+      "usd": 12.531717800000001
+    },
+    "claude-sonnet-5-5": {
+      "calls": 10,
+      "input": 20,
+      "cache_read": 143268,
+      "cache_write": 451100,
+      "output": 8773,
+      "searches": 0,
+      "fetches": 0,
+      "usd": 1.2441736
+    }
+  },
+  "by_agent": {
+    "answer-writer \u00b7 claude-sonnet-5-5 (batch)": {
+      "calls": 600,
+      "input": 1770,
+      "cache_read": 14621228,
+      "cache_write": 7415264,
+      "output": 359749,
+      "searches": 0,
+      "fetches": 0,
+      "usd": 12.531717800000001
+    },
+    "answer-writer \u00b7 claude-sonnet-5-5": {
+      "calls": 10,
+      "input": 20,
+      "cache_read": 143268,
+      "cache_write": 451100,
+      "output": 8773,
+      "searches": 0,
+      "fetches": 0,
+      "usd": 1.2441736
+    }
+  }
+}

@@ -2,31 +2,31 @@
   "scorer": "AI",
   "section": "SC",
   "template": "Parastatal_SC_Template.xlsx",
-  "template_sha256": "484ac9af879c566629f756bd0575ecc027d30bc0c6a5d31e4ea61d037e6ab431",
+  "template_sha256": "350fc4bb3bf24b1740f47550e9c1d524c4db1ad611d84215d9fe3d9266119302",
   "agent": "question-scorer",
   "model": "claude-sonnet-5-5",
   "effort": "medium",
-  "agent_setup_fingerprint": "956a2f1fd69b",
+  "agent_setup_fingerprint": "28e83764f246",
   "bank_version": {
-    "version": "Bengaluru_Parastatal_Pilot_NC19102026_1@2026-11-04#9d2acfb3",
-    "content_hash": "9d2acfb3514efdb7e8c14bf1e3e61d8edbaf1195bf99dd71146e2cb94d7a604b",
-    "source_file": "Bengaluru_Parastatal_Pilot_NC19102026_1.xlsx",
-    "source_sha256": "c1a28565b687d0e3b125aee5f1099f57647bb93987c3162865cdecdda8327508",
-    "built_at": "2026-11-04",
-    "questions": 69
+    "version": "Parastatal_Questions_Methodology_NC24112026@2026-12-01#4c69c2e0",
+    "content_hash": "4c69c2e0b297489c7eb196389fd32b645dff21bd6507c839cbffa76204f69e31",
+    "source_file": "Parastatal_Questions_Methodology_NC24112026.xlsx",
+    "source_sha256": "347aa3f541684bf7e4db21adc65fd36d9fa9b3d6536d5b636bb5312846ff008e",
+    "built_at": "2026-12-01",
+    "questions": 74
   },
   "calculated": true,
   "law_cutoff": "2026-08-31",
   "undated_law_policy": "confirm",
-  "last_run_id": "20261125-090847",
+  "last_run_id": "20261203-144036",
   "cities": {
     "Bengaluru": {
-      "run_id": "20261125-082200",
-      "at": "2026-11-25T08:24:05"
+      "run_id": "20261203-144036",
+      "at": "2026-12-03T14:44:26"
     },
     "Bhubaneswar": {
-      "run_id": "20261125-090847",
-      "at": "2026-11-25T09:09:58"
+      "run_id": "20261203-144036",
+      "at": "2026-12-03T14:44:26"
     }
   }
 }
