@@ -151,6 +151,9 @@ class AccessCheck(BaseModel):
     # The PDF as downloaded, kept in memory only when it could not be read (a scan or a damaged file),
     # so scan_reading.py can repair it or have Claude read it. Never saved with the check.
     pdf_bytes: bytes | None = Field(default=None, exclude=True, repr=False)
+    # The HTML of a page that opened but had too little text to keep as a copy ("too_short"), in memory
+    # only, so the site crawl can still follow its links (crawl/crawler.py). Never saved with the check.
+    page_html: str | None = Field(default=None, exclude=True, repr=False)
 
 
 ALL_PARASTATALS = "All parastatals"
@@ -212,6 +215,9 @@ class Answer(BaseModel):
     evidence_excerpt: str = ""
     source_used: Literal["Citation Sheet", "Sub-indicators", "None"] = "None"
     notes: str = ""
+    blank_reason: str = (
+        ""  # why the score is blank: one of reason_codes.REASON_CODES ("" = score given)
+    )
     missing_evidence: str = ""  # when unanswered: what kind of source would answer it
     # Help a reviewer find the evidence quickly
     where_to_find: str = ""  # e.g. "Page 12" or "Under the heading 'Section 16 ...'"

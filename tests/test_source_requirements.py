@@ -148,17 +148,21 @@ def test_website_pages_count_only_after_a_complete_crawl_of_the_agencys_own_site
     elsewhere = make_source("WEB", url="https://other.gov.in/budget.pdf")
     # no crawl marker: nothing can show that something is missing from the site
     gate = sr.check(sr.required_for("SC 6b"), agency, [site, own])
-    assert gate.missing == ["SITECRAWL"]
+    assert (
+        gate.missing[0] == "SITECRAWL"
+    )  # (the Act and its rules are also required: SC 6b has LEGAL_SET)
     assert (
         "complete site crawl" in sr.decide_zero(sr.required_for("SC 6b"), agency, [site, own]).note
     )
     site.notes = "SITE-CRAWL: incomplete, 40 of 52 links (cap 15)."
-    assert sr.check(sr.required_for("SC 6b"), agency, [site, own]).missing == ["SITECRAWL"]
+    assert sr.check(sr.required_for("SC 6b"), agency, [site, own]).missing[0] == "SITECRAWL"
     # complete, but the page is on another site
     site.notes = "SITE-CRAWL: complete, 1 of 1 links."
-    assert sr.check(sr.required_for("SC 6b"), agency, [site, elsewhere]).missing == ["WEBPAGE"]
-    # complete, with a page of the agency's own site
-    assert sr.check(sr.required_for("SC 6b"), agency, [site, own]).state == "allowed"
+    assert sr.check(sr.required_for("SC 6b"), agency, [site, elsewhere]).missing[0] == "WEBPAGE"
+    # complete, with a page of the agency's own site, and the Act and its rules (SC 6b: LEGAL_SET)
+    legal = [make_source("ACT"), make_source("RULES")]
+    assert sr.check(sr.required_for("SC 6b"), agency, [site, own, *legal]).state == "allowed"
+    assert sr.check(sr.required_for("SC 6b"), agency, [site, own]).missing == ["ACT", "RULES"]
     assert sr.crawl_status(agency, [site])[0] == "complete"
     assert sr.crawl_status(agency, [own])[0] == "none"
 
@@ -301,14 +305,14 @@ def test_the_table_has_one_row_for_every_scored_question_of_the_bank_and_follows
         assert squash(req.check) == squash(sr.check_line(q) or req.check), code
 
 
-def test_dpg_4a_to_4e_need_the_parastatals_act_and_are_drafts_for_the_team_to_decide():
+def test_dpg_4a_to_4e_need_the_enabling_legislation_and_are_drafts():
     for code in ("DPG 4a", "DPG 4b", "DPG 4c", "DPG 4d", "DPG 4e"):
         req = sr.required_for(code)
         assert req.zero_kind == "absence" and req.level == "Law/Policy" and req.law_policy
-        assert req.groups == (
-            ("LEGAL_BASE",),
-        )  # the Act; the constitution document where there is none
-        assert req.review_status == "draft" and req.needs_decision
+        # the enabling legislation (team answer, Dec 2026): an Act (or constitution document), rules,
+        # regulations or other subordinate instruments: one of these is enough
+        assert req.groups == (("LEGAL_BASE", "RULES", "REGS", "SUBORD-INSTR"),)
+        assert req.review_status == "draft" and not req.needs_decision
         assert "Check the relevant Parastatal Act" in req.check
         assert req.scan and req.scan[0]
 
@@ -328,9 +332,10 @@ def test_sc_6a_to_7b_take_the_new_evidence_text_and_keep_the_stricter_groups():
     # the Act questions name the enabling act; the website questions name the website (both new on 24 Nov)
     for code in ("SC 6a", "SC 7a"):
         assert sr.required_for(code).evidence == "Enabling act of the relevant parastatal"
-        # the Check sentence says "Act and rules": the union is kept, and the team is asked
-        assert sr.required_for(code).groups == (("LEGAL_BASE",), ("RULES",))
+        # by the agency's type (team answer, Dec 2026): Act and rules, or for a company State notification,
+        # MoA/AoA and Companies Act (a draft until the team gives the rule on companies)
+        assert sr.required_for(code).groups == (("LEGAL_SET",),)
         assert sr.required_for(code).needs_decision
     for code in ("SC 6b", "SC 7b"):
         assert sr.required_for(code).evidence == "Website of the relevant parastatal"
-        assert sr.required_for(code).groups == (("WEB",), ("WEBPAGE",))
+        assert sr.required_for(code).groups == (("WEB",), ("WEBPAGE",), ("LEGAL_SET",))

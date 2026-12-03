@@ -42,9 +42,9 @@ def test_the_two_checks_run_and_the_new_rows_are_not_looser_than_their_derivatio
     lines = crs.derive_twice()
     assert lines[0].startswith("Deriver against the")
     looser = [x for x in lines if x.startswith("  - ")]
-    assert not [
-        x for x in looser if x.split(":")[0].strip("- ").startswith(("DPG 4", "SC 6a", "SC 7a"))
-    ]
+    # SC 6a to 7b take LEGAL_SET (the Act and rules, or the company documents, by the agency's type: the team's
+    # answer of Dec 2026), which the deriver cannot know, so only the DPG 4 rows are held to their derivation
+    assert not [x for x in looser if x.split(":")[0].strip("- ").startswith("DPG 4")]
     back = crs.backtest()
     assert back[0].startswith("Human zeros in the eval set:")
     assert any("table now" in x for x in back)

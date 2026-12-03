@@ -90,8 +90,10 @@ def ask(tmp_path, bank, agency):
             outputs_dir=tmp_path,
             required_sources=required,
             human_verified_sources=human,
-            scale_levels_to_max=scale,
+            scale_levels_to_max=scale is True,
         )
+        if scale != "category":  # the category's own list (DPG 4a to 4e) only when asked for
+            settings = dataclasses.replace(settings, scale_levels_questions=())
         llm = Scripted(reply=reply)
         llm.sent.clear()
         from asics_agent.services import Services
@@ -323,3 +325,12 @@ def test_step2_dpg_6_takes_the_totals_of_its_two_parts(ask, make_source):
         )
         assert (answer.proposed_score == score) == ok, score
         assert "exactly one of 10 / 5 / 0" in message
+
+
+def test_step2_scales_dpg_4a_to_4e_from_the_categorys_own_setting(ask, make_source):
+    """The Parastatal file lists DPG 4a to 4e: 2 / 1 / 0 for these five without any other setting."""
+    sources = [make_source("ACT", ACT_TEXT)]
+    answer, message = ask("DPG 4a", _score_reply(1), sources, scale="category")
+    assert answer.proposed_score == 1 and "exactly one of 2 / 1 / 0" in message
+    answer, _ = ask("DPG 4a", _score_reply(5), sources, scale="category")
+    assert answer.proposed_score is None and answer.blank_reason == "Left for a person"

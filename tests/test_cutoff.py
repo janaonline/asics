@@ -59,7 +59,10 @@ def test_every_level_spelling_in_both_banks_is_read():
     assert {"Law/Policy", "Law/policy", "Law or Policy", "Law/Policy & Implementation"} <= law
     assert {"Law or Policy & Implementation", "Law or Policy/Implementation"} <= law
     assert {"Law/Policy + Implementation", "Law/Policy and Implementation"} <= law
-    assert {"Implementation", "Implementation (Numeric)"} <= other  # (UPD 6 had an empty level until 24 Nov)
+    assert {
+        "Implementation",
+        "Implementation (Numeric)",
+    } <= other  # (UPD 6 had an empty level until 24 Nov)
     assert "NA- question already covered in ASICS 2017" in other
     bank, _ = load_bank(category_settings(get_settings(), "parastatal"))
     leaf_law = [
@@ -561,7 +564,9 @@ def test_no_methodology_of_the_current_bank_is_a_placeholder_but_the_check_still
     bank, _ = load_bank(category_settings(get_settings(), "parastatal"))
     assert [q.id for q in bank.values() if methodology.is_placeholder(q.methodology)] == []
     earlier, _ = load_question_bank(_earlier_bank_path())
-    assert [q.id for q in earlier.values() if methodology.is_placeholder(q.methodology)] == ["DPG 4"]
+    assert [q.id for q in earlier.values() if methodology.is_placeholder(q.methodology)] == [
+        "DPG 4"
+    ]
 
 
 def test_a_placeholder_question_is_not_answered_by_step_2(monkeypatch, services):
@@ -638,7 +643,8 @@ def test_the_bank_check_reports_a_placeholder_methodology_and_an_empty_level(ser
         return " ".join(i.message for i in result["issues"])
 
     earlier = dataclasses.replace(
-        services, settings=dataclasses.replace(services.settings, question_bank=_earlier_bank_path())
+        services,
+        settings=dataclasses.replace(services.settings, question_bank=_earlier_bank_path()),
     )
     text = messages(earlier)
     assert "DPG 4" in text and "placeholder note" in text

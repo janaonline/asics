@@ -152,7 +152,7 @@ def test_a_new_city_is_merged_flagged_and_the_register_is_untouched(settings, tm
     assert places(settings)[("UPD 1a", "Testville", "TWB")].score == 4
     assert sha(settings.city_register) == before
     info = human_merge.read_merge_info(submissions.merged_path(settings, "UPD"))
-    assert info["unregistered"][0]["type"] == "Water Supply Entity"
+    assert info["unregistered"][0]["type"] == "Water Supply entity"
     # the Scores page can show it, flagged, with no AI side
     assert [u["city"] for u in compare_run.unregistered_places(settings)] == ["Testville"]
     view = compare_run.load_view(settings, "Testville")

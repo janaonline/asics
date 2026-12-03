@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from asics_agent import reason_codes
 from asics_agent.categories import ULG_UNIT_ID, category_settings, load_bank, load_categories
 from asics_agent.cities import load_register
 from asics_agent.scoring import human
@@ -473,6 +474,7 @@ def ai_score(
     report.breakdown = [
         (REASONS[k], n) for k, n in sorted(run.reasons.items(), key=lambda x: -x[1])
     ]
+    report.problems += reason_codes.reason_summary(run.reason_codes)
     label = f"{scoring_code} AI run" + (" (practice)" if practice else "")
     scores = results(services.settings, templates, eval_label=label)
     report.add_file(
@@ -566,6 +568,7 @@ def _ai_score_templates(
     report.breakdown = [
         (REASONS[k], n) for k, n in sorted(run.reasons.items(), key=lambda x: -x[1])
     ]
+    report.problems += reason_codes.reason_summary(run.reason_codes)
     from asics_agent.scoring.template_scoring import NOT_SCORED_REASONS
 
     report.breakdown += [

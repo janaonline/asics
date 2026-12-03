@@ -55,7 +55,13 @@ been dropped) and *scan reading in progress* (a batch Step 1 did not wait for). 
 copy to check and one in progress, like an archived copy, cannot support a zero, a required source or a
 complete crawl. PDFs up to 100 MB are downloaded in full.
 
-**`scale_levels_to_max`** (default `off`): a few questions list a score level above their Max Score (DPG 4a to
-4e list 5 / 2.5 / 0 but have a Max Score of 2). `off`: nothing is guessed; a score above the Max Score is not
-written and the row is left for a person with the reason "scale mismatch" (a 0 is still allowed when the
-zero rule allows it). `on`: the levels are scaled in proportion to the Max Score (5 to 2, 2.5 to 1, 0 to 0).
+**`scale_levels_to_max`** (default `off`; Parastatal: `DPG 4a, DPG 4b, DPG 4c, DPG 4d, DPG 4e`): a few questions list a score
+level above their Max Score (DPG 4a to 4e list 5 / 2.5 / 0 but have a Max Score of 2). `off`: nothing is guessed; a score
+above the Max Score is not written and the row is left for a person with the reason "scale mismatch" (a 0 is still
+allowed when the zero rule allows it). `on`: every question's levels are scaled in proportion to its Max Score. A list of
+codes: only those questions are scaled (5 to 2, 2.5 to 1, 0 to 0).
+
+**`missing_required_source_policy`** (default `block`): `block` gives no zero when a required document is not in the
+Citation Sheet (the score stays blank, "Missing: <document>"). `confirm` gives the zero with a CONFIRM note and
+confidence at most Medium, unless the methodology names that document as the test; a required source that did not open
+still blocks it. Run `scripts/policy_preview.py` to see what each setting does on the latest Step 2 answers.

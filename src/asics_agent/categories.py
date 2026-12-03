@@ -76,6 +76,15 @@ class Category:
     # "strict": any menu link that did not open makes the crawl incomplete. "lenient": a dead link
     # whose text and address name no topic word is ignored (links/crawl.py).
     crawl_incomplete_on_dead_link: str = "strict"
+    # The site crawl and its safety limits (crawl/crawler.py); see config.Settings.
+    site_crawl: bool = False
+    site_crawl_pages: int = 250
+    site_crawl_minutes: float = 15.0
+    site_crawl_attempts: int = 600
+    site_crawl_depth: int = 3
+    site_crawl_priority_pages: int = 40
+    site_crawl_saturation: int = 30
+    site_crawl_host_requests: int = 1200
     # The staged fetch (links/fetch_chain.py) and its limits; see config.Settings.
     staged_fetch: bool = True
     archive_max_age_days: int = 365
@@ -85,6 +94,8 @@ class Category:
     scan_reading_budget_usd: float = 3.0
     scan_batch_wait_minutes: float = 20.0
     scale_levels_to_max: bool = False
+    scale_levels_questions: tuple[str, ...] = ()
+    missing_required_source_policy: str = "block"
     shared_rules: str = "shared-rules"
     agents: dict = field(default_factory=dict)  # role -> agent name
     description: str = ""
@@ -101,6 +112,23 @@ class Category:
 def _switch(value) -> bool:
     """A yes/no setting written as on/off, yes/no or true/false (YAML reads on and off as booleans)."""
     return str(value).strip().lower() in ("on", "true", "yes", "1")
+
+
+def _scale_setting(value) -> tuple[bool, tuple[str, ...]]:
+    """scale_levels_to_max: off | on | a list of question codes ("DPG 4a, DPG 4b"): (all, only these)."""
+    if isinstance(value, list | tuple):
+        return False, tuple(str(v).strip() for v in value if str(v).strip())
+    text = str(value if value is not None else "").strip()
+    if text.lower() in ("", "off", "false", "no", "0", "none"):
+        return False, ()
+    if text.lower() in ("on", "true", "yes", "1", "all"):
+        return True, ()
+    return False, tuple(p.strip() for p in re.split(r"[,;]", text) if p.strip())
+
+
+def _policy(value) -> str:
+    """missing_required_source_policy: block (the default) or confirm."""
+    return "confirm" if str(value).strip().lower() == "confirm" else "block"
 
 
 def _count(value) -> int:
@@ -148,6 +176,14 @@ def _parse(path: Path) -> Category:
         crawl_incomplete_on_dead_link=str(meta.get("crawl_incomplete_on_dead_link") or "strict")
         .strip()
         .lower(),
+        site_crawl=_switch(meta.get("site_crawl", "off")),
+        site_crawl_pages=int(_number(meta.get("site_crawl_pages"), 250)),
+        site_crawl_minutes=_number(meta.get("site_crawl_minutes"), 15.0),
+        site_crawl_attempts=int(_number(meta.get("site_crawl_attempts"), 600)),
+        site_crawl_depth=int(_number(meta.get("site_crawl_depth"), 3)),
+        site_crawl_priority_pages=int(_number(meta.get("site_crawl_priority_pages"), 40)),
+        site_crawl_saturation=int(_number(meta.get("site_crawl_saturation"), 30)),
+        site_crawl_host_requests=int(_number(meta.get("site_crawl_host_requests"), 1200)),
         staged_fetch=_switch(meta.get("staged_fetch", "on")),
         archive_max_age_days=int(_number(meta.get("archive_max_age_days"), 365)),
         failure_cache_hours=_number(meta.get("failure_cache_hours"), 24.0),
@@ -155,7 +191,9 @@ def _parse(path: Path) -> Category:
         fetch_cache_max_age_days=int(_number(meta.get("fetch_cache_max_age_days"), 30)),
         scan_reading_budget_usd=_number(meta.get("scan_reading_budget_usd"), 3.0),
         scan_batch_wait_minutes=_number(meta.get("scan_batch_wait_minutes"), 20.0),
-        scale_levels_to_max=_switch(meta.get("scale_levels_to_max")),
+        scale_levels_to_max=_scale_setting(meta.get("scale_levels_to_max"))[0],
+        scale_levels_questions=_scale_setting(meta.get("scale_levels_to_max"))[1],
+        missing_required_source_policy=_policy(meta.get("missing_required_source_policy")),
         shared_rules=str(meta.get("shared_rules") or "shared-rules"),
         agents=agents,
         description=text[match.end() :].strip() if match else text.strip(),
@@ -264,6 +302,14 @@ def category_settings(settings, name: str):
         crawl_incomplete_on_dead_link=v.crawl_incomplete_on_dead_link
         if v.crawl_incomplete_on_dead_link in ("strict", "lenient")
         else "strict",
+        site_crawl=v.site_crawl,
+        site_crawl_pages=v.site_crawl_pages,
+        site_crawl_minutes=v.site_crawl_minutes,
+        site_crawl_attempts=v.site_crawl_attempts,
+        site_crawl_depth=v.site_crawl_depth,
+        site_crawl_priority_pages=v.site_crawl_priority_pages,
+        site_crawl_saturation=v.site_crawl_saturation,
+        site_crawl_host_requests=v.site_crawl_host_requests,
         staged_fetch=v.staged_fetch,
         archive_max_age_days=v.archive_max_age_days,
         failure_cache_hours=v.failure_cache_hours,
@@ -272,6 +318,8 @@ def category_settings(settings, name: str):
         scan_reading_budget_usd=v.scan_reading_budget_usd,
         scan_batch_wait_minutes=v.scan_batch_wait_minutes,
         scale_levels_to_max=v.scale_levels_to_max,
+        scale_levels_questions=v.scale_levels_questions,
+        missing_required_source_policy=v.missing_required_source_policy,
     )
 
 

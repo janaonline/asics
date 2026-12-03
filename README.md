@@ -365,8 +365,21 @@ register.
   adds a `CONFIRM:` note. Step 3 writes "Methodology: <band>" at the start of the Scorer Comments and checks it the same way.
   A question whose methodology is only a placeholder note is left for a person (DPG 4 was one until 24 Nov 2026;
   it is a roll-up over DPG 4a to 4e now). A question whose methodology lists a level above its Max Score (DPG 4a to 4e: 5 / 2.5 / 0
-  against 2) is not guessed: with `scale_levels_to_max: off` (the default) a score above the Max Score is left for a person
-  ("scale mismatch"); with `on` the levels are scaled in proportion to the Max Score. DPG 6 (Part A 5 + Part B 5) takes 0, 5 or 10.
+  against 2) is not guessed: with `scale_levels_to_max: off` a score above the Max Score is left for a person
+  ("scale mismatch"); `on` scales the levels of every question in proportion to the Max Score, and a list of codes scales those
+  questions only. The Parastatal category lists `DPG 4a` to `DPG 4e` (the programme team's answer, Dec 2026: 5 / 2.5 / 0 become
+  2 / 1 / 0). DPG 6 (Part A 5 + Part B 5) takes 0, 5 or 10. Every sum and score comparison uses one tolerance, 0.02
+  (`scoring/tolerance.py`): DPG 7's 9.99 counts as 10.
+- **A blank score always has a reason** (`reason_codes.py`, eight fixed reasons: search incomplete; key source inaccessible; pending
+  ruling (reserved for the rulings file); left for a person; scale mismatch; not in the Citation Sheet; in the sheet but does not
+  decide the answer; not published by the government). Step 2 writes it in the answers sheet's **Blank Reason** column and counts
+  it on Needs Attention; Step 3 appends `[Reason: ...]` to its last line of the Scorer Comments, counts it on the Scores page
+  ("Needs a look") and on the Compare workbook's Needs Attention sheet. A blank without a reason is a "Final check" line.
+  Consistency checks (`final_qa.qa_answers`, `template_scoring.consistency_problems`): a band without a score, status/score
+  mismatches, a citation (also those named after `ALSO:`) that is not in the Citation Sheet.
+- **`missing_required_source_policy: block | confirm`** (default `block`): `confirm` lets a zero stand, with a CONFIRM note, when
+  the missing document is not the one the methodology names as the test. `uv run python scripts/policy_preview.py` shows, for
+  free, what each setting would do on the latest Step 2 answers. `docs/OUTPUT_COLUMNS_AUDIT.md` audits every answer-sheet column.
 - **Cut-off for Law/Policy questions.** `agent_setup/categories/parastatal.md` sets `law_cutoff: 2026-08-31` and
   `undated_law_policy: confirm`. The Citation Sheet has two more columns, **Effective / As-of Date** (when the cited text or version
   took effect, or its "amended up to" date; never the page's "last updated" or "Last Checked") and **Cut-off Check**

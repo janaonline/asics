@@ -22,7 +22,7 @@ from typing import Literal
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 
-from asics_agent import cutoff, methodology, source_requirements
+from asics_agent import cutoff, methodology, reason_codes, source_requirements
 from asics_agent.agent_setup import (
     MemoryScope,
     section_codes,
@@ -35,7 +35,7 @@ from asics_agent.categories import agent_for
 from asics_agent.links.text import locate_quote, relevance, search_phrase
 from asics_agent.llm import CallFailed, call_json
 from asics_agent.models import ANSWER_CLASSES, CONFIDENCES, HUMAN_VERIFIED_MARK, Answer, Source
-from asics_agent.scoring.score_levels import SCALE_MISMATCH, score_levels
+from asics_agent.scoring.score_levels import SCALE_MISMATCH, scale_for, score_levels
 from asics_agent.services import Services
 from asics_agent.tools import ToolContext
 
@@ -205,12 +205,17 @@ def build_section_agent(code: str, services: Services):
                 task["parastatal"],
                 task.get("citation_all") or task.get("citation_sources", []),
                 rule=rule,
+                policy=services.settings.missing_required_source_policy,
             )
             if req is not None and req.has_zero_rule
             else None
         )
         zero = (
-            {"zero_state": decision.state, "zero_note": decision.note}
+            {
+                "zero_state": decision.state,
+                "zero_note": decision.note,
+                "zero_confirm": decision.confirm,
+            }
             if decision is not None
             else {}
         )
@@ -291,7 +296,7 @@ def build_section_agent(code: str, services: Services):
             reply, _, _ = call_json(
                 services,
                 agent_for(services.settings, "answer"),
-                f"{_question_block(title, task, services.settings.unit_label, hv_line + methodology.scale_line(q.max_score, q.methodology, services.settings.scale_levels_to_max) + source_requirements.zero_block(req, decision))}"
+                f"{_question_block(title, task, services.settings.unit_label, hv_line + methodology.scale_line(q.max_score, q.methodology, scale_for(services.settings, q.id)) + source_requirements.zero_block(req, decision))}"
                 f"\n--- CITATION SHEET SOURCES ---\n{evidence}",
                 AnswerReply,
                 scope=scope,
@@ -325,9 +330,13 @@ def build_section_agent(code: str, services: Services):
         if decision is not None:
             claims_zero = reply.zero_checked and reply.proposed_score in (None, 0)
             plain_zero = not reply.zero_checked and reply.proposed_score == 0
-            if claims_zero and decision.allowed:
+            # the document the zero rests on: a required one, or (policy confirm, nothing required found) the
+            # best source offered
+            primary = (
+                decision.gate.rows[0] if decision.gate.rows else (ranked[0] if ranked else None)
+            )
+            if claims_zero and decision.allowed and primary is not None:
                 # Every required source was read in full and the scan found nothing: a recorded zero
-                primary = decision.gate.rows[0]
                 zero_checked, used = True, (primary, "")
                 reply = reply.model_copy(
                     update={
@@ -340,7 +349,7 @@ def build_section_agent(code: str, services: Services):
                         "score is 0.",
                     }
                 )
-            elif (claims_zero or plain_zero) and not decision.allowed:
+            elif (claims_zero or plain_zero) and not (decision.allowed and primary is not None):
                 # A 0 needs the required sources: it is dropped, and the note says why
                 if decision.state == "unreadable":
                     hold = decision.note
@@ -436,7 +445,7 @@ def build_section_agent(code: str, services: Services):
         notes, score_note, scale_note = [], "", ""
         score = d.get("proposed_score")
         rule = (
-            score_levels(q.methodology or "", q.max_score, services.settings.scale_levels_to_max)
+            score_levels(q.methodology or "", q.max_score, scale_for(services.settings, q.id))
             if q.max_score
             else None
         )
@@ -450,7 +459,7 @@ def build_section_agent(code: str, services: Services):
                     f"one of the allowed scores ({rule.allowed_text()}), so it was not written. Left for a "
                     "person."
                     + (
-                        " (The setting scale_levels_to_max scales the levels.)"
+                        " (The setting scale_levels_to_max scales the levels of the questions it names.)"
                         if rule.mismatch
                         else ""
                     )
@@ -510,6 +519,8 @@ def build_section_agent(code: str, services: Services):
             # A zero the gate allowed: every required source read in full, the scan found nothing
             confidence = "Medium" if confidence in ("", "High", "Medium") else confidence
             notes.append(f"{source_requirements.ZERO_CHECKED}: {d.get('zero_note', '')}")
+            if d.get("zero_confirm"):
+                confidence = cutoff.cap_confidence(confidence)  # at most Medium
         elif d.get("zero_note") and score is None and d.get("zero_state") != "allowed" and not held:
             notes.append(f"Zero not allowed: {d['zero_note']}")
         if d.get("cutoff_confirm"):
@@ -560,6 +571,14 @@ def build_section_agent(code: str, services: Services):
             search_phrase=d.get("search_phrase", "") if source else "",
             snapshot_path=d.get("snapshot_path", "") if source else "",
             memory_used=d.get("memory_used", []),
+            blank_reason=reason_codes.step2_reason(
+                status=status,
+                score=score,
+                draft=d,
+                scale_note=scale_note,
+                answer_class=answer_class,
+                max_score=q.max_score,
+            ),
         )
         if spec.postprocess:
             answer = spec.postprocess(answer, task)

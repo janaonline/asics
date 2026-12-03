@@ -49,13 +49,30 @@ def test_every_question_loads_with_exact_text_tag_max_and_applicability(built):
 
 
 def test_the_bank_file_in_the_repo_matches_the_current_methodology():
+    from asics_agent import bank_builder as bb
+    from asics_agent.config import PROJECT_ROOT
+
     questions, _ = load_question_bank(get_settings().question_bank)
     expected = expected_questions()
+    overrides = bb.load_overrides(PROJECT_ROOT / "data" / "bank_text_overrides.yaml")
     assert set(questions) == set(expected)
+
+    def team_text(
+        code, field, text
+    ):  # the workbook's text with the team's decided overrides applied
+        rule = overrides.get(code, {}).get(field)
+        if not rule:
+            return text
+        if "set" in rule:
+            return str(rule["set"])
+        for old, new in (rule.get("replace") or {}).items():
+            text = text.replace(str(old), str(new))
+        return text
+
     for code, want in expected.items():
         q = questions[code]
         assert q.text == want["text"] and q.applicability == want["applicability"]
-        assert q.methodology == want["methodology"]
+        assert q.methodology == team_text(code, "methodology", want["methodology"])
         assert q.max_score == (None if want["max"] in (None, "") else float(want["max"]))
 
 
@@ -84,7 +101,9 @@ def test_the_methodology_sheet_mode_reads_every_section_and_warns_about_stale_sh
     # the DPG and SC sheets next to it have drifted: the builder says so, with the number of differences
     assert report.stale_differences > 0
     stale = [m for m in report.stale if "STALE" in m]
-    assert any(m.startswith('Sheet "DPG"') for m in stale) and any(m.startswith('Sheet "SC"') for m in stale)
+    assert any(m.startswith('Sheet "DPG"') for m in stale) and any(
+        m.startswith('Sheet "SC"') for m in stale
+    )
     assert all("field difference" in m for m in stale)
     path = bb.write_bank(report, tmp_path / "b.xlsx")
     questions, issues = load_question_bank(path)

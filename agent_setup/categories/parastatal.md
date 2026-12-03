@@ -36,6 +36,22 @@ crawl_max_pages: 15
 # report, tender, RTI, charter, board, plan ...) is ignored; a dead link that does stays a problem.
 # To switch, change the word, save, and restart the app.
 crawl_incomplete_on_dead_link: strict
+# The site crawl (src/asics_agent/crawl/): on = Step 1 crawls each agency's own website: a priority pass
+# (every menu link, then pages on RTI s.4 disclosures, finance and budget, services, grievance, board and
+# officers, rules and Acts; the keywords are in data/priority_pages.yaml), then breadth-first to the depth
+# below. A crawl is COMPLETE only when every topic page and document is read or listed as inaccessible
+# AND the last site_crawl_saturation pages fetched added no new topic page. The caps are safety limits:
+# when one is hit the crawl is INCOMPLETE and says which. It costs no model call. Switched OFF until the
+# crawled pages can be promoted into the Citation Sheet (Stage 2c): a website question needs both a complete
+# crawl and a [WEB] row, and the older menu-link crawl above still supplies the rows.
+site_crawl: off
+site_crawl_pages: 250
+site_crawl_minutes: 15
+site_crawl_attempts: 600
+site_crawl_depth: 3
+site_crawl_priority_pages: 40
+site_crawl_saturation: 30
+site_crawl_host_requests: 1200
 # The staged fetch for a link the plain check cannot open: retries and the http/https/www forms, then a
 # headless Chromium render (JavaScript pages, certificate errors on official hosts), then the Wayback
 # Machine for a 404, a 5xx or a site that cannot be reached. Every copy is marked in the Citation Sheet's
@@ -60,11 +76,18 @@ scan_reading_budget_usd: 5.00
 # How long Step 1 waits (minutes) for a scan-reading batch. If it is not finished, the row says "scan
 # reading in progress" and the next Step 1 or re-check collects the result.
 scan_batch_wait_minutes: 20
-# Scale mismatch: a question whose methodology lists a level above its Max Score (DPG 4a to 4e list 5 / 2.5 / 0
-# but score out of 2). off (the default): nothing is guessed. A score above the Max Score is not written, and the
-# row is left for a person with the reason "scale mismatch". on: the levels are scaled in proportion to the Max
-# Score (5 becomes 2, 2.5 becomes 1, 0 stays 0) in the prompts and in the allowed-scores check.
-scale_levels_to_max: off
+# Scale mismatch: a question whose methodology lists a level above its Max Score (DPG 4a to 4e list 5 / 2.5 / 0 but
+# score out of 2). The team's answer (Nov 2026): scale these five, not the whole bank. Values: off (nothing is scaled:
+# a score above the Max Score is left for a person with the reason "scale mismatch"), on (every question's levels are
+# scaled in proportion to its Max Score), or a list of question codes: only those are scaled (5 becomes 2, 2.5 becomes 1,
+# 0 stays 0, in the prompts and in the allowed-scores check).
+scale_levels_to_max: DPG 4a, DPG 4b, DPG 4c, DPG 4d, DPG 4e
+# What a score of 0 does when a required document is not in the Citation Sheet. block (the default, today's behaviour):
+# no zero, the score stays blank and the note says "Missing: <document>". confirm: the zero is given with a CONFIRM note
+# (confidence at most Medium) unless the methodology names that document as the test (the document in its Check
+# sentence; a question that tests the website names the whole site crawl). A required source that exists but did not
+# open still blocks the zero. A positive score is never blocked by a missing document.
+missing_required_source_policy: block
 shared_rules: shared-rules
 steps:
   1:
@@ -77,7 +100,7 @@ steps:
   3:
     score: question-scorer
 ---
-The parastatal agencies that serve each city: water supply entities, public bus transport operators,
+The parastatal agencies that serve each city: Water Supply entities, Public Bus Transport entities,
 development authorities and others. Step 1 discovers them, checks each one's official website
 and builds its Citation Sheet; Step 2 answers the Parastatal question bank (UPD, DPG and SC
 sections), each applicable question separately for every parastatal; Step 3 fills a copy of each of the team's UPD, SC and DPG

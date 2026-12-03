@@ -28,16 +28,44 @@ from asics_agent.agents.common import (
 )
 from asics_agent.agents.state import ParastatalTask, ParastatalTaskOutput
 from asics_agent.categories import agent_for
+from asics_agent.crawl import run as site_crawl
 from asics_agent.links import crawl, marks
 from asics_agent.links.accessibility import site_of
 from asics_agent.links.fetch_chain import NOT_RETRIED_NOTE
 from asics_agent.links.manual import team_check
 from asics_agent.llm import CallFailed, call_json
-from asics_agent.models import Issue
+from asics_agent.models import Issue, Source
 from asics_agent.progress import report
 from asics_agent.run_options import current_options
 from asics_agent.services import Services
 from asics_agent.tools import ToolContext
+
+
+def _with_note(home: Source, note: str) -> Source:
+    """The home page row with its SITE-CRAWL note replaced by `note`."""
+    stale = re.sub(rf"{source_requirements.SITE_CRAWL}:[^\n]*?(?:\.(?=\s|$)|$)", "", home.notes)
+    return home.model_copy(update={"notes": f"{stale.strip()} {note}".strip()})
+
+
+def _home_row(rows: list[Source], own: str) -> Source | None:
+    """The agency's home page row: verified, live (not archived), on its own site, saved as HTML."""
+    return next(
+        (
+            s
+            for s in rows
+            if s.verification_status == "Verified"
+            and not marks.cannot_support_zero(s.copy_type)
+            and site_of(s.url) == own
+            and s.snapshot_path
+            and s.snapshot_path.endswith(".html")
+            and Path(s.snapshot_path).exists()
+            and (
+                (s.source_type or "").strip().lower() == "official website"
+                or urlparse(s.url).path in ("", "/")
+            )
+        ),
+        None,
+    )
 
 
 def own_domain(website: str | None) -> set[str]:
@@ -523,6 +551,75 @@ def build_links_agent(services: Services):
         )
         return result
 
+    def run_site_crawl(task: ParastatalTask) -> tuple[str, list[Issue]]:
+        """The site crawl (crawl/): a priority pass, then breadth-first, through the fetch chain, resumable,
+        within its caps. Returns the SITE-CRAWL note for the home page row and the Needs Attention lines."""
+        settings, p, run = services.settings, task["parastatal"], task["run"]
+        rows = task.get("sources", []) + task.get("known_sources", [])
+        own = own_domains(p, rows)
+        fetch = site_crawl.chain_fetcher(
+            settings, services.http, Path(run.cache_dir),
+            official_hosts={site_of(p.official_website)} - {""}, own_hosts=own,
+        )  # fmt: skip
+        report(
+            p.id,
+            f"Site crawl: starting at {p.official_website} (caps {settings.site_crawl_pages} pages, {settings.site_crawl_minutes:g} min)",
+        )
+        # only the home page's own site and its sub-domains: another domain an agency uses (a shared platform)
+        # is not crawled as its own until Stage 2b tags it
+        result, db = site_crawl.crawl_agency(
+            settings, run.workspace, p.id, p.official_website, set(), fetch, client=services.http,
+            citation_urls=[s.url for s in rows if s.url],  # human-verified rows included
+        )  # fmt: skip
+        db.close()
+        cov = result.coverage
+        note = cov.note()
+        report(p.id, note)
+        severity = "info" if cov.complete else "warning"
+        issues = [Issue(phase="links", severity=severity, ref=p.id, message=f"Site crawl: {note}")]
+        if cov.with_gaps:
+            from asics_agent.crawl import corroborate
+
+            for line in corroborate.lines(cov.corroboration):
+                issues.append(
+                    Issue(phase="links", severity="warning", ref=p.id,
+                          message=f"Site crawl, priority page type not found: {line}. The zero gate stays closed "
+                                  f"for a question that needs it until this is corroborated.")
+                )  # fmt: skip
+        if cov.seeded or cov.routes_found:
+            issues.append(
+                Issue(phase="links", severity="info", ref=p.id,
+                      message=f"Site crawl seeds: {cov.seeded.get('queued', 0)} of {cov.seeded.get('offered', 0)} "
+                              f"sitemap and Citation Sheet addresses queued; {cov.routes_found} single-page-app route(s) found")
+            )  # fmt: skip
+        if cov.failed:
+            issues.append(
+                Issue(phase="links", severity="info", ref=p.id,
+                      message=f"Site crawl: {len(cov.failed)} page(s) failed (listed in Site Pages): {', '.join(cov.failed[:5])}")
+            )  # fmt: skip
+        for gated in cov.gated:
+            issues.append(
+                Issue(
+                    phase="links",
+                    severity="warning",
+                    ref=p.id,
+                    message=f"Site crawl: a page is gated, not missing: {gated}. A person must open it.",
+                )
+            )
+        if cov.needs_human_read:
+            issues.append(
+                Issue(
+                    phase="links",
+                    severity="info",
+                    ref=p.id,
+                    message=(
+                        f"Site crawl: {len(cov.needs_human_read)} file(s) in a format nothing can read "
+                        f"(old Excel or Word, archives) need a human read: {', '.join(cov.needs_human_read[:3])}"
+                    ),
+                )
+            )
+        return note, issues
+
     def crawl_site(task: ParastatalTask) -> dict:
         """Open the menu links of the agency's confirmed official home page, one level deep, so the
         Citation Sheet holds the pages of its own site (links/crawl.py). The result is written in the
@@ -530,9 +627,17 @@ def build_links_agent(services: Services):
         complete crawl."""
         settings, p, run = services.settings, task["parastatal"], task["run"]
         cap = settings.crawl_max_pages
-        if not (settings.required_sources and cap > 0 and settings.unit == "parastatal"):
-            return {}
         own = site_of(p.official_website)
+        deep_note, deep_issues = "", []
+        if settings.site_crawl and settings.unit == "parastatal" and own:
+            deep_note, deep_issues = run_site_crawl(task)
+        if not (settings.required_sources and cap > 0 and settings.unit == "parastatal"):
+            if not deep_note:
+                return {"issues": deep_issues} if deep_issues else {}
+            home = _home_row(task.get("sources", []) + task.get("known_sources", []), own)
+            if home is None:
+                return {"issues": deep_issues}
+            return {"sources": [_with_note(home, deep_note)], "issues": deep_issues}
 
         def info(message: str, severity="info") -> dict:
             report(p.id, message)
@@ -621,8 +726,11 @@ def build_links_agent(services: Services):
         note = crawl.crawl_note(
             plan, captured=len(plan.selected) - len(dead), failed=failed, ignored=ignored
         )
-        stale = re.sub(rf"{source_requirements.SITE_CRAWL}:[^\n]*?(?:\.(?=\s|$)|$)", "", home.notes)
-        home_row = home.model_copy(update={"notes": f"{stale.strip()} {note}".strip()})
+        note = (
+            deep_note or note
+        )  # the site crawl, when it ran, decides; the menu links above are its rows
+        home_row = _with_note(home, note)
+        issues += deep_issues
         issues.append(
             Issue(phase="links", severity="info", ref=p.id, message=f"Site crawl: {note}")
         )

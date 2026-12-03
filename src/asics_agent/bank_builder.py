@@ -99,6 +99,9 @@ class BuildReport:
     # Section sheets (UPD, SC, DPG) found next to the methodology sheet that no longer match it
     stale: list[str] = field(default_factory=list)
     stale_differences: int = 0  # field differences in all of them together
+    overrides: list[str] = field(
+        default_factory=list
+    )  # the team's text overrides applied (load_overrides)
 
     @property
     def count(self) -> int:
@@ -349,6 +352,58 @@ def _read_methodology_sheet(report, wb, by_name, wanted, sheet_name) -> BuildRep
                 f'There is no "{wanted[name]}" sheet next to the methodology sheet (not needed).'
             )
     return report
+
+
+def load_overrides(path: Path | None) -> dict[str, dict]:
+    """{question id: {field: {"set": text} | {"replace": {old: new}}}} from the team's text overrides file."""
+    import yaml
+
+    if path is None or not Path(path).exists():
+        return {}
+    data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    out = {}
+    for code, fields in (data.get("overrides") or {}).items():
+        out[_code_id(code)] = {
+            k: v for k, v in (fields or {}).items() if k in FIELDS and isinstance(v, dict)
+        }
+    return out
+
+
+def apply_overrides(report: "BuildReport", overrides: dict[str, dict]) -> list[str]:
+    """Apply the team's overrides to the rows read from the workbook. Returns one plain line per change (and
+    per override that matched nothing); the lines are also kept in `report.overrides`."""
+    done = []
+    seen = set()
+    for _, _, rows in report.rows:
+        for row in rows:
+            code = _code_id(row["code"])
+            for fname, rule in overrides.get(code, {}).items():
+                before = _text(row[fname])
+                if "set" in rule:
+                    after = str(rule["set"])
+                else:
+                    after = before
+                    for old, new in (rule.get("replace") or {}).items():
+                        after = after.replace(str(old), str(new))
+                seen.add((code, fname))
+                if after != before:
+                    row[fname] = after
+                    done.append(
+                        f"{code} {fname}: changed by the team override ({_short(before)} -> {_short(after)})"
+                    )
+    for code, fields in overrides.items():
+        for fname in fields:
+            if (code, fname) not in seen:
+                done.append(
+                    f"{code} {fname}: the override matched no question (is the code in the workbook?)"
+                )
+    report.overrides = done
+    return done
+
+
+def _short(text: str, n: int = 70) -> str:
+    text = re.sub(r"\s+", " ", text).strip()
+    return (text[: n - 1] + "…") if len(text) > n else (text or "(empty)")
 
 
 def write_bank(
@@ -644,7 +699,7 @@ def read_template_index_fields(path: Path) -> dict[str, dict]:
 
 
 def compare_fields_with_templates(
-    questions: dict[str, Question], templates: list[Path]
+    questions: dict[str, Question], templates: list[Path], overrides: dict[str, dict] | None = None
 ) -> tuple[list[FieldDifference], list[str]]:
     """Every difference between the bank and each template, field by field: the question sheets
     (question, tag, Max Score, level, applicability, methodology, evidence) and the Question_Index
@@ -694,6 +749,8 @@ def compare_fields_with_templates(
                     if name not in mine:
                         continue
                     kind = _classify(name, getattr(q, mine[name]), value)
+                    if kind and name in (overrides or {}).get(code, {}):
+                        kind = "team override"  # the programme team's own wording, on purpose
                     if kind:
                         diffs.append(
                             FieldDifference(

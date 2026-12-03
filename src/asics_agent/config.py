@@ -64,6 +64,21 @@ class Settings:
     human_verified_sources: bool = False  # see categories.py (agent_setup/categories/<name>.md)
     crawl_max_pages: int = 0  # Step 1: menu links of an agency's home page to open (0 = no crawl)
     crawl_incomplete_on_dead_link: str = "strict"  # or "lenient" (see links/crawl.py)
+    # The site crawl (crawl/crawler.py): a priority pass, then breadth-first crawling of the agency's own
+    # site. Off = only the menu links above. The caps are safety limits: when one is hit the crawl is
+    # INCOMPLETE and says which.
+    site_crawl: bool = False
+    site_crawl_pages: int = (
+        250  # readable pages (HTML or text PDF) kept; scans and failures do not count
+    )
+    site_crawl_minutes: float = 15.0  # time cap for one agency's crawl
+    site_crawl_attempts: int = 600  # fetch attempts of every kind
+    site_crawl_depth: int = 3  # links followed from the home page
+    site_crawl_priority_pages: int = 40  # the priority pass's own page budget
+    site_crawl_saturation: int = (
+        30  # this many topic-free pages in a row = the topic pages are all found
+    )
+    site_crawl_host_requests: int = 1200  # requests to one host in one crawl, retries included
     outputs_root: Path | None = None  # the outputs folder before the category's subfolder
     # Searches/fetches per source-finding call (Step 1). None = the agent's own max_uses.
     find_sources_max_uses: int | None = None
@@ -89,6 +104,12 @@ class Settings:
     # 2). off (default): nothing is guessed, a score above the Max Score is not written and the row is
     # left for a person ("scale mismatch"). on: the levels are scaled in proportion to the Max Score.
     scale_levels_to_max: bool = False
+    # ... or only these questions: scale_levels_to_max: DPG 4a, DPG 4b ... in the category file
+    scale_levels_questions: tuple[str, ...] = ()
+    # What a zero does when a required document is not in the Citation Sheet (source_requirements.py):
+    # "block" (today's behaviour): no zero. "confirm": the zero is given with a CONFIRM note, unless the
+    # methodology names that document as the test. Positive scores are never blocked.
+    missing_required_source_policy: str = "block"
 
 
 @lru_cache

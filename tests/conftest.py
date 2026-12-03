@@ -7,6 +7,57 @@ import pytest
 os.environ.setdefault("ANTHROPIC_API_KEY", "test-key-not-used")
 
 
+_LOOPBACK = ("127.", "::1", "localhost")
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _no_network_and_no_real_cache():
+    """No test may reach the network or touch the real shared cache (outputs/_cache).
+
+    Network: any socket connection or name lookup for a host that is not the local machine raises, so a test
+    that forgot to stub a fetch fails at once instead of passing or failing with the weather. (A local
+    web server on 127.0.0.1 is how the crawl tests work; Chromium runs in its own process and is only ever
+    pointed at it.) Cache: the real outputs/_cache is compared before and after the session; a test must
+    use its own tmp_path cache.
+    """
+    import socket
+    from pathlib import Path
+
+    real_cache = Path(__file__).resolve().parents[1] / "outputs" / "_cache"
+
+    def state():
+        if not real_cache.exists():
+            return None
+        files = [p for p in real_cache.rglob("*") if p.is_file()]
+        return (len(files), max((p.stat().st_mtime_ns for p in files), default=0))
+
+    before = state()
+    connect, getaddrinfo = socket.socket.connect, socket.getaddrinfo
+
+    def host_of(address):
+        return str(address[0]) if isinstance(address, tuple) else str(address)
+
+    def guarded_connect(self, address):
+        if self.family != socket.AF_UNIX and not host_of(address).startswith(_LOOPBACK):
+            raise RuntimeError(f"a test tried to reach the network: {host_of(address)}")
+        return connect(self, address)
+
+    def guarded_getaddrinfo(host, *args, **kwargs):
+        if host and not str(host).startswith(_LOOPBACK):
+            raise RuntimeError(f"a test tried a network name lookup: {host}")
+        return getaddrinfo(host, *args, **kwargs)
+
+    socket.socket.connect, socket.getaddrinfo = guarded_connect, guarded_getaddrinfo
+    try:
+        yield
+    finally:
+        socket.socket.connect, socket.getaddrinfo = connect, getaddrinfo
+    after = state()
+    assert after == before, (
+        f"a test changed the real shared cache outputs/_cache: {before} -> {after}"
+    )
+
+
 @pytest.fixture
 def services(tmp_path):
     """Practice services: scripted Claude, sample web pages, made-up cities, temp outputs."""

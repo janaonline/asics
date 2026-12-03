@@ -16,6 +16,7 @@ The table is a draft built by the project team's tooling; nothing in it has been
 When unsure a row requires more, so a wrong row keeps today's blank rather than allowing a false 0.
 """
 
+import dataclasses
 import re
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -50,6 +51,8 @@ DOCUMENT_NAMES = {
     "ACT": "parent Act [ACT]",
     "CONSTITUTION": "constitution document (MoA/AoA, incorporation order or board resolution) "
     "[CONSTITUTION]",
+    "NOTIFICATION": "State notification or order that set up the agency [NOTIFICATION]",
+    "GENERAL-LAW": "general law the agency is set up under, e.g. the Companies Act [GENERAL-LAW]",
     "RULES": "Rules made under the Act [RULES]",
     "TCP": "Town and Country Planning Act [TCP]",
     "ULG-LAW": "State Municipal Act [ULG-LAW]",
@@ -95,6 +98,23 @@ class Requirement:
     needs_decision: bool = False
     why: str = ""
     note: str = ""
+    # The tags the methodology's Check sentence names (the table's pass1_check): the documents the question
+    # TESTS. A missing document it names always blocks a zero; one it does not name only does under
+    # missing_required_source_policy: block.
+    check_tags: frozenset = frozenset()
+
+    def named_tags(self) -> set[str]:
+        """The document labels the Check sentence names as the test (what `Gate.missing` reports): a website
+        question names the website, so also its pages and the site crawl; an Act sentence names the Act and
+        the constitution document, and, for a question with LEGAL_SET, everything in the set."""
+        named = set(self.check_tags)
+        if "WEB" in named:
+            named |= {"WEBPAGE", "SITECRAWL"}
+        if "LEGAL_BASE" in named:
+            named |= {"ACT", "CONSTITUTION"}
+        if any("LEGAL_SET" in g for g in self.groups) and named & {"LEGAL_BASE", "RULES", "ACT"}:
+            named |= {t for groups in LEGAL_SET.values() for g in groups for t in g}
+        return named
 
     @property
     def has_zero_rule(self) -> bool:
@@ -129,6 +149,7 @@ def _load(path: str) -> Table:
             needs_decision=bool(row.get("needs_decision")),
             why=str(row.get("why") or ""),
             note=str(row.get("note") or ""),
+            check_tags=frozenset(str(t) for t in (row.get("pass1_check") or [])),
         )
         rows[code_key(req.code)] = req
     overrides = {
@@ -199,11 +220,42 @@ def crawl_status(parastatal: Parastatal, sources: list[Source]) -> tuple[str, st
     for s in sources:
         if own_site and site_of(s.url) == own_site:
             m = re.search(
-                rf"{SITE_CRAWL}: (complete|incomplete)[^\n]*?(?:\.(?=\s|$)|$)", s.notes or ""
+                rf"{SITE_CRAWL}: (complete with gaps|complete|incomplete)[^\n]*?(?:\.(?=\s|$)|$)",
+                s.notes or "",
             )
             if m:
-                state, text = m.group(1), m.group(0)
+                state, text = (
+                    ("gaps" if m.group(1) == "complete with gaps" else m.group(1)),
+                    m.group(0),
+                )
     return state, text
+
+
+def gap_blocks(text: str, requirement: "Requirement | None") -> list[str]:
+    """For a crawl that is "complete with gaps": the missing page types that still hold this question (those it
+    needs and that are not corroborated). A question whose text names no known page type needs all of them
+    (strict). Empty when the gap does not block the question."""
+    from asics_agent.crawl import pages
+
+    missing = re.search(r"not found: ([a-z0-9_, ]+?)(?:;|$)", text)
+    missing_types = {t.strip() for t in missing.group(1).split(",")} if missing else set()
+    done = re.search(r"corroborated: ([a-z0-9_, ]+?)(?:[.;]|$)", text)
+    corroborated = (
+        {t.strip() for t in done.group(1).split(",")}
+        if done and "none" not in done.group(1)
+        else set()
+    )
+    needed = set()
+    if requirement is not None:
+        needed = set(pages.classify(title=f"{requirement.check} {requirement.evidence}").types)
+    held = (
+        (needed & missing_types)
+        if needed & missing_types
+        else missing_types
+        if not needed
+        else set()
+    )
+    return sorted(held - corroborated)
 
 
 # -- the check ----------------------------------------------------------------------------------------
@@ -227,10 +279,31 @@ class Gate:
         return "; ".join(names)
 
 
+# What LEGAL_SET asks for, by the agency's legal basis (the team's answer of Nov 2026; a DRAFT for companies,
+# pending the team's rule on them): a statutory agency needs the Act and the rules; a company needs the State
+# notification, its MoA/AoA and the Companies Act. Each item is a group of its own (every group is needed).
+LEGAL_SET = {
+    "act": (("ACT",), ("RULES",)),
+    "constitution": (("NOTIFICATION",), ("CONSTITUTION",), ("GENERAL-LAW",)),
+}
+
+
 def _resolve(group: tuple, kind: str) -> tuple:
     """The tags of a group, with LEGAL_BASE turned into the Act or the constitution document."""
     legal = "ACT" if kind == "act" else "CONSTITUTION"
     return tuple(legal if tag == "LEGAL_BASE" else tag for tag in group)
+
+
+def expand_groups(groups: tuple, kind: str) -> list[tuple]:
+    """The groups a question needs for an agency of this legal basis (`act` or `constitution`): LEGAL_BASE
+    becomes the Act or the constitution document, LEGAL_SET becomes its several groups."""
+    out = []
+    for group in groups:
+        if "LEGAL_SET" in group:
+            out += list(LEGAL_SET[kind])
+        else:
+            out.append(_resolve(group, kind))
+    return out
 
 
 def check(
@@ -256,10 +329,13 @@ def check(
     in_force = {id(s) for s in screen.usable}
     gate = Gate("allowed", after_cutoff=sorted(set(screen.later + screen.bills)))
     seen: set[int] = set()
-    for group in req.groups:
-        wanted = set(_resolve(group, kind))
+    for group in expand_groups(req.groups, kind):
+        wanted = set(group)
         found, failed, late = [], [], False
-        if "WEBPAGE" in wanted and crawl_status(parastatal, sources)[0] != "complete":
+        crawl_state, crawl_text = crawl_status(parastatal, sources)
+        if crawl_state == "gaps" and not gap_blocks(crawl_text, req):
+            crawl_state = "complete"  # every missing page type this question needs was corroborated
+        if "WEBPAGE" in wanted and crawl_state != "complete":
             # The extra website pages count only when every menu link of the home page was
             # captured: an incomplete or missing crawl can never show that something is not on the site.
             gate.missing.append("SITECRAWL")
@@ -375,6 +451,12 @@ def scan_required(req: Requirement, rows: list[Source]) -> Scan:
     """Read the whole saved text of every required document and collect the passages that match the
     question's scan patterns. Run before any absence-based zero: a hit blocks the zero."""
     result = Scan(patterns=req.scan)
+    if any("WEB" in g or "WEBPAGE" in g for g in req.groups) and any(
+        "LEGAL_SET" in g for g in req.groups
+    ):
+        # a website question that also needs the legal documents: the legal documents only have to be there;
+        # the scan reads the website pages (an Act that mentions "budget" does not make the site have one)
+        rows = [s for s in rows if tags_of(s) & ({"WEB"} | WEBPAGE_TAGS)] or rows
     for s in rows:
         if not s.content_path or not Path(s.content_path).exists():
             continue
@@ -391,6 +473,9 @@ class ZeroDecision:
     gate: Gate
     scan: Scan | None
     note: str
+    confirm: str = (
+        ""  # a CONFIRM line when policy "confirm" gave the zero although a document is missing
+    )
 
     @property
     def allowed(self) -> bool:
@@ -404,11 +489,26 @@ def decide_zero(
     *,
     rule=None,
     table: Table | None = None,
+    policy: str = "block",
 ) -> ZeroDecision:
-    """May an absence-based zero be given? The note is what to write in the answer's notes."""
+    """May an absence-based zero be given? The note is what to write in the answer's notes.
+
+    `policy` (missing_required_source_policy): "block" gives no zero while a required document is missing.
+    "confirm" gives it, with a CONFIRM line, when every missing document is one the methodology does NOT
+    name as the test (see Requirement.named_tags); a required source that exists but did not open, or one
+    the methodology names, still blocks it."""
     gate = check(req, parastatal, sources, rule=rule, table=table)
     if gate.state == "no_rule":
         return ZeroDecision("no_rule", gate, None, "")
+    confirm = ""
+    if gate.state == "missing" and policy == "confirm" and req is not None:
+        named = req.named_tags()
+        if not [m for m in gate.missing if m in named]:
+            confirm = (
+                f"CONFIRM: not in the Citation Sheet: {gate.missing_text()}. The methodology does not name "
+                "it as the test, so the zero is given on the evidence found (policy: confirm). Please check."
+            )
+            gate = dataclasses.replace(gate, state="allowed")
     if gate.state == "missing":
         extra = (
             f" Dated after the cut-off: {', '.join(gate.after_cutoff)}."
@@ -426,9 +526,13 @@ def decide_zero(
             + ", ".join(gate.unreadable)
             + ". Human verification required.",
         )
-    checked = ", ".join(f"{s.citation_id} ({s.title[:60]})" for s in gate.rows)
+    checked = (
+        ", ".join(f"{s.citation_id} ({s.title[:60]})" for s in gate.rows) or "no required document"
+    )
     if not req.scan:  # a condition-only zero: no "nothing found" claim to scan for
-        return ZeroDecision("allowed", gate, None, f"Checked: {checked}.")
+        return ZeroDecision(
+            "allowed", gate, None, f"Checked: {checked}. {confirm}".strip(), confirm
+        )
     scan = scan_required(req, gate.rows)
     if scan.hits:
         first = scan.hits[0]
@@ -440,7 +544,13 @@ def decide_zero(
             f"Blocked: relevant text found in {', '.join(ids)} (for example page {first.page or '?'}: "
             f"“{first.passage[:200]}”).",
         )
-    return ZeroDecision("allowed", gate, scan, f"Checked: {checked}. Scanned in full: no match.")
+    return ZeroDecision(
+        "allowed",
+        gate,
+        scan,
+        f"Checked: {checked}. Scanned in full: no match. {confirm}".strip(),
+        confirm,
+    )
 
 
 # -- what Step 1 is told, and what counts as covered --------------------------------------------------
@@ -470,14 +580,26 @@ def requires_text(
     names = []
     for group in req.groups:
         tags = [t for t in group if t != "WEBPAGE"] or ["WEBPAGE"]
-        if kind is None and "LEGAL_BASE" in tags:
-            name = f"{DOCUMENT_NAMES['ACT']} or, for an agency with no parent Act, {DOCUMENT_NAMES['CONSTITUTION']}"
+        if only is not None and kind is None and {"LEGAL_SET", "LEGAL_BASE"} & set(tags):
+            continue  # the agency's own legal documents are not a shared law
+        if kind is None and "LEGAL_SET" in tags:
+            items = [
+                f"{DOCUMENT_NAMES['ACT']} and {DOCUMENT_NAMES['RULES']} (or, for a company, "
+                f"{DOCUMENT_NAMES['NOTIFICATION']}, {DOCUMENT_NAMES['CONSTITUTION']} and "
+                f"{DOCUMENT_NAMES['GENERAL-LAW']})"
+            ]
+        elif kind is None and "LEGAL_BASE" in tags:
+            items = [
+                f"{DOCUMENT_NAMES['ACT']} or, for an agency with no parent Act, {DOCUMENT_NAMES['CONSTITUTION']}"
+            ]
         else:
-            name = DOCUMENT_NAMES.get(_resolve(tuple(tags), kind or "act")[0], tags[0])
-        if only is not None and not set(_resolve(tuple(tags), kind or "act")) <= set(only):
-            continue
-        if name not in names:
-            names.append(name)
+            resolved = expand_groups((tuple(tags),), kind or "act")
+            if only is not None and not all(set(g) <= set(only) for g in resolved):
+                continue
+            items = [DOCUMENT_NAMES.get(g[0], g[0]) for g in resolved]
+        for name in items:
+            if name not in names:
+                names.append(name)
     return "; ".join(names)
 
 
@@ -501,7 +623,9 @@ def legal_base_line(parastatal: Parastatal) -> str:
         return (
             "Legal basis: NO parent Act (a company or society). Find its constitution document "
             f"({DOCUMENT_NAMES['CONSTITUTION']}) instead of a parent Act; a general Companies Act "
-            "or Societies Registration Act is not its Act.\n"
+            "or Societies Registration Act is not its Act. For the budget and accounts questions "
+            f"(SC 6 and SC 7) also find the State notification [NOTIFICATION] and the Companies Act "
+            "[GENERAL-LAW] it is set up under.\n"
         )
     return "Legal basis: statutory, so the parent Act [ACT] and its Rules [RULES] are required.\n"
 

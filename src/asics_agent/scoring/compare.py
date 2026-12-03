@@ -6,11 +6,12 @@ Step 3 AI scoring workbook (`Scores (start here)`, plus the run logs for its inp
 matched by city + the unit's short code (BWSSB) + the normalised question code. A parastatal or a
 question nobody knows goes to a review list; it is never created or silently dropped.
 
-"Agrees?" is an exact match: the same tolerance as the Scores page's "Same score?"
-(scoring/scores.py). Other rules (a tolerance, the same band, the same source) are shown beside it
-but are not used to decide agreement; which rule to adopt is the program team's decision.
+"Agrees?" is a match within SUM_TOLERANCE (0.02, scoring/tolerance.py): the same rule as the Scores page's
+"Same score?" (scoring/scores.py) and the eval report, so DPG 7's 9.99 agrees with 10. Other rules (the same
+band, the same source) are shown beside it but are not used to decide agreement.
 """
 
+import collections
 import json
 import re
 from dataclasses import dataclass, field
@@ -21,7 +22,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from asics_agent import source_requirements
+from asics_agent import reason_codes, source_requirements
 from asics_agent.agents.initial_checks import _SCALE
 from asics_agent.models import ALL_PARASTATALS, Question
 from asics_agent.parastatal_types import ULG_TYPE, canonical_type, known_type
@@ -29,8 +30,9 @@ from asics_agent.scoring.ai import same_question
 from asics_agent.scoring.human import SEPARATOR, city_of
 from asics_agent.scoring.name_resolution import NOT_IN_REGISTER, split_label
 from asics_agent.scoring.template_import import TemplateRead, normalise_code
+from asics_agent.scoring.tolerance import SUM_TOLERANCE, close
 
-SAME_SCORE = 1e-9  # as scoring/scores.py ("Same score?")
+SAME_SCORE = SUM_TOLERANCE  # as scoring/scores.py ("Same score?"); compare with tolerance.close
 MIN_ROWS = 20  # fewer compared rows than this: no percentage (a setting; --min-rows)
 ULG_UNIT = "ULG"
 REVIEW_SHEET_NAMES = ("Scores (start here)",)
@@ -108,6 +110,9 @@ class Step2Row:
     known_unit: bool = True
     notes: str = ""  # Step 2's Notes (it says "Missing: <document>" when a 0 was not allowed)
     citation_id: str = ""  # the Citation Sheet row the answer rests on
+    blank_reason: str = (
+        ""  # why the score is blank (reason_codes); "" in a workbook made before it existed
+    )
 
 
 @dataclass
@@ -125,6 +130,7 @@ class Step3Row:
     citation_id: str = ""  # the Citation Sheet row the AI relied on
     quote: str = ""  # the passage it quoted
     score_note: str = ""  # why there is no score (e.g. not calculated yet)
+    reason: str = ""  # why the AI left the score blank (reason_codes); "" when older or scored
 
 
 def read_step2(
@@ -167,6 +173,7 @@ def read_step2(
             known_unit=unit is not None,
             notes=_text(get(row, "Notes")),
             citation_id=_text(get(row, "Citation ID")),
+            blank_reason=_text(get(row, "Blank Reason")),
         )
     return out
 
@@ -225,6 +232,7 @@ def read_step3(
         row.inputs = rec.get("inputs") or {}
         row.chapter, row.provision = _text(rec.get("chapter")), _text(rec.get("provision"))
         row.clause, row.confidence = _text(rec.get("clause")), _text(rec.get("confidence"))
+        row.reason = _text(rec.get("reason_code"))
         if not row.link:
             row.link = _text(rec.get("link"))
     return out
@@ -251,6 +259,8 @@ class CityInputs:
     changed: dict[str, list[str]] = field(default_factory=dict)
     # which sides of the comparison hold work made with an earlier bank: "human", "step2", "step3"
     stale_sides: set = field(default_factory=set)
+    # side -> what changed since the bank THAT side was made with (when it is archived); else `changed`
+    side_changes: dict = field(default_factory=dict)
     step2: dict[tuple[str, str], Step2Row] = field(default_factory=dict)
     step3: dict[tuple[str, str], Step3Row] = field(default_factory=dict)
     ulg: bool = False  # the ULG category: one unit per city, labelled by the bare city name
@@ -315,6 +325,7 @@ class CompareRow:
         ""  # how each of those documents was obtained (plain HTTP, archived, ...)
     )
     zero_scan: str = ""  # the scan's result
+    ai_blank_reason: str = ""  # the AI's score is blank: why (reason_codes), or the final check
     notes: list[str] = field(default_factory=list)
 
 
@@ -560,6 +571,12 @@ def compare_city(info: CityInputs, templates: list[TemplateRead]) -> Comparison:
                 row.ai_score, row.ai_score_from = s3.ai_score, "Step 3"
         if row.ai_score is None and s2 and s2.proposed_score is not None:
             row.ai_score, row.ai_score_from = s2.proposed_score, "Step 2 proposal"
+        if row.ai_score is None and (s2 or s3):
+            row.ai_blank_reason = (
+                (s3.reason if s3 else "")
+                or (s2.blank_reason if s2 else "")
+                or reason_codes.FINAL_CHECK
+            )
         row.ai_band = band_of(row.ai_score, scale)
         row.inputs_in_common = _inputs_overlap(
             {**(h.inputs if h else {}), **(h.calculated if h else {})}, s3.inputs if s3 else {}
@@ -577,21 +594,25 @@ def compare_city(info: CityInputs, templates: list[TemplateRead]) -> Comparison:
                 changed.append("Step 2 answered a different question under this code")
             if s3 and s3.question_text and not same_question(s3.question_text, q.text):
                 changed.append("Step 3 scored a different question under this code")
-            if code in info.changed:
-                # the question was edited in the current bank: a score made under the earlier
-                # wording or methodology is not comparable with one made under the new
-                old_work = [
-                    side
-                    for side, present in (("People's", h), ("Step 2's", s2), ("Step 3's", s3))
-                    if present is not None
-                    and {"People's": "human", "Step 2's": "step2", "Step 3's": "step3"}[side]
-                    in info.stale_sides
-                ]
-                if old_work:
-                    changed.append(
-                        f"the question changed in the current bank ({', '.join(info.changed[code])}) "
-                        f"and {' and '.join(old_work)} score was made with the earlier question bank"
-                    )
+            # the question was edited in the current bank: a score made under the earlier wording or
+            # methodology is not comparable with one made under the new
+            old_work, what = [], []
+            for label, key, present in (
+                ("People's", "human", h),
+                ("Step 2's", "step2", s2),
+                ("Step 3's", "step3", s3),
+            ):
+                if present is None or key not in info.stale_sides:
+                    continue
+                fields = info.side_changes.get(key, info.changed).get(code)
+                if fields:
+                    old_work.append(label)
+                    what += [f for f in fields if f not in what]
+            if old_work:
+                changed.append(
+                    f"the question changed in the current bank ({', '.join(what)}) "
+                    f"and {' and '.join(old_work)} score was made with the earlier question bank"
+                )
             row.notes += changed
         if row.status == "":
             has_human, has_ai = row.human_score is not None, row.ai_score is not None
@@ -621,7 +642,7 @@ def compare_city(info: CityInputs, templates: list[TemplateRead]) -> Comparison:
             _audit_zero(row, s2, s3, info)
         if row.status == "both":
             row.difference = round(row.ai_score - row.human_score, 6)
-            row.agrees = "Yes" if abs(row.ai_score - row.human_score) < SAME_SCORE else "No"
+            row.agrees = "Yes" if close(row.ai_score, row.human_score) else "No"
             row.same_band = (
                 ("Yes" if row.human_band == row.ai_band else "No")
                 if row.human_band and row.ai_band
@@ -707,7 +728,7 @@ COLUMNS = [
     ("AI score", "ai_score"),
     ("AI score from", "ai_score_from"),
     ("Difference (AI − human)", "difference"),
-    ("Agrees? (exact)", "agrees"),
+    ("Agrees? (within 0.02)", "agrees"),
     ("Human band", "human_band"),
     ("AI band", "ai_band"),
     ("Same band?", "same_band"),
@@ -728,6 +749,7 @@ COLUMNS = [
     ("Scorer", "scorer"),
     ("Human file", "human_file"),
     ("Human comments", "human_comments"),
+    ("AI blank: reason", "ai_blank_reason"),
     ("Candidate 0 (AI blank: a required source is missing)", "candidate_zero"),
     ("Source origin", "source_origin"),
     ("Human-verified source available?", "hv_available"),
@@ -792,8 +814,8 @@ def write_comparison(
     ws.append(
         [
             "Agrees?",
-            "An exact match of the human score and the AI score (same tolerance as the Scores "
-            f"page). Percentages show only from {min_rows} compared rows (setting).",
+            "A match of the human score and the AI score within 0.02 (the same rule as the Scores "
+            f"page and the eval report). Percentages show only from {min_rows} compared rows (setting).",
         ]
     )
     by_status = {s: sum(r.status == s for r in comp.rows) for s in STATUSES}
@@ -1001,6 +1023,26 @@ def write_comparison(
                 sheet.append(row)
             sheet.freeze_panes = sheet.cell(row=2, column=min(4, len(table.headers)))
             sheet.column_dimensions["A"].width = 18
+    attention = wb.create_sheet("Needs Attention", 1)
+    attention.append(["Why the AI left the score blank", "Rows"])
+    for cell in attention[1]:
+        cell.font, cell.fill = Font(bold=True), _HEAD
+    blanks = [r for r in comp.rows if r.ai_blank_reason]
+    counts = collections.Counter(r.ai_blank_reason for r in blanks)
+    for code in (*reason_codes.REASON_CODES, reason_codes.FINAL_CHECK):
+        if counts.get(code):
+            attention.append([code, counts[code]])
+    if not blanks:
+        attention.append(["Nothing: no blank AI score on a row with an AI answer.", 0])
+    attention.append([])
+    attention.append(["Unit", "Question", "Reason", "Human score", "Status"])
+    for cell in attention[attention.max_row]:
+        cell.font, cell.fill = Font(bold=True), _HEAD
+    for r in sorted(blanks, key=lambda r: (r.ai_blank_reason, r.unit, _split_code(r.code))):
+        attention.append([r.unit, r.code, r.ai_blank_reason, r.human_score, r.status])
+    attention.column_dimensions["A"].width = 46
+    attention.column_dimensions["B"].width = 12
+    attention.column_dimensions["C"].width = 46
     rev = wb.create_sheet("Review list")
     rev.append(["Where", "What needs a look"])
     for cell in rev[1]:
@@ -1044,5 +1086,6 @@ def step3_from_templates(reads: list[TemplateRead]) -> dict[tuple[str, str], Ste
                 citation_id=cid.group(1) if cid else "",
                 quote=quote.group(1) if quote else "",
                 score_note=row.score_note,
+                reason=reason_codes.parse_tag(row.comments),
             )
     return out

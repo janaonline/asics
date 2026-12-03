@@ -1,0 +1,117 @@
+# What the site crawl treats as a topic page (src/asics_agent/crawl/pages.py reads this file).
+#
+# A link or page is classified by the words of its link text, its title and its first heading (strong), and by
+# the words in its address (weaker). Phrases, not single words: a generic word on its own ("about", "act",
+# "policy", "services", "board", "rules") is on every site and is NOT a keyword.
+#   phrases  a multi-word expression (lower case). Counts in the link text, title or heading (score 3) and in
+#            the address (score 2).
+#   words    a single unambiguous word. Counts only in the link text, title or heading (score 2); never in
+#            the address alone.
+#   exact    a generic word that counts ONLY as the whole link text, title or heading (a menu tab reading
+#            "Services" is a services page; the word inside a longer sentence is not)
+#   native   words in other scripts and common transliterations, so a menu in Hindi, Kannada, Odia, Gujarati
+#            or Marathi is still recognised (link text, title or heading; score 2).
+# A type is assigned when its best score is 2 or more. Nothing here names a city, a State or an agency.
+# These lists come from the question bank's own Evidence and Check text (the document names a question asks
+# for: annual report, citizen charter, budget, RTI disclosure ...) and from the menu texts of the agencies'
+# websites. They are NOT tuned on the TEST split, which stays sealed; scripts/topic_calibration.py reports
+# recall on DEV and TEST once.
+#
+# `topic: true` = a page of this type must be read (or listed as inaccessible) before a crawl can be
+# COMPLETE. `priority: true` = the priority pass opens these first.
+
+types:
+  rti_s4:
+    label: "RTI s.4 disclosures"
+    topic: true
+    priority: true
+    phrases: [right to information, rti act, rti corner, rti manual, rti reply, rti application, section 4, "4(1)(b)", suo motu, proactive disclosure, public information officer, public authority, information officer, appellate authority, citizen right to information, disclosure under, "4(1)(a)", "4(1)a", "4(1) a", "4(1) b", duties and responsibilities, list of pio, about rti, rti authority]
+    words: [rti, pio, apio]
+    native: [सूचना का अधिकार, सूचना अधिकार, ಮಾಹಿತಿ ಹಕ್ಕು, ସୂଚନା ଅଧିକାର, માહિતી અધિકાર, माहितीचा अधिकार, suchna ka adhikar, mahiti hakku, suchana adhikara]
+  finance_budget:
+    label: "Finance and budget"
+    topic: true
+    priority: true
+    phrases: [annual report, annual administrative report, annual accounts, annual budget, balance sheet, financial statement, financial statements, financial report, financial reports, income and expenditure, audit report, audited accounts, audited financial, budget estimate, budget estimates, budget speech, performance budget, outcome budget, statement of accounts, receipts and payments, accounts and audit, yearly report, administrative report, profit and loss account, annual accounts and audit, quarterly financial statements, capital expenditure accounts, fiscal plan, performance report, benchmarks and performance, latest annual budget]
+    words: [budget, budgets]
+    exact: [accounts, budget, budgets]
+    native: [बजट, वार्षिक रिपोर्ट, वार्षिक प्रतिवेदन, ಬಜೆಟ್, ವಾರ್ಷಿಕ ವರದಿ, ବଜେଟ, ବାର୍ଷିକ ରିପୋର୍ଟ, બજેટ, વાર્ષિક અહેવાલ, अर्थसंकल्प, bajet, varshik]
+  services:
+    label: "Services"
+    topic: true
+    priority: true
+    phrases: [citizen charter, citizens charter, citizen's charter, service charter, our services, public services, services offered, service delivery, online services, citizen services, e services, fare chart, fare structure, fare table, bus pass, bus passes, passes and concessions, concession pass, service standards, service level, schemes and services, water tariff, water connection, new connection, apply for connection, route map, routes and timings, service guarantee, reduced fare, ordinary fare, performance indicator, performance indicators, service benchmark, service level benchmark, bus fares, passenger fares, passenger bus fares, fare policy, fare policies, concession orders, tariff regulations, tariff orders, schedule of rates, design standards, service delivery framework, service-delivery framework, metro feeder, how to buy, lodge complaint]
+    words: [tariff, tariffs, timetable, timetables, scheme, schemes, helpdesk]
+    exact: [services, our services, e services, citizen services]
+    native: [नागरिक चार्टर, ನಾಗರಿಕ ಸನ್ನದು, ନାଗରିକ ଚାର୍ଟର, નાગરિક ચાર્ટર, सेवाएं, ಸೇವೆಗಳು, ସେବା, સેવાઓ, seva, sewa]
+  grievance:
+    label: "Grievance"
+    topic: true
+    priority: true
+    phrases: [grievance redressal, grievance redressel, public grievance, complaint redressal, lodge complaint, lodge a complaint, register complaint, register a complaint, file a complaint, complaint management, feedback and complaints, citizen feedback, toll free, helpline number]
+    words: [grievance, grievances, complaint, complaints, helpline, feedback, lokayukta, pgportal]
+    exact: [grievance, grievances, complaints]
+    native: [शिकायत, ಕುಂದುಕೊರತೆ, ದೂರು, ଅଭିଯୋଗ, ફરિયાદ, तक्रार, shikayat, dooru, abhijoga]
+  board_officers:
+    label: "Board and officers"
+    topic: true
+    priority: true
+    phrases: [board of directors, governing body, governing council, board members, board meeting, board meetings, minutes of meeting, minutes of meetings, minutes of the board, senior management, senior officers, key officials, our officers, officers and staff, organisation structure, organization structure, organisational structure, organizational structure, organisation chart, organization chart, management team, managing director, executive committee, executive directors, directory of officers, company profile, who we are, our team, our leadership, committees, advisory committee, facilitation committee, committee members, formation and functions, functions of the board, directors list, officers list, list of officers, list of directors, board member list, sub committee, sub committees, staffing pattern, organisation structure, senior management]
+    words: [organogram, chairman, chairperson, directors, commissioner]
+    # not the word for "board" alone: it is in the name of the agency, so it is in every page title
+    exact: [board, officers, directors, committees]
+    native: [निदेशक मंडल, ನಿರ್ದೇಶಕರು, ଅଧିକାରୀ, અધિકારી, संचालक मंडळ, nideshak]
+  rules_acts:
+    label: "Rules and Acts"
+    topic: true
+    priority: true
+    phrases: [acts and rules, act and rules, acts rules, rules and regulations, rules and acts, regulations and bye laws, bye laws, by laws, enabling act, governing act, establishment act, legal framework, government orders, standing orders, memorandum of association, articles of association, government notification, gazette notification, notifications and orders, circulars and orders, acts policies, acts and policies, service rules, service regulations, parent act, allied rules, gazette notifications, tariff regulations]
+    words: [bylaws, byelaws, gazette, regulations]
+    exact: [acts, rules, regulations, bye laws, byelaws]
+    native: [अधिनियम, अधिसूचना, ಅಧಿನಿಯಮ, ನಿಯಮಗಳು, ଅଧିନିୟମ, ନିୟମ, અધિનિયમ, નિયમો, adhiniyam, niyam]
+  # Useful to keep, but a crawl does not wait for them
+  tenders:
+    label: "Tenders and procurement"
+    topic: false
+    priority: false
+    phrases: [tender notice, tenders and rfp, request for proposal, expression of interest, notice inviting tender]
+    words: [tender, tenders, procurement, eoi, rfp]
+    native: [निविदा, ಟೆಂಡರ್, ଟେଣ୍ଡର, ટેન્ડર]
+  plans_projects:
+    label: "Plans and projects"
+    topic: false
+    priority: false
+    phrases: [master plan, development plan, project details, building plan, city development plan, vision document, maps and reports, network plan, mobility plan, fleet plan, sectoral plan, master plans, route network plan, vision document]
+    words: [projects]
+    native: [योजना, परियोजना, ಯೋಜನೆ, ଯୋଜନା, યોજના]
+  contact:
+    label: "Contact"
+    topic: false
+    priority: false
+    phrases: [contact us, contact details, directory of]
+    words: []
+    native: [संपर्क, ಸಂಪರ್ಕ, ଯୋଗାଯୋଗ, સંપર્ક]
+
+# Link text and addresses the crawl never follows (language and view switches, logins, social media)
+skip:
+  text: ["log in", "login", "sign in", "register", "skip to", "screen reader", "font size", "contrast", "facebook", "twitter", "youtube", "instagram", "whatsapp", "linkedin"]
+  query_params: [lang, language, theme, fontsize, contrast, print, sort, order, page_size]
+  extensions: [.jpg, .jpeg, .png, .gif, .svg, .ico, .css, .js, .mp3, .mp4, .avi, .mov, .woff, .woff2, .ttf, .xml, .json, .rss]
+
+# File types the fetch chain reads as text (crawl/ and links/office.py): Excel (.xlsx), CSV and Word (.docx).
+readable_formats:
+  Excel: [.xlsx, .xlsm, .csv]
+  Word: [.docx]
+
+# File types nothing here can read. They are recorded as "not read: needs human read". They block a complete
+# crawl only when they sit on a high-priority topic page (a page of a `topic: true` type) or are one.
+unread_formats:
+  Excel (old format): [.xls]
+  Word (old format): [.doc, .odt, .rtf]
+  Presentation: [.ppt, .pptx]
+  Archive: [.zip, .rar, .7z]
+
+# Words that mark a link to the English version of a page (for a menu written in another language)
+english_alternate:
+  text: [english, eng, en]
+  path_segments: [en, english]

@@ -23,7 +23,7 @@ from openpyxl import load_workbook  # noqa: E402
 
 from asics_agent.categories import category_settings  # noqa: E402
 from asics_agent.config import get_settings  # noqa: E402
-from asics_agent.scoring.score_levels import score_levels  # noqa: E402
+from asics_agent.scoring.score_levels import scale_for, score_levels  # noqa: E402
 from asics_agent.scoring.template_import import read_structures  # noqa: E402
 
 CSV = ROOT / "docs" / "AI_COVERAGE.csv"
@@ -64,7 +64,7 @@ def build() -> tuple[list[str], list[dict]]:
             typed = not (s.score_is_formula or s.inputs) and s.max_score is not None
             if typed:
                 rule = score_levels(
-                    row["detailed_methodology"], s.max_score, settings.scale_levels_to_max
+                    row["detailed_methodology"], s.max_score, scale_for(settings, code)
                 )
                 row["score_levels"] = rule.describe()
                 if rule.mismatch:

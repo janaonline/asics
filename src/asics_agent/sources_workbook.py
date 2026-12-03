@@ -393,6 +393,38 @@ def read_sources_workbook(path: Path, cache_dir: Path):
     return parastatals, citations, issues
 
 
+SITE_PAGES_SHEET = "Site Pages"
+
+
+def _write_site_pages(wb, workspace: Path) -> None:
+    """The Site Pages sheet: every page the site crawl knows, one block per agency (crawl/run.py). The
+    crawl state files in `<workspace>/crawl/` are the source; with none, the sheet is left out, so a
+    workbook of a city that was never crawled looks as it always did."""
+    from asics_agent.crawl import run as crawl_run
+    from asics_agent.crawl.state import CrawlState
+
+    rows = []
+    for db_path in sorted((workspace / "crawl").glob("*.db")):
+        db = CrawlState(db_path)
+        try:
+            rows += [(db_path.stem, *r) for r in crawl_run.site_page_rows(db)]
+        finally:
+            db.close()
+    if not rows:
+        return
+    names = ["Parastatal", *crawl_run.SITE_PAGES_COLUMNS]
+    columns = [(n, []) for n in names]
+    ws = _new_sheet(
+        wb, SITE_PAGES_SHEET, columns, {"URL": 55, "Title": 40, "Page Type": 28, "Note": 50}
+    )
+    _write_rows(
+        ws,
+        columns,
+        [((r[0], r[1]), dict(zip(names, r, strict=True))) for r in rows],
+        ["Parastatal", "URL"],
+    )
+
+
 def write_sources_workbook(
     path: Path,
     city_name: str,
@@ -535,6 +567,8 @@ def write_sources_workbook(
     _add_dropdown(ws, mapping["Use for Answers?"], ["Yes", "No"])
     _add_dropdown(ws, mapping["Cut-off Check"], ["ok", "later", "unknown", "Bill-draft"])
     _add_dropdown(ws, mapping[HUMAN_VERIFIED], ["Yes", "No"])
+
+    _write_site_pages(wb, out_dir)
 
     ws = _new_sheet(
         wb, COVERAGE_SHEET, COVERAGE_COLUMNS, {"Question": 60, "Citations": 30, "Coverage": 40}

@@ -25,7 +25,9 @@ Your searches and page fetches are limited, so spend them in this order and stop
   0. For an agency with NO parent Act ("Legal basis" in the message): [CONSTITUTION] first - its
      memorandum and articles of association, certificate of incorporation, or the government
      order / board resolution that set it up. A general Companies Act or Societies Registration
-     Act is NOT its constitution document. Do not spend searches on a parent Act for it.
+     Act is NOT its constitution document. Do not spend searches on a parent Act for it. For the
+     budget and accounts questions (SC 6, SC 7) a company also needs [NOTIFICATION] (the State
+     notification or order that set it up) and [GENERAL-LAW] (the Companies Act it is set up under).
   1. [ACT] full text on an allowed domain (the state legislation/gazette portal, India Code
      full-text PDF, the agency's own site), then [RULES] and [AMEND].
   2. [ULG-LAW] and [TCP] - most relationship questions (UPD 1-2, DPG 1) cannot be answered
@@ -49,7 +51,9 @@ FAOLEX, Wikipedia, news).
 EVIDENCE TAGS (start every "useful_for" with the tag in brackets):
 - Identity: [IDENTITY] mandate and functions. [CONSTITUTION] the constitution document of an
   agency with no parent Act: MoA/AoA, certificate of incorporation, constituting GO or board
-  resolution (for a company or society only).
+  resolution (for a company or society only). [NOTIFICATION] the State notification or order that
+  set up the agency (a company's incorporation order, for SC 6 and SC 7). [GENERAL-LAW] the general
+  law a company or society is set up under (the Companies Act, the Societies Registration Act).
 - Legal stack (read the WHOLE stack, never stop at the Act):
   [ACT] parent Act (say the version and its date); [AMEND] amendments, incl. recent city-government changes;
   [RULES] rules made under the Act or under the constituting law (tenure, board, procedure,

@@ -405,7 +405,7 @@ def test_a_flagged_page_does_not_complete_the_site_crawl(tmp_path, agency):
         update={"url": "https://www.sample-board.in/budget"}
     )
     gate = sr.check(sr.required_for("SC 6b"), agency, [home, page])
-    assert gate.missing == ["SITECRAWL"]  # no complete crawl: the flagged page cannot stand in
+    assert gate.missing[0] == "SITECRAWL"  # no complete crawl: the flagged page cannot stand in
 
 
 # -- Step 2: the mark, the pinning order and the status --------------------------------------------

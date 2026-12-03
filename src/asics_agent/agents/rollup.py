@@ -4,6 +4,7 @@ Source prompt: "Do not calculate scores unless the workbook methodology explicit
 requires it."
 """
 
+from asics_agent import reason_codes
 from asics_agent.models import Answer, Question
 
 
@@ -27,6 +28,7 @@ def compute_rollups(
                         parastatal_id=parastatal_id,
                         question_id=qid,
                         status="Human Verification Required",
+                        blank_reason=reason_codes.LEFT_FOR_PERSON,
                         source_used="Sub-indicators",
                         notes="Not computed: the methodology does not state how sub-questions "
                         f"({', '.join(children)}) are combined. Review them and score manually.",
@@ -48,6 +50,7 @@ def compute_rollups(
                     question_id=qid,
                     proposed_score=sum(a.proposed_score for a in scored) if scored else None,
                     status="Computed from Sub-indicators" if complete else "Partially Answered",
+                    blank_reason="" if scored else reason_codes.LEFT_FOR_PERSON,
                     source_used="Sub-indicators",
                     answer=f"Sum of applicable sub-indicators (maximum {max_total:g} of "
                     f"{mq.max_score or 0:g} for this parastatal type).",

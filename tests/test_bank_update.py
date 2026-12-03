@@ -46,15 +46,16 @@ def earlier_bank():
 # -- what changed, per question --------------------------------------------------------------------
 def test_the_bank_knows_which_questions_changed_since_the_archived_one():
     ctx = context_for(category_settings(get_settings(), "parastatal"))
-    assert len(ctx.changed) == 35
-    assert {"DPG 1a", "DPG 6", "DPG 4", "UPD 1a", "UPD 2a", "SC 6a", "SC 12a"} <= set(ctx.changed)
+    changed = ctx.changed_for("9d2acfb3")  # the bank the people's scores were made against
+    assert len(changed) == 35
+    assert {"DPG 1a", "DPG 6", "DPG 4", "UPD 1a", "UPD 2a", "SC 6a", "SC 12a"} <= set(changed)
     assert (
-        "UPD 1b" in ctx.changed and "DPG 1b" not in ctx.changed
+        "UPD 1b" in changed and "DPG 1b" not in changed
     )  # 1b's methodology changed; DPG 1b did not
-    assert is_substantive(ctx.changed["DPG 1a"]) and is_substantive(ctx.changed["DPG 6"])
-    assert not is_substantive(ctx.changed["UPD 2a"])  # wording and applicability only
-    assert ctx.changed["UPD 2a"] == ["question wording", "applicability"]
-    substantive = sorted(c for c, f in ctx.changed.items() if is_substantive(f))
+    assert is_substantive(changed["DPG 1a"]) and is_substantive(changed["DPG 6"])
+    assert not is_substantive(changed["UPD 2a"])  # wording and applicability only
+    assert changed["UPD 2a"] == ["question wording", "applicability"]
+    substantive = sorted(c for c, f in changed.items() if is_substantive(f))
     assert substantive == sorted(
         [
             "UPD 1a",
@@ -72,7 +73,7 @@ def test_the_bank_knows_which_questions_changed_since_the_archived_one():
         ]
     )
     # the five new questions are new, not changed
-    assert not [c for c in ctx.changed if c in {"DPG 4a", "DPG 4b", "DPG 4c", "DPG 4d", "DPG 4e"}]
+    assert not [c for c in changed if c in {"DPG 4a", "DPG 4b", "DPG 4c", "DPG 4d", "DPG 4e"}]
 
 
 def test_changed_fields_ignores_spacing_and_capitals():

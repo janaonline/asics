@@ -6,11 +6,14 @@ Step 2 (Answers): every question has a status and useful notes, and every answer
 Citation Sheet row that exists, is marked for use, and is verified.
 """
 
+import collections
 import re
 from pathlib import Path
 
+from asics_agent import reason_codes
 from asics_agent.links.accessibility import content_problem, is_india_code
 from asics_agent.models import Answer, Issue, Source
+from asics_agent.scoring.tolerance import SUM_TOLERANCE
 
 GENERIC_NOTES = re.compile(r"^\s*(source checked|checked|n/?a|ok|done|verified)\.?\s*$", re.I)
 
@@ -76,10 +79,49 @@ def qa_sources(sources: list[Source], tool_urls: set[str]) -> list[Issue]:
     return issues
 
 
+CITATION_ID = re.compile(r"[A-Z][A-Z0-9]*-\d+")
+_OTHER_IDS = re.compile(
+    r"(?:ALSO:|Other sources used:)\s*(.+?)(?=\s*(?:CONFIRM:|SCORE-BLANK:|RTI-TARGET:|SCALE-MISMATCH|"
+    r"Reviewer to capture)|$)",
+    re.S,
+)
+
+
+def citations_used(a: Answer) -> list[str]:
+    """Every Citation ID an answer relies on: the main one and the ids its Notes name as other sources."""
+    ids = [a.citation_id] if a.citation_id else []
+    for m in _OTHER_IDS.finditer(a.notes or ""):
+        ids += CITATION_ID.findall(m.group(1))
+    return list(dict.fromkeys(ids))
+
+
+def score_consistency(status: str, score, band: str, reason: str, max_score=None) -> list[str]:
+    """What is inconsistent between a row's Status, band and score (S3-04); empty when it is consistent."""
+    found = []
+    if score is None:
+        if status.startswith("Answered") and band and not reason:
+            found.append(
+                f'is Answered with the band "{band}" but has no score and no reason for it'
+            )
+    else:
+        if status in ("Insufficient Evidence", "Not Applicable"):
+            found.append(f"has the status {status} but a score of {float(score):g}")
+        if float(score) < -SUM_TOLERANCE:
+            found.append(f"has a negative score ({float(score):g})")
+        if max_score is not None and float(score) > max_score + SUM_TOLERANCE:
+            found.append(f"has a score ({float(score):g}) above the Max Score ({max_score:g})")
+    return found
+
+
 def qa_answers(
-    answers: list[Answer], citations: list[Source], applicability: dict[str, list[str]]
+    answers: list[Answer],
+    citations: list[Source],
+    applicability: dict[str, list[str]],
+    questions: dict | None = None,
 ) -> list[Issue]:
     issues: list[Issue] = []
+    every = {s.citation_id for s in citations}
+    reasons: collections.Counter = collections.Counter()
     usable = {
         s.citation_id: s
         for s in citations
@@ -95,6 +137,35 @@ def qa_answers(
                 continue
             if not a.status:
                 _flag(issues, "error", "This question has no Status.", ref)
+            q = (questions or {}).get(qid)
+            for problem in score_consistency(
+                a.status,
+                a.proposed_score,
+                a.rubric_band,
+                a.blank_reason,
+                getattr(q, "max_score", None),
+            ):
+                _flag(issues, "error", f"This row {problem}.", ref)
+            for cid in citations_used(a):
+                if cid not in every:
+                    _flag(
+                        issues,
+                        "error",
+                        f"The answer uses {cid}, which is not in the Citation Sheet.",
+                        ref,
+                    )
+            if a.proposed_score is None and a.status != "Not Applicable":
+                if a.blank_reason:
+                    reasons[a.blank_reason] += 1
+                else:
+                    reasons[reason_codes.FINAL_CHECK] += 1
+                    _flag(
+                        issues,
+                        "warning",
+                        f"Final check: the score is blank and no reason is recorded ({a.status}). "
+                        "A person should look at it.",
+                        ref,
+                    )
             if len(a.notes.strip()) < 30 or GENERIC_NOTES.match(a.notes):
                 _flag(issues, "error", "This question's Notes are missing or too vague.", ref)
             if a.source_used == "Sub-indicators":
@@ -117,6 +188,8 @@ def qa_answers(
                 )
             if a.status.startswith("Answered") and not a.citation_id:
                 _flag(issues, "error", "Marked as answered but doesn't name its Citation ID.", ref)
+    for line in reason_codes.reason_summary(reasons):
+        _flag(issues, "info", line)
     if not any(i.severity == "error" for i in issues):
         _flag(
             issues,

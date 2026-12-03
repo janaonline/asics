@@ -127,7 +127,8 @@ def test_rules_against_the_templates_question_index():
     """The only differences from the templates' Question_Index (columns J-L) are the questions
     the four Yes/No flags decide: the templates mark them applicable to every type."""
     expected = expected_questions()
-    labels = {t.label: t.code for t in PARASTATAL_TYPES}
+    # the team's templates keep their own names ("Water Supply Entity", "Public Bus Transport Operator")
+    labels = {name: t.code for t in PARASTATAL_TYPES for name in (t.label, *t.old_labels)}
     questions = {c: q(c, w["applicability"]) for c, w in expected.items()}
     flagged = {
         c

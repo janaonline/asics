@@ -27,15 +27,15 @@ PARASTATAL_TYPES: tuple[ParastatalTypeDef, ...] = (
     ParastatalTypeDef("development_authority", "Development Authority"),
     ParastatalTypeDef(
         "water_supply_entity",
-        "Water Supply Entity",
+        "Water Supply entity",
         old_codes=("water_supply_board",),
-        old_labels=("Water supply board",),
+        old_labels=("Water supply board", "Water Supply Entity"),
     ),
     ParastatalTypeDef(
         "public_bus_transport_operator",
-        "Public Bus Transport Operator",
+        "Public Bus Transport entity",
         old_codes=("transport_corporation",),
-        old_labels=("Transport corporation",),
+        old_labels=("Transport corporation", "Public Bus Transport Operator"),
     ),
     ParastatalTypeDef("other", "Other"),
 )

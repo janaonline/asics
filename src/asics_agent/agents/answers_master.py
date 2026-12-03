@@ -174,7 +174,7 @@ def build_answers_graph(
         issues = list(state.get("issues", []))
         if not state.get("skip_research"):
             issues = focus_on_selected(issues, state["questions"], set(selected_ids))
-            issues += qa_answers(all_answers, citations, applicability)
+            issues += qa_answers(all_answers, citations, applicability, state["questions"])
 
         workbook = write_workbook(
             # A standalone question bank is the starting workbook; a bank that is one sheet

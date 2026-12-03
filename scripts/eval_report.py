@@ -36,9 +36,10 @@ from asics_agent.agent_setup import fingerprint
 from asics_agent.categories import category_settings, load_bank
 from asics_agent.config import PROJECT_ROOT, Settings, get_settings
 from asics_agent.scoring import compare_run as cr
-from asics_agent.scoring.compare import SAME_SCORE, normalise_url
+from asics_agent.scoring.compare import normalise_url
 from asics_agent.scoring.human_merge import apply_provenance
 from asics_agent.scoring.phase2 import phase2_status
+from asics_agent.scoring.tolerance import close
 from asics_agent.sources_workbook import read_sources_workbook, sources_path, workspace_for
 from asics_agent.workbook import canonical_header, is_scoring_sheet
 
@@ -158,7 +159,7 @@ def score_metrics(pairs: list[tuple[float, float | None]]) -> dict:
     """pairs of (human score, AI score or None)."""
     n = len(pairs)
     scored = [(h, a) for h, a in pairs if a is not None]
-    agree = [1 for h, a in scored if abs(float(a) - float(h)) < SAME_SCORE]
+    agree = [1 for h, a in scored if close(a, h)]
     false0 = [1 for h, a in scored if float(a) == 0 and float(h) > 0]
     return {
         "human_scored": n,
@@ -168,6 +169,67 @@ def score_metrics(pairs: list[tuple[float, float | None]]) -> dict:
         else "-",
         "false_zeros": len(false0),
     }
+
+
+def points_off(human, ai) -> float | None:
+    """AI minus person (+ means the AI scored higher); None when the AI left the row blank."""
+    return None if ai is None else round(float(ai) - float(human), 4)
+
+
+def match_text(human, ai) -> str:
+    """Yes / No (within the 0.02 tolerance); "" when the AI left the row blank."""
+    return "" if ai is None else ("Yes" if close(ai, human) else "No")
+
+
+def error_stats(pairs: list[tuple[float, float | None]]) -> dict:
+    """Over the rows the AI scored: how many, the mean absolute error and the mean signed error
+    (AI minus person; + means the AI is higher on average)."""
+    diffs = [float(a) - float(h) for h, a in pairs if a is not None]
+    if not diffs:
+        return {"count": 0, "mean_abs": None, "mean_signed": None}
+    return {
+        "count": len(diffs),
+        "mean_abs": round(sum(abs(d) for d in diffs) / len(diffs), 3),
+        "mean_signed": round(sum(diffs) / len(diffs), 3),
+    }
+
+
+def row_results(rows: list[dict], data: dict) -> list[dict]:
+    """One entry per eval row with the person's score, each step's score, Match and Points off."""
+    out = []
+    for r in rows:
+        c = data["cities"][r["city"]]
+        cmp_row = c["rows"].get((r["parastatal"], r["question"]))
+        s2 = c["step2"].get((r["parastatal"], r["question"]), {}).get("score")
+        s3 = cmp_row.ai_score if cmp_row is not None and cmp_row.ai_score_from == "Step 3" else None
+        h = r["human_score"]
+        out.append(
+            {
+                "city": r["city"],
+                "parastatal": r["parastatal"],
+                "question": r["question"],
+                "section": r["section"],
+                "split": r["split"],
+                "methodology_changed": "Yes" if r.get("methodology_changed") else "",
+                "human": h,
+                "step2": s2,
+                "step2_match": match_text(h, s2),
+                "step2_off": points_off(h, s2),
+                "step3": s3,
+                "step3_match": match_text(h, s3),
+                "step3_off": points_off(h, s3),
+            }
+        )
+    return out
+
+
+def error_groups(results: list[dict]) -> list[tuple[str, str, list[dict]]]:
+    """(level, group, rows): overall, then per city, then per section."""
+    groups = [("Overall", "all", results)]
+    for key, level in (("city", "City"), ("section", "Section")):
+        for g in sorted({r[key] for r in results}):
+            groups.append((level, g, [r for r in results if r[key] == g]))
+    return groups
 
 
 def acquisition(rows: list[dict], data: dict) -> dict:
@@ -368,6 +430,70 @@ def write_results(
                         m["false_zeros"],
                     ]
                 )
+    results = row_results(rows, data)
+    ws = wb.create_sheet("Rows")
+    ws.append(
+        [
+            "City",
+            "Agency",
+            "Question",
+            "Section",
+            "Split",
+            "Question changed",
+            "Person's score",
+            "Step 2 score",
+            "Step 2 Match",
+            "Step 2 Points off",
+            "Step 3 score",
+            "Step 3 Match",
+            "Step 3 Points off",
+        ]
+    )
+    for c in ws[1]:
+        c.font = Font(bold=True)
+    for r in results:
+        ws.append(
+            [
+                r["city"],
+                r["parastatal"],
+                r["question"],
+                r["section"],
+                r["split"],
+                r["methodology_changed"],
+                r["human"],
+                r["step2"],
+                r["step2_match"],
+                r["step2_off"],
+                r["step3"],
+                r["step3_match"],
+                r["step3_off"],
+            ]
+        )
+    ws.freeze_panes = "D2"
+    ws = wb.create_sheet("Average error")
+    ws.append(
+        [
+            "Level",
+            "Group",
+            "Step",
+            "Rows the AI scored",
+            "Average error (absolute)",
+            "Average error (signed, AI - person)",
+        ]
+    )
+    for c in ws[1]:
+        c.font = Font(bold=True)
+    for level, g, sub in error_groups(results):
+        for step, key in (("Step 2", "step2"), ("Step 3", "step3")):
+            e = error_stats([(r["human"], r[key]) for r in sub])
+            ws.append([level, g, step, e["count"], e["mean_abs"], e["mean_signed"]])
+    ws.append([])
+    ws.append(
+        [
+            "Match is Yes when the AI and the person differ by at most 0.02. Points off and the signed error are AI minus person: "
+            "+ means the AI scored higher. Only rows the AI scored are counted."
+        ]
+    )
     ws = wb.create_sheet("Runs (cost and time)")
     ws.append(["Usage file", "Step", "Cities", "US$", "Minutes"])
     for r in runs:

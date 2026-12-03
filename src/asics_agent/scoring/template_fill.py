@@ -211,6 +211,7 @@ class AITemplate:
         self.specs: dict[str, SheetSpec] = read_structures(self.wb)
         self.section = section_of(self.specs)
         self.index, self.index_types = read_question_index(self.wb)
+        self.index_type_names = _type_headers(self.wb)
         self.rows: dict[str, dict[tuple[str, str], int]] = {}
         self.added_rows = 0
         self.problems: list[str] = []
@@ -312,13 +313,26 @@ class AITemplate:
         self._clone_row(ws, r2, new, c1, c2)
         ws.cell(new, cols["city"], city)
         ws.cell(new, cols["parastatalname"], who)
-        ws.cell(new, cols["parastataltype"], type_label)
+        # the team's template matches the type against the headers of its Question_Index: write ITS name for
+        # the type (the app's own label may differ, e.g. "Public Bus Transport entity")
+        ws.cell(new, cols["parastataltype"], self.template_type_name(type_label))
         ws.cell(new, cols["active"], "Y")
         if "notesorsource" in cols:
             ws.cell(new, cols["notesorsource"], self.config_note)
         self._ensure_city(ws, city)
         self.dirty = True
         return problems
+
+    def template_type_name(self, type_label: str) -> str:
+        """The name this template's Question_Index gives a parastatal type (its own header text), else the
+        label as it was given."""
+        from asics_agent.parastatal_types import canonical_type
+
+        code = canonical_type(type_label)
+        for name in self.index_type_names:
+            if canonical_type(name) == code:
+                return name
+        return type_label
 
     def _type_known(self, type_label: str) -> bool:
         from asics_agent.parastatal_types import canonical_type
@@ -492,6 +506,20 @@ def archive_prior(path: Path, sidecars: list[Path], day: str | None = None) -> P
         if side.exists():
             shutil.copyfile(side, folder / (target.stem + side.name[len(path.stem) :]))
     return target
+
+
+def _type_headers(wb) -> list[str]:
+    """The header texts of the Question_Index columns that name a parastatal type ("Water Supply Entity")."""
+    from asics_agent.parastatal_types import PARASTATAL_TYPES, canonical_type
+
+    name = next((n for n in wb.sheetnames if _key(n) == "questionindex"), None)
+    if name is None:
+        return []
+    known = {t.code for t in PARASTATAL_TYPES}
+    for row in wb[name].iter_rows(min_row=1, max_row=20, values_only=True):
+        if any(_key(c) == "questioncode" for c in row):
+            return [_text(c) for c in row if _text(c) and canonical_type(_text(c)) in known]
+    return []
 
 
 def open_ai_template(path: Path, template: Path, carry_over=None) -> tuple[AITemplate, list[str]]:

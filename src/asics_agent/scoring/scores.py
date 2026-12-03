@@ -20,6 +20,7 @@ from openpyxl.utils import get_column_letter
 from asics_agent.legacy_names import current_label
 from asics_agent.scoring.human import city_of
 from asics_agent.scoring.template import CategoryTemplate
+from asics_agent.scoring.tolerance import close
 
 _HEAD = PatternFill("solid", fgColor="DDE7F0")
 _PROVISIONAL = PatternFill("solid", fgColor="FFF6D5")
@@ -201,7 +202,7 @@ def build_results(
                     _round(p),
                     _round(a),
                     round(a - p, 2) if both else None,
-                    ("Yes" if abs(a - p) < 1e-9 else "No")
+                    ("Yes" if close(a, p) else "No")
                     if both
                     else ("Yes" if p == a and p in ("NA",) else None),
                 ]
@@ -227,7 +228,7 @@ def agreement(people: CategoryScores, ai: CategoryScores, leaf_codes: set[str]) 
     ]
     both = [(p, a) for p, a in pairs if isinstance(p, float) and isinstance(a, float)]
     people_only = sum(1 for p, a in pairs if isinstance(p, float) and not isinstance(a, float))
-    same = sum(1 for p, a in both if abs(p - a) < 1e-9)
+    same = sum(1 for p, a in both if close(p, a))
     return {
         "Category": people.scoring_code,
         "Scored by both": len(both),

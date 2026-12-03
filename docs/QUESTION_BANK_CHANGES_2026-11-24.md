@@ -597,3 +597,22 @@ The two documents are `docs/ASICS_Scoring_Guide.docx` (30 paragraphs) and `docs/
 - "Main question (MQ): Sum of its applicable sub-questions, scaled to the MQ's maximum (usually 10).": still true; DPG 4 is now such a main question (five sub-questions of 2 points).
 - "Question (SQ) ... Enter your score in your score (yellow) in points, from 0 to the row's Max score": add that for DPG 4a to 4e the Max score is 2 although the methodology lists 5 / 2.5 / 0 (decision 1 above), and that DPG 6 takes 0, 5 or 10.
 - Both documents say "vertical" where the app now says "category" (an earlier rename, not part of this update).
+
+
+## 5. Errors the Master Fix List named in the question bank: do they still exist? (1 Dec 2026)
+
+Checked against the bank as it is now. **The bank was not changed**: this is a list for the programme team to fix in
+the methodology workbook.
+
+| Question | Master Fix List said | In the bank now | Still there? |
+|---|---|---|---|
+| UPD 1a | levels scaled to 10 against a Max Score of 5 | levels 5 / 2.5 / 0, Max Score 5 | **No**, fixed in the 24 Nov methodology |
+| UPD 1b | "Score 10" against a Max Score of 5 | "Score 5" / "Score 0", Max Score 5 | **No**, fixed |
+| DPG 7c | "Score 3" against 3.33 | the methodology still says "Score 3"; Max Score 3.33 | **Yes** |
+| SC 12a | out of 10 against a Max Score of 5 | "the Indian city with the highest staff per lakh population scores 10 ... capped at 10"; Max Score 5 | **Yes** |
+
+Team answers recorded 1 Dec 2026: DPG 4a to 4e scaled to 2 / 1 / 0 (five questions only); their Evidence is the
+parastatal's enabling legislation; DPG 4 aggregates five components; DPG 7's 9.99 counts as 10; SC 6a, 6b, 7a, 7b
+need the Act and rules (statutory agency) or the State notification, MoA/AoA and Companies Act (company); the type
+labels are "Water Supply entity" and "Public Bus Transport entity". The bank wording for DPG 4 and DPG 4a to 4e is
+applied from `data/bank_text_overrides.yaml` at build time (so a rebuild from the team's file keeps it).
