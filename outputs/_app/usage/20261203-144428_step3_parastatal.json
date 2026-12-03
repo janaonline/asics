@@ -1,0 +1,41 @@
+{
+  "kind": "run",
+  "step": 3,
+  "category": "parastatal",
+  "category_title": "Parastatal",
+  "label": "Step 3 \u00b7 AI scoring \u00b7 PARASTATAL \u00b7 Bengaluru, Bhubaneswar",
+  "cities": [
+    "Bengaluru",
+    "Bhubaneswar"
+  ],
+  "work": 262,
+  "unit": "row",
+  "started": "2026-12-03T14:40:28",
+  "finished": "2026-12-03T14:44:28",
+  "group": null,
+  "total_usd": 5.8477,
+  "by_model": {
+    "claude-sonnet-5-5": {
+      "calls": 229,
+      "input": 734,
+      "cache_read": 3193415,
+      "cache_write": 1664872,
+      "output": 104541,
+      "searches": 0,
+      "fetches": 0,
+      "usd": 5.847741
+    }
+  },
+  "by_agent": {
+    "question-scorer \u00b7 claude-sonnet-5-5": {
+      "calls": 229,
+      "input": 734,
+      "cache_read": 3193415,
+      "cache_write": 1664872,
+      "output": 104541,
+      "searches": 0,
+      "fetches": 0,
+      "usd": 5.847741
+    }
+  }
+}
