@@ -44,14 +44,89 @@ def human_files(settings) -> list[Path]:
     return sorted(p for p in folder.glob("*.xlsx") if not p.name.startswith(("~", ".")))
 
 
-def ai_files(settings) -> list[Path]:
-    """The AI's copies of the category's templates that exist."""
+DRAFT, FINAL = "draft", "final"
+
+
+def ai_files(settings, source: str = DRAFT) -> list[Path]:
+    """The AI's copies of the category's templates that exist (source "draft": scoring/<year>/ai). With source
+    "final" a section's Final file (scoring/<year>/final, made by the Reviews page) is used where there is one,
+    else the AI's file for that section."""
+    from asics_agent.scoring.final import final_path
+
     found = []
     for section in template_sections(settings.scoring_templates):
         path = ai_path(settings.scoring_dir, settings.scoring_code, section)
+        if source == FINAL:
+            done = final_path(settings.scoring_dir, settings.scoring_code, section)
+            if done.exists():
+                found.append(done)
+                continue
         if path.exists():
             found.append(path)
     return found
+
+
+@dataclass
+class FinalState:
+    """Is there a Final scoring set to show, and is it current?"""
+
+    available: bool = False  # a Final file for every section that has an AI file
+    current: bool = False  # and none of them is older than its AI file
+    reason: str = ""  # why Final is not the default, in plain words
+    files: list = field(default_factory=list)
+
+    @property
+    def usable(self) -> bool:
+        return self.available and self.current
+
+
+def final_state(settings) -> FinalState:
+    """The Final files against the AI files: Final is the default on the Scores page only when every section with
+    an AI file has a Final file and each Final file is not older than its AI file (Step 3 ran after the review
+    otherwise, and the review no longer matches the draft)."""
+    from asics_agent.scoring.final import final_path
+
+    state = FinalState()
+    ai_sections, missing, older = [], [], []
+    for section in template_sections(settings.scoring_templates):
+        ai = ai_path(settings.scoring_dir, settings.scoring_code, section)
+        if not ai.exists():
+            continue
+        ai_sections.append(section)
+        done = final_path(settings.scoring_dir, settings.scoring_code, section)
+        if done.exists():
+            state.files.append(done)
+            if done.stat().st_mtime < ai.stat().st_mtime:
+                older.append(done.name)
+        else:
+            missing.append(section)
+    if not state.files:
+        state.reason = "No Final scoring file yet (Reviews page: Write the Final files)."
+        return state
+    state.available = not missing
+    if missing:
+        state.reason = f"Final files are missing for {', '.join(missing)}."
+    elif older:
+        state.reason = (
+            f"{', '.join(older)} is older than the AI file (Step 3 ran after the review), so Draft is shown by "
+            "default. Write the Final files again on the Reviews page."
+        )
+    state.current = state.available and not older
+    return state
+
+
+def default_source(settings) -> str:
+    """Final when a current Final set exists, else Draft."""
+    return FINAL if final_state(settings).usable else DRAFT
+
+
+def _info(path: Path) -> dict:
+    """The record next to an AI scoring file. A Final file made before records were written has none: its AI
+    file's record stands in (they share the template and the bank)."""
+    info = read_info(path)
+    if info or path.parent.name != "final":
+        return info
+    return read_info(path.parent.parent / "ai" / path.name.replace("_FINAL.xlsx", "_AI.xlsx"))
 
 
 def compare_dir(settings) -> Path:
@@ -84,7 +159,7 @@ def stale_sides(
     sides = set()
     if answers is not None and bv.version_note(_recorded(answers, False), current):
         sides.add("step2")
-    if any(bv.version_note(read_info(p).get("bank_version"), current) for p in ais):
+    if any(bv.version_note(_info(p).get("bank_version"), current) for p in ais):
         sides.add("step3")
     if humans and settings.scoring_templates:
         from asics_agent.scoring.human_merge import read_merge_info
@@ -108,7 +183,7 @@ def side_changes(settings, answers, ais, humans, stale: set, ctx) -> dict:
     if "step2" in stale:
         out["step2"] = ctx.changed_for(_recorded_key(_recorded(answers, False)))
     if "step3" in stale:
-        keys = [_recorded_key(read_info(p).get("bank_version")) for p in ais]
+        keys = [_recorded_key(_info(p).get("bank_version")) for p in ais]
         merged: dict = {}
         for k in keys:
             for code, fields in ctx.changed_for(k).items():
@@ -139,7 +214,7 @@ def version_notes(settings, answers: Path | None, ais: list[Path], humans: list[
             notes.append(f"Step 2 answers ({answers.name}): {note}")
     templates = {s: p for s, p in template_sections(settings.scoring_templates).items()}
     for path in ais:
-        info = read_info(path)
+        info = _info(path)
         note = bv.version_note(info.get("bank_version"), current)
         if note:
             notes.append(f"The AI's file ({path.name}): {note}")
@@ -225,6 +300,7 @@ def build_inputs(
     ai_workbook: Path | None = None,
     ai_runs: Path | None = None,
     human_paths: list[Path] | None = None,
+    ai_source: str = DRAFT,
 ) -> cmp.CityInputs:
     """The inputs of one city's comparison. `city` is a CityConfig of the register."""
     ulg = settings.unit == "ulg"
@@ -260,7 +336,7 @@ def build_inputs(
     elif not status.ready and status.answers == answers:
         notes.append(status.reason)
     templates_scored = bool(settings.scoring_templates)
-    ais = ai_files(settings) if templates_scored else []
+    ais = ai_files(settings, ai_source) if templates_scored else []
     if templates_scored:
         reads = ai_reads if ai_reads is not None else read_human(ais, "AI")
         step3 = cmp.step3_from_templates(reads)
@@ -321,6 +397,7 @@ class ViewData:
     notes: list[str] = field(default_factory=list)
     reports: list[str] = field(default_factory=list)  # what was read and ignored, per file
     not_in_register: bool = False  # a city only the people's files know
+    source: str = DRAFT  # which AI side is shown: "draft" (scoring/<year>/ai) or "final" (after review)
 
 
 def unregistered_places(settings) -> list[dict]:
@@ -361,13 +438,15 @@ def find_city(settings, name: str):
     )
 
 
-def load_view(settings, city_name: str, human_paths: list[Path] | None = None) -> ViewData:
+def load_view(
+    settings, city_name: str, human_paths: list[Path] | None = None, source: str = DRAFT
+) -> ViewData:
     """Read the people's and the AI's files for a city and build the consolidated tables and the
     comparison. Read-only: no file is changed."""
-    out = ViewData(city_name)
+    out = ViewData(city_name, source=source)
     out.not_in_register = find_city(settings, city_name) is None
     out.human_paths = human_paths if human_paths is not None else human_files(settings)
-    out.ai_paths = ai_files(settings)
+    out.ai_paths = ai_files(settings, source)
     cache = settings.scoring_dir / ".cache"
     city = find_city_or_unregistered(settings, city_name)
     humans = read_human(out.human_paths)
@@ -386,8 +465,9 @@ def load_view(settings, city_name: str, human_paths: list[Path] | None = None) -
     out.tables = cons.consolidated(people, ai)
     out.notes += cons.note_lines(people, ai)
     out.comparison = compare_city_files(
-        settings, city, humans, human_paths=out.human_paths, ai_reads=ais
+        settings, city, humans, human_paths=out.human_paths, ai_reads=ais, ai_source=source
     )
+    out.comparison.ai_source = source
     out.notes += out.comparison.notes
     return out
 
@@ -396,5 +476,6 @@ def comparison_workbook(settings, view: ViewData, min_rows: int = cmp.MIN_ROWS) 
     """Write the city's compare workbook (what scripts/compare_human_ai.py writes) and return it."""
     if view.comparison is None:
         return None
-    path = compare_dir(settings) / f"{view.city.replace(' ', '_')}_human_vs_ai.xlsx"
+    side = "final" if view.source == FINAL else "ai"
+    path = compare_dir(settings) / f"{view.city.replace(' ', '_')}_human_vs_{side}.xlsx"
     return cmp.write_comparison(view.comparison, path, min_rows, extra=view.tables)

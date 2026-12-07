@@ -11,6 +11,7 @@ import pandas as pd
 import streamlit as st
 
 from asics_agent import eval_view
+from asics_agent.frames import arrow_safe
 
 COLUMNS = {
     "level": "Level",
@@ -27,7 +28,7 @@ COLUMNS = {
 
 
 def _frame(table: list[dict]) -> pd.DataFrame:
-    return pd.DataFrame(table)[list(COLUMNS)].rename(columns=COLUMNS)
+    return arrow_safe(pd.DataFrame(table)[list(COLUMNS)].rename(columns=COLUMNS))
 
 
 def render(settings, open_file=None) -> None:
@@ -65,21 +66,55 @@ def render(settings, open_file=None) -> None:
             key="eval_strict_ai",
         )
         strict_ai = sets[stamp]
-    if not st.button("Run the report", type="primary", key="eval_run"):
+    if st.button("Run the report", type="primary", key="eval_run"):
+        target = settings.scoring_dir / "evals" / f"eval_results_{datetime.now():%Y%m%d}.xlsx"
+        with st.spinner("Running the report (no model call)…"):
+            st.session_state["eval_result"] = eval_view.compute(
+                settings,
+                strict_runs=chosen["strict"],
+                draft_runs=chosen["draft"],
+                strict_ai=strict_ai or None,
+                write_to=target,
+            )
+            st.session_state["eval_at"] = datetime.now()
+    result = st.session_state.get("eval_result")
+    if result is None:
         st.caption(
             "Press Run the report to read the files, show the tables and write the Excel report (about a minute)."
         )
         return
-    target = settings.scoring_dir / "evals" / f"eval_results_{datetime.now():%Y%m%d}.xlsx"
-    with st.spinner("Running the report (no model call)…"):
-        result = eval_view.compute(
-            settings,
-            strict_runs=chosen["strict"],
-            draft_runs=chosen["draft"],
-            strict_ai=strict_ai or None,
-            write_to=target,
-        )
     st.success(f"Done. The Excel report is {result['excel']}.")
+    _headline(result.get("citation_coverage"))
+    tables, rows_tab, citations_tab = st.tabs(["Numbers", "Rows", "Citations"])
+    with tables:
+        _numbers(result)
+    with rows_tab:
+        _rows(result.get("row_view") or [])
+    with citations_tab:
+        _citations(result.get("citation_view") or [])
+    when = st.session_state.get("eval_at") or datetime.now()
+    st.caption(f"Generated {when:%d %b %Y %H:%M}. Average error is over the rows the AI scored.")
+
+
+def _headline(cov: dict | None) -> None:
+    """Citation coverage: the links people cited that are in the Citation Sheet and usable."""
+    if not cov:
+        return
+    st.markdown(
+        "**Citation coverage**: links people cited that are in the Citation Sheet and usable (Verified, marked for use)"
+    )
+    a, b, c = st.columns(3)
+    n = cov["links"]
+    a.metric("Found by the app alone", f"{cov['app_alone']} of {n}")
+    b.metric("With the team's links added", f"{cov['with_team']} of {n}")
+    c.metric("Not captured", f"{cov['not_captured']} of {n}")
+    st.caption(
+        f"{cov['in_sheet']} of {n} cited links are in the sheet at all. One link is counted once per city and agency, "
+        "however many questions cite it."
+    )
+
+
+def _numbers(result: dict) -> None:
     for step in ("Step 2", "Step 3"):
         st.markdown(f"##### {step}")
         a, b = st.columns(2)
@@ -91,6 +126,59 @@ def render(settings, open_file=None) -> None:
                     st.dataframe(_frame(table), hide_index=True)
                 else:
                     st.caption("No numbers for this side.")
-    st.caption(
-        f"Generated {datetime.now():%d %b %Y %H:%M}. Average error is over the rows the AI scored."
+
+
+def _download(frame: pd.DataFrame, name: str, key: str) -> None:
+    st.download_button(
+        "Download as CSV",
+        frame.to_csv(index=False).encode("utf-8-sig"),
+        file_name=name,
+        mime="text/csv",
+        key=key,
     )
+
+
+def _rows(table: list[dict]) -> None:
+    """One row per human-scored question, with filters and a download."""
+    if not table:
+        st.caption("No rows.")
+        return
+    frame = pd.DataFrame(table)
+    a, b, c, d = st.columns(4)
+    city = a.multiselect("City", sorted(frame["City"].unique()), key="eval_f_city")
+    section = b.multiselect("Section", sorted(frame["Section"].unique()), key="eval_f_section")
+    match = c.multiselect("Match", ["Yes", "No", "(AI left it blank)"], key="eval_f_match")
+    conf = d.multiselect(
+        "Confidence", ["High", "Medium", "Needs confirmation", "(none)"], key="eval_f_conf"
+    )
+    if city:
+        frame = frame[frame["City"].isin(city)]
+    if section:
+        frame = frame[frame["Section"].isin(section)]
+    if match:
+        frame = frame[frame["Match"].replace("", "(AI left it blank)").isin(match)]
+    if conf:
+        frame = frame[frame["Confidence"].replace("", "(none)").isin(conf)]
+    st.caption(
+        f"{len(frame)} of {len(table)} rows. Match compares the person with Step 3 (Step 2 where Step 3 is blank)."
+    )
+    st.dataframe(arrow_safe(frame), hide_index=True, height=420)
+    _download(frame, "eval_rows.csv", "eval_dl_rows")
+
+
+def _citations(table: list[dict]) -> None:
+    """One row per cited link: how far it got and why it stopped."""
+    if not table:
+        st.caption("No cited links.")
+        return
+    frame = pd.DataFrame(table)
+    a, b = st.columns(2)
+    city = a.multiselect("City", sorted(frame["City"].unique()), key="eval_c_city")
+    reason = b.multiselect("Reason", sorted(frame["Reason"].unique()), key="eval_c_reason")
+    if city:
+        frame = frame[frame["City"].isin(city)]
+    if reason:
+        frame = frame[frame["Reason"].isin(reason)]
+    st.caption(f"{len(frame)} of {len(table)} cited links (one row per question and link).")
+    st.dataframe(arrow_safe(frame), hide_index=True, height=420)
+    _download(frame, "eval_citations.csv", "eval_dl_citations")

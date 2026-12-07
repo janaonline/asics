@@ -69,6 +69,9 @@ class FinalReport:
     rows: list = field(default_factory=list)
     problems: list = field(default_factory=list)
     calculated: bool = True
+    unchanged: list = field(
+        default_factory=list
+    )  # files already identical in scores and labels: not rewritten
 
     def counts(self) -> dict:
         out: dict = {}
@@ -202,15 +205,93 @@ def build_final(settings, decisions: list[dict], *, sections=("UPD", "SC", "DPG"
                         str((rec or {}).get("comment") or ""),
                     )
                 )
+        if target.exists() and same_as_file(rows, target):
+            # nothing new to say: no rewrite and no copy in final/history/
+            work.unlink(missing_ok=True)
+            report.paths.append(target)
+            report.unchanged.append(target)
+            report.rows += rows
+            continue
         _status_sheet(ai.wb, rows)
         ai.dirty = True
         saved = ai.save(settings.scoring_dir / ".cache", target.parent / "history")
         work.unlink(missing_ok=True)
+        _write_record(source, saved.path, len(plan))
         report.calculated &= saved.calculated
         report.problems += saved.problems
         report.paths.append(saved.path)
         report.rows += rows
     return report
+
+
+def _write_record(ai_file: Path, final_file: Path, reviewed: int) -> None:
+    """A record next to the Final file (like the AI file's .ai_info.json): the AI file's own record, which says
+    which template and question bank it was made with, plus what the review added. The Scores page reads it for
+    its notes; a Final file without one still works (compare_run._info falls back to the AI file's)."""
+    from datetime import datetime
+
+    from asics_agent.scoring.template_fill import read_info, write_info
+
+    info = dict(read_info(ai_file))
+    info.update(
+        {
+            "final": True,
+            "final_of": ai_file.name,
+            "final_built": datetime.now().isoformat(timespec="seconds"),
+            "reviewed_rows": reviewed,
+        }
+    )
+    write_info(final_file, info)
+
+
+def _norm_score(v):
+    try:
+        return None if v in (None, "") else round(float(v), 4)
+    except (TypeError, ValueError):
+        return str(v)
+
+
+def _fingerprint(city, unit, code, status, draft, final, reviewer, comment) -> tuple:
+    return (
+        str(city).casefold(),
+        str(unit).casefold(),
+        str(code),
+        str(status),
+        _norm_score(draft),
+        _norm_score(final),
+        _norm_score(reviewer),
+        str(comment or ""),
+    )
+
+
+def same_as_file(rows: list, path: Path) -> bool:
+    """Are the new rows identical, in scores and labels, to the Final status sheet of the file at `path`?"""
+    try:
+        old = read_final(path)
+    except Exception:
+        return False
+    if not old or len(old) != len(rows):
+        return False
+    new = sorted(
+        _fingerprint(
+            r.city, r.unit, r.code, r.status, r.draft, r.final, r.reviewer_score, r.comment
+        )
+        for r in rows
+    )
+    then = sorted(
+        _fingerprint(
+            o.get("City"),
+            o.get("Agency"),
+            o.get("Question"),
+            o.get("Status"),
+            o.get("Draft score"),
+            o.get("Final score"),
+            o.get("Reviewer score"),
+            o.get("Reviewer comment"),
+        )
+        for o in old
+    )
+    return new == then
 
 
 def _status_sheet(wb: Workbook, rows: list[FinalRow]) -> None:

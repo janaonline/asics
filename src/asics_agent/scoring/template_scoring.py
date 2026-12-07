@@ -283,6 +283,61 @@ def _format_line(draft: bool, spec: SheetSpec, answer, sources) -> str:
     return draft_mode.format_facts(items)
 
 
+STEP2_DRAFT_NOTE = "Step 2 draft used: Step 3 could not verify the quote."
+
+
+def _step2_draft_when_quote_fails(
+    task: TemplateTask, spec: SheetSpec, answer, log: dict, reason: str
+) -> TemplateCell | None:
+    """Draft mode: the Step 3 quote or citation check failed but Step 2 has a draft score. Write the Step 2 score
+    (typed Points cells only) with confidence Needs confirmation and a plain note, instead of leaving the row
+    blank. None when there is nothing to use: no Step 2 score, a calculated question (its points come from
+    inputs, so no score can be typed) or a score the question does not allow. Those stay left for a person."""
+    if answer is None or answer.proposed_score is None:
+        return None
+    if not spec.score_column or spec.score_is_formula:
+        return None
+    rule = _levels(spec)
+    score = float(answer.proposed_score)
+    if rule is not None:
+        score = rule.normalise(score)
+        if not rule.allows(score):
+            return None
+    ok, why = check_value(spec, spec.score_column, score)
+    if why:
+        return None
+    log["step2_draft_used"] = True
+    log["quote_failure"] = reason
+    notes = [
+        STEP2_DRAFT_NOTE,
+        f"Step 3's check: {reason}",
+        f"What I checked: {answer.what_i_checked}" if answer.what_i_checked else "",
+    ]
+    notes = [n for n in notes if n]
+    values: dict[int, object] = {spec.score_column: ok}
+    if col := spec.column_for("comments"):
+        values[col] = "\n".join(
+            [
+                f"AI (confidence: {draft_mode.NEEDS}), from the Step 2 draft ({answer.status})"
+                + (f" and {answer.citation_id}" if answer.citation_id else "")
+                + ".",
+                *notes,
+            ]
+        )
+    if col := spec.column_for("additional_comments"):
+        values[col] = " | ".join(
+            part
+            for part in (
+                "Scored by AI",
+                "Step 2 draft used",
+                f"Citation {answer.citation_id}: Step 2's source" if answer.citation_id else "",
+                f"Step 2 confidence {answer.confidence}" if answer.confidence else "",
+            )
+            if part
+        )
+    return TemplateCell(task, values, log, "scored", notes=notes)
+
+
 def answer_source(sources, answer):
     """The source Step 2 cited, else the first one: where a draft 0 points."""
     return next((x for x in sources if x.citation_id == answer.citation_id), None) or (
@@ -429,6 +484,12 @@ def score_template_one(
         reply, sources, task.unit, zero_checked=checked_zero or draft_zero
     )
     if reason:
+        if draft and reply.score not in (None, ""):
+            # the model gave a score but its quote or citation failed: Step 2's draft stands in. A model that
+            # gave no score chose to leave the row blank, and that stands.
+            used = _step2_draft_when_quote_fails(task, spec, answer, log, reason)
+            if used is not None:
+                return used
         return _left(task, spec, reason, log)
     if (
         decision is not None

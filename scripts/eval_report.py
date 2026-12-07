@@ -112,6 +112,9 @@ def step2_table(
                 "confidence": str(r[col["Confidence"]] or "") if "Confidence" in col else "",
                 # a draft-mode row has a "What I Checked" record; an earlier (strict) run has none
                 "checked": str(r[col["What I Checked"]] or "") if "What I Checked" in col else "",
+                # what the answer rests on, for the Eval page's citation view
+                "notes": str(r[col["Notes"]] or "") if "Notes" in col else "",
+                "cid": str(r[col["Citation ID"]] or "") if "Citation ID" in col else "",
             }
     return out
 

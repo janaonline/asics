@@ -73,7 +73,7 @@ def step2_reason(
         )
     if draft.get("source_hold") or draft.get("zero_state") in ("unreadable", "blocked_by_scan"):
         return KEY_SOURCE_INACCESSIBLE
-    if draft.get("pending_fetch") or draft.get("blocked"):
+    if draft.get("pending_fetch") or draft.get("blocked") or draft.get("benchmark"):
         return LEFT_FOR_PERSON  # PENDING_RULING is reserved for the rulings file
     if draft.get("zero_state") == "missing":
         return SEARCH_INCOMPLETE

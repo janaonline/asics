@@ -20,6 +20,7 @@ import streamlit as st
 
 from asics_agent import review_queue as rq
 from asics_agent import reviews
+from asics_agent.frames import arrow_safe
 from asics_agent.hosting import can_open
 from asics_agent.scoring import final as final_scoring
 from asics_agent.workbook import answers_files
@@ -95,9 +96,18 @@ def render(settings, open_file=None) -> None:
                 )
                 with st.expander("Decisions with no Reviewer Score"):
                     st.dataframe(
-                        pd.DataFrame(summary.no_score)[
-                            ["city", "parastatal", "question", "decision", "draft_score", "comment"]
-                        ],
+                        arrow_safe(
+                            pd.DataFrame(summary.no_score)[
+                                [
+                                    "city",
+                                    "parastatal",
+                                    "question",
+                                    "decision",
+                                    "draft_score",
+                                    "comment",
+                                ]
+                            ]
+                        ),
                         hide_index=True,
                     )
             if summary.changed_since_draft:
@@ -107,18 +117,27 @@ def render(settings, open_file=None) -> None:
                 )
                 with st.expander("Rows whose draft changed"):
                     st.dataframe(
-                        pd.DataFrame(
-                            summary.changed_since_draft,
-                            columns=["Agency", "Question", "Draft the reviewer saw", "Draft now"],
+                        arrow_safe(
+                            pd.DataFrame(
+                                summary.changed_since_draft,
+                                columns=[
+                                    "Agency",
+                                    "Question",
+                                    "Draft the reviewer saw",
+                                    "Draft now",
+                                ],
+                            )
                         ),
                         hide_index=True,
                     )
             if summary.no_decision:
                 with st.expander(f"{summary.no_decision} row(s) with no decision"):
                     st.dataframe(
-                        pd.DataFrame([r for r in queue if not r["decision"]])[
-                            ["city", "parastatal", "question", "draft_score", "confidence"]
-                        ],
+                        arrow_safe(
+                            pd.DataFrame([r for r in queue if not r["decision"]])[
+                                ["city", "parastatal", "question", "draft_score", "confidence"]
+                            ]
+                        ),
                         hide_index=True,
                     )
             if st.button(
@@ -163,6 +182,12 @@ def render(settings, open_file=None) -> None:
         st.write(
             pd.DataFrame([{"Label": k, "Rows": v} for k, v in sorted(report.counts().items())])
         )
+        if report.unchanged:
+            st.info(
+                "No change: "
+                + ", ".join(Path(p).name for p in report.unchanged)
+                + " already hold these scores and labels, so they were not rewritten and no copy was added to history."
+            )
         for p in report.problems[:20]:
             st.warning(p)
         for p in report.paths:
@@ -172,7 +197,7 @@ def render(settings, open_file=None) -> None:
                 file_name=Path(p).name,
                 key=f"dl_{Path(p).name}",
             )
-            if open_file and can_open():
+            if can_open(open_file):
                 open_file(Path(p))
     folder = Path(settings.scoring_dir) / final_scoring.FINAL_DIR
     files = sorted(folder.glob("*.xlsx")) if folder.exists() else []

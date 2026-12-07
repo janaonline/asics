@@ -31,6 +31,8 @@ from asics_agent.agent_setup import (
 )
 from asics_agent.agents.common import read_source_text
 from asics_agent.agents.state import AnswerTask, AnswerTaskOutput
+from asics_agent.benchmark import REASON as BENCHMARK_REASON
+from asics_agent.benchmark import benchmark_codes
 from asics_agent.categories import agent_for
 from asics_agent.links import marks
 from asics_agent.links.text import locate_quote, relevance, search_phrase
@@ -226,6 +228,17 @@ def build_section_agent(code: str, services: Services):
                     "sufficiency": "insufficient",
                     "valid": False,
                     "blocked": methodology.placeholder_reason(q.id),
+                    "sources_reviewed": [],
+                }
+            }
+        # A benchmark question (its template needs figures of other cities): the AI cannot score it, so in draft
+        # mode it is left for a person, not drafted as a 0
+        if draft_mode.is_draft(services.settings) and q.id in benchmark_codes(services.settings):
+            return {
+                "draft": {
+                    "sufficiency": "insufficient",
+                    "valid": False,
+                    "benchmark": BENCHMARK_REASON,
                     "sources_reviewed": [],
                 }
             }
@@ -512,7 +525,9 @@ def build_section_agent(code: str, services: Services):
         sufficiency, valid = d.get("sufficiency", "insufficient"), d.get("valid", False)
         # A citation is recorded only when it actually supports (part of) the answer.
         source: Source | None = d.get("source") if valid and sufficiency != "insufficient" else None
-        held = d.get("pending_fetch") or d.get("blocked") or d.get("source_hold")
+        held = (
+            d.get("pending_fetch") or d.get("blocked") or d.get("benchmark") or d.get("source_hold")
+        )
         if (
             held
         ):  # a person has to act: no source in force at the cut-off, no rule, or an unopened source
@@ -521,6 +536,8 @@ def build_section_agent(code: str, services: Services):
             prefix = (
                 "PENDING FETCH: "
                 if d.get("pending_fetch")
+                else "BENCHMARK: "
+                if d.get("benchmark")
                 else "SOURCE DID NOT OPEN: "
                 if d.get("source_hold") and not d.get("blocked")
                 else "NO RULE: "

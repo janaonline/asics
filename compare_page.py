@@ -15,6 +15,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+from asics_agent.frames import arrow_safe
 from asics_agent.hosting import can_open
 from asics_agent.scoring import compare, compare_run
 from asics_agent.scoring.name_resolution import NOT_IN_REGISTER, norm_name, split_label
@@ -34,8 +35,47 @@ def _practice_settings(settings):
 
 
 @st.cache_data(show_spinner="Reading the scoring files…")
-def _view(settings_key: str, _settings, city: str, human: tuple, mtimes: tuple):
-    return compare_run.load_view(_settings, city, [Path(p) for p in human])
+def _view(settings_key: str, _settings, city: str, human: tuple, mtimes: tuple, source: str = "draft"):
+    return compare_run.load_view(_settings, city, [Path(p) for p in human], source)
+
+
+DRAFT_LABEL = "Draft (the AI's own scores)"
+FINAL_LABEL = "Final (after review: reviewed rows use the reviewer's score)"
+
+
+def _source_choice(settings) -> str:
+    """Draft or Final for the AI side. Final is the default when a current Final set exists (every section has a
+    Final file and none is older than its AI file); otherwise Draft. A radio appears when Final files exist, and
+    a label says which one is on screen."""
+    state = compare_run.final_state(settings)
+    default = compare_run.FINAL if state.usable else compare_run.DRAFT
+    if state.files:
+        labels = {compare_run.DRAFT: DRAFT_LABEL, compare_run.FINAL: FINAL_LABEL}
+        choice = st.radio(
+            "AI side",
+            [compare_run.DRAFT, compare_run.FINAL],
+            index=[compare_run.DRAFT, compare_run.FINAL].index(default),
+            format_func=labels.get,
+            horizontal=True,
+            key="cmp-source",
+        )
+        if choice == compare_run.FINAL and not state.usable:
+            st.warning(state.reason or "The Final files are not complete.", icon=":material/warning:")
+        elif default == compare_run.DRAFT and state.reason:
+            st.caption(state.reason)
+    else:
+        choice = compare_run.DRAFT
+    if choice == compare_run.FINAL:
+        st.markdown(
+            ":green-badge[:material/fact_check: Showing FINAL scores] "
+            "Reviewed rows use the reviewer's score; every other row is the AI's draft."
+        )
+    else:
+        st.markdown(
+            ":gray-badge[:material/edit_note: Showing DRAFT scores] "
+            "The AI's own scores, before review (scoring/…/ai)."
+        )
+    return choice
 
 
 def _mtimes(paths) -> tuple:
@@ -43,7 +83,7 @@ def _mtimes(paths) -> tuple:
 
 
 def _frame(table) -> pd.DataFrame:
-    return pd.DataFrame(table.rows, columns=table.headers).astype(object)
+    return arrow_safe(pd.DataFrame(table.rows, columns=table.headers).astype(object))
 
 
 def render(settings, open_file, city_name: str | None) -> None:
@@ -92,7 +132,8 @@ def render(settings, open_file, city_name: str | None) -> None:
     st.markdown(f"**{city_name}** · {settings.category_title}")
 
     humans = compare_run.human_files(settings)
-    ais = compare_run.ai_files(settings)
+    source = _source_choice(settings)
+    ais = compare_run.ai_files(settings, source)
     if not ais and not humans:
         st.info(
             "Nothing to show yet. Run Step 3 (AI scoring) for this city, and upload people's "
@@ -100,11 +141,12 @@ def render(settings, open_file, city_name: str | None) -> None:
         )
         return
     view = _view(
-        str(settings.scoring_dir) + str(settings.category),
+        str(settings.scoring_dir) + str(settings.category) + source,
         settings,
         city_name,
         tuple(str(p) for p in humans),
         _mtimes([*humans, *ais]),
+        source,
     )
     if view.not_in_register:
         st.warning(f"{NOT_IN_REGISTER}.", icon=":material/warning:")
@@ -210,9 +252,11 @@ def _compare(view) -> None:
         ):
             st.markdown(f"**{title}**")
             st.dataframe(
-                pd.DataFrame(
-                    compare.summarise_with_zeros(rows, key, compare.MIN_ROWS), columns=columns
-                ).astype(object),
+                arrow_safe(
+                    pd.DataFrame(
+                        compare.summarise_with_zeros(rows, key, compare.MIN_ROWS), columns=columns
+                    ).astype(object)
+                ),
                 hide_index=True,
                 width="stretch",
             )
@@ -251,6 +295,7 @@ def _compare(view) -> None:
             for r in view_rows
         ]
     ).astype(object)
+    frame = arrow_safe(frame)
     st.caption(
         f"{len(view_rows)} of {len(rows)} rows · click a row to see the evidence side by side"
     )
@@ -311,7 +356,11 @@ def _evidence(r) -> None:
 
 # -- Files ----------------------------------------------------------------------------------
 def _files(settings, view, open_file) -> None:
-    st.markdown("**The AI's workbooks** (copies of the team's templates)")
+    st.markdown(
+        "**The Final workbooks** (the AI's draft with the reviewers' scores)"
+        if view.source == compare_run.FINAL
+        else "**The AI's workbooks** (copies of the team's templates)"
+    )
     for path in view.ai_paths:
         row = st.container(horizontal=True, vertical_alignment="center")
         row.write(path.name)

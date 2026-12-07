@@ -294,7 +294,7 @@ def ask_draft(tmp_path, bank, agency):  # noqa: F811
             "citation_all": citation_all or sources,
         }
         out = build_section_agent(bank[code].pillar, services).invoke(task)
-        message = next(m for m in llm.sent if "Question " in m)
+        message = next((m for m in llm.sent if "Question " in m), "")  # "" when the model was not asked
         return out["answers"][0], message
 
     return run

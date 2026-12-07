@@ -214,7 +214,18 @@ Each row of a Final file is labelled in the template's **Additional Comments** c
 | Reviewed, score to enter by hand | a calculated question (its points come from Yes/No inputs), so a typed score cannot be written: enter it by hand |
 | Draft only | no reviewer decision: the AI's draft is the score |
 
-**Eval page**: the numbers of `scripts/eval_report.py` without Excel. It shows coverage, agreement, false zeros, the share
+**Scores page: Draft or Final.** When Final files exist (`scoring/<year>/final`, made on the Reviews page) the Scores page shows
+an **AI side** switch. **Draft** reads the AI's own files (`scoring/<year>/ai`); **Final** reads the Final files (the reviewer's
+score where there is one, the draft elsewhere). Final is the default only when a Final file exists for every section and none is
+older than its AI file (otherwise Step 3 ran after the review and Draft is the default, with the reason shown). A label says what
+is on screen: "Showing FINAL scores" or "Showing DRAFT scores". The Consolidated view, the Compare tab and the Compare workbook all
+follow the switch; the Compare workbook of a Final view is `<City>_human_vs_final.xlsx`, so the draft's file is never overwritten.
+
+**Eval page**: the numbers of `scripts/eval_report.py` without Excel. Three tabs: **Numbers** (strict and draft side by side),
+**Rows** (one row per human-scored question: person's score, Step 2 and Step 3 scores, Match, Points off, confidence; filters and a
+CSV download) and **Citations** (every link people cited: in the Citation Sheet, usable, tagged for the question, read and used by
+Step 2, and the reason it stopped). The headline **Citation coverage** counts each cited link once (per city and agency): found by
+the app alone, with the team's links added, and not captured. It shows coverage, agreement, false zeros, the share
 to check and the average error by confidence label, city, section and step, with a **strict** run and a **draft** run side
 by side, and a button that runs the report (free: no model call) and writes `scoring/<year>/evals/eval_results_<date>.xlsx`.
 

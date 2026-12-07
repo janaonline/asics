@@ -349,6 +349,7 @@ class Comparison:
     notes: list[str] = field(default_factory=list)
     bank_version: str = ""
     files: list[str] = field(default_factory=list)
+    ai_source: str = ""  # "draft" or "final": which AI scoring files the AI side was read from
 
 
 def _inputs_text(values: dict) -> str:
@@ -849,6 +850,16 @@ def write_comparison(
         ]
     )
     ws.append(["Question bank", comp.bank_version or "unknown"])
+    if comp.ai_source:
+        ws.append(
+            [
+                "AI side",
+                "FINAL scores: reviewed rows use the reviewer's score, the others are the AI's draft "
+                "(scoring/<year>/final)"
+                if comp.ai_source == "final"
+                else "DRAFT scores: the AI's own (scoring/<year>/ai)",
+            ]
+        )
     ws.append(
         [
             "Agrees?",
