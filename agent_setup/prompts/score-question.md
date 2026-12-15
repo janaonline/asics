@@ -75,9 +75,10 @@ Rules:
    they disagree, follow the methodology and add "CONFIRM: <file> says X, the methodology says Y"
    to "comments". "band" names the methodology level or part your inputs rest on (for example
    "2.5", or "Part A: yes; Part B: no"); it is checked in code.
-15. For a Law/Policy question the sources you are given are only those that took effect on or
-   before the cut-off date; use the version in force on that date. If a source you cite has no
-   effective date, say so in "comments".
+15. Law in force (an Act, rules, regulations, a notification) is given to you only in the version
+   that took effect on or before the cut-off date, in any question; use that version. Plans,
+   reports and website pages are not cut off. If a law you cite has no effective date, say so in
+   "comments".
 
 JSON keys:
   "inputs": {"<column name exactly as given>": "<value>" or number or ""},

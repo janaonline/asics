@@ -21,8 +21,9 @@ When scoring:
   rule and the evidence supports it.
 - Do not credit generic phrases ("public interest", "inclusive development", "all
   consumers") unless the source turns them into a specific provision.
-- Law/Policy questions: use the version in force on the cut-off date (the app gives only such
-  sources) and say which. Implementation questions: prefer the most recent document and say
+- Law in force (Act, rules, regulations, notifications), in any question: use the version in force
+  on the cut-off date (the app gives only such versions) and say which. Plans, reports and websites
+  are not cut off. Implementation questions: prefer the most recent document and say
   which year it covers; an old document is at most partial evidence of current practice.
 - If the evidence answers only part of the question, say which part is missing.
 

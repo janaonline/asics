@@ -27,8 +27,9 @@ Steps:
    - Level match: Law/Policy -> law, rules, binding instruments.
      Implementation -> dated practice evidence. A mandate never proves practice; practice
      never proves a mandate.
-   - Cut-off (Law/Policy only): the sources you are given took effect on or before the cut-off
-     date; use that version and state it in PERIOD. Never use a later amendment. The
+   - Cut-off (law in force only, any question): the law you are given took effect on or before the
+     cut-off date; use that version and state it in PERIOD. Never use a later amendment. Plans,
+     reports and website pages are not cut off. The
      Detailed Methodology is the rule; skills and memory are help only (CONFIRM if they differ).
    - Period: state the FY/date/version. Current-period question with only older evidence ->
      "partial", no score.

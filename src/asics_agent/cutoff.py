@@ -9,9 +9,8 @@ Each Citation Sheet row says it in two columns:
   Effective / As-of Date  the date the cited text or version took effect (or "amended up to")
   Cut-off Check           ok | later | unknown | Bill-draft
 
-How a source is used, for a Law/Policy question only:
-  later       not shown to the model and cannot be cited (it stays in the sheet and may still be
-              used for an Implementation question)
+How a LEGAL source is used (a source that is not law is always usable):
+  later       not shown to the model and cannot be cited (it stays in the sheet)
   Bill-draft  not usable as law in force
   unknown     used with a CONFIRM note and Confidence at most Medium (setting undated_law_policy:
               confirm), or treated like "later" (undated_law_policy: block)
@@ -44,6 +43,32 @@ _LEGAL_TIMING = re.compile(
 
 def _text(value) -> str:
     return "" if value is None else str(value).strip()
+
+
+LEGAL_TAGS = frozenset(
+    "ACT RULES REGS AMEND TCP ULG-LAW CROSSLAW BOARD-LAW JURIS CONSTITUTION NOTIFICATION GENERAL-LAW".split()
+)
+LEGAL_TYPES = frozenset(
+    {"enabling act / legislation", "regulations / bye-laws", "secondary legal text (prs)"}
+)
+WEBSITE_TYPES = frozenset({"official parastatal website", "official website"})
+
+
+def is_legal_instrument(source) -> bool:
+    """True for law: an Act, rules, regulations, a notification, a Bill or a PRS copy of one. The
+    cut-off applies to these and to nothing else. A source type of Act / Regulations / PRS legal text
+    counts. A legal tag counts too, unless the source is a website page (typed Official website or
+    tagged [WEB]). A Government Order tagged only TARIFF or CE-APPT is not law. A source with
+    [NOTIFICATION] is."""
+    from asics_agent.source_requirements import tags_of  # late: that module imports this one
+
+    kind = _text(getattr(source, "source_type", "")).casefold()
+    if kind in LEGAL_TYPES:
+        return True
+    tags = tags_of(source)
+    if kind in WEBSITE_TYPES or "WEB" in tags:
+        return False
+    return bool(tags & LEGAL_TAGS)
 
 
 def is_law_policy(level) -> bool:
@@ -214,14 +239,17 @@ class Screen:
     pending: str = ""  # the one-line reason when nothing is left although sources existed
 
 
-def screen_sources(sources: list, rule: CutoffRule | None, law_policy: bool) -> Screen:
-    """Apply the cut-off to the sources offered for one question. Only a Law/Policy question is
-    restricted; for any other question every source is usable, whatever its check says."""
+def screen_sources(sources: list, rule: CutoffRule | None) -> Screen:
+    """Apply the cut-off to the sources offered for one question. Only a legal instrument is checked,
+    in every question; any other source is usable whatever its check says."""
     out = Screen(usable=list(sources))
-    if rule is None or not law_policy:
+    if rule is None:
         return out
     out.usable = []
     for s in sources:
+        if not is_legal_instrument(s):
+            out.usable.append(s)
+            continue
         check = check_of(s, rule)
         cid = getattr(s, "citation_id", "") or getattr(s, "title", "")
         if check == LATER:

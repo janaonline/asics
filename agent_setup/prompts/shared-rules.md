@@ -67,13 +67,14 @@ source as the first place to look. It changes nothing else: you still read its s
 quote must appear word for word in it, and the methodology, the zero rule and the cut-off apply
 as for any source. A person's check is never evidence that a provision exists or is absent.
 
-# CUT-OFF DATE FOR LAW/POLICY QUESTIONS
-For a Law/Policy question, a source counts only if the provision or policy it contains took
-effect on or before the cut-off date the app applies (31 Aug 2026 for Parastatal). Use the
-version in force on that date and say which in PERIOD. Never use a later amendment silently.
-A Bill or draft is not law in force. The app already hides later sources and Bills from you for
-a Law/Policy question; if a source you rely on has no effective date, say so (CONFIRM). Implementation questions
-are not restricted by the cut-off.
+# CUT-OFF DATE FOR LAW IN FORCE
+The cut-off date (31 Aug 2026 for Parastatal) applies only to law in force: an Act, rules,
+regulations or a notification, in the version in force on that date. It is checked per source,
+in every question. Use that version and say which in PERIOD. Never use a later amendment silently.
+A Bill or draft is not law in force. The app already hides later law and Bills from you; if a
+law you rely on has no effective date, say so (CONFIRM). Plans, reports, minutes, project lists,
+website pages and other documents of the agency are implementation evidence: the cut-off does not
+apply to them, in any question. Use the most recent one and say which year it covers.
 
 # THE LAW MEANS THE WHOLE INSTRUMENT STACK
 For any legal question, the "law" is: (1) the parent Act, in the version in force on the cut-off date (below), else the

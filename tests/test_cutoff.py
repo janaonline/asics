@@ -37,6 +37,7 @@ REAL = ROOT / "outputs" / "Parastatal" / "cities"
 
 
 def src(cid, check="", effective="", status="Unknown", title="An Act", **kw):
+    kw.setdefault("source_type", "Enabling Act / Legislation")  # law, unless a test says otherwise
     return Source(
         citation_id=cid,
         parastatal_id="SWB",
@@ -114,30 +115,76 @@ def test_the_pages_last_updated_date_is_never_the_effective_date():
 
 
 # -- which sources a question may use -----------------------------------------------------------
-def test_only_a_law_policy_question_is_restricted():
+def test_only_a_legal_source_is_checked_in_every_question():
     sources = [src("A", "ok"), src("B", "later"), src("C", "Bill-draft"), src("D", "unknown")]
-    law = cutoff.screen_sources(sources, RULE, True)
+    law = cutoff.screen_sources(sources, RULE)
     assert [s.citation_id for s in law.usable] == ["A", "D"]
     assert law.later == ["B"] and law.bills == ["C"] and law.unknown == {"D"} and not law.pending
-    impl = cutoff.screen_sources(sources, RULE, False)  # a "later" source stays usable here
-    assert [s.citation_id for s in impl.usable] == ["A", "B", "C", "D"] and not impl.pending
-    assert cutoff.screen_sources(sources, None, True).usable == sources  # no cut-off set
+    assert cutoff.screen_sources(sources, None).usable == sources  # no cut-off set (ULG today)
+    # the same sources, none of them law: nothing is checked, the check column is ignored
+    plain = [
+        src(c, k, source_type="Annual Report", useful_for="[AR]")
+        for c, k in (("A", "ok"), ("B", "later"), ("C", "Bill-draft"), ("D", "unknown"))
+    ]
+    out = cutoff.screen_sources(plain, RULE)
+    assert [s.citation_id for s in out.usable] == ["A", "B", "C", "D"] and not out.unknown
 
 
 def test_undated_confirm_or_block():
     sources = [src("A", "ok"), src("D", "unknown")]
-    assert [s.citation_id for s in cutoff.screen_sources(sources, BLOCK, True).usable] == ["A"]
-    assert cutoff.screen_sources(sources, BLOCK, True).blocked_unknown == ["D"]
-    only = cutoff.screen_sources([src("D", "unknown")], BLOCK, True)
+    assert [s.citation_id for s in cutoff.screen_sources(sources, BLOCK).usable] == ["A"]
+    assert cutoff.screen_sources(sources, BLOCK).blocked_unknown == ["D"]
+    only = cutoff.screen_sources([src("D", "unknown")], BLOCK)
     assert not only.usable and "undated" in only.pending
+    plain = src("P", "unknown", source_type="Annual Report", useful_for="[AR]")
+    assert cutoff.screen_sources([plain], BLOCK).usable == [plain]  # an undated plan gets nothing
 
 
 def test_when_every_source_is_later_or_a_bill_the_answer_is_pending_fetch():
-    screen = cutoff.screen_sources([src("A", "later"), src("B", "Bill-draft")], RULE, True)
+    screen = cutoff.screen_sources([src("A", "later"), src("B", "Bill-draft")], RULE)
     assert not screen.usable
     assert screen.pending.startswith("every available source is dated after 31 Aug 2026 (A)")
     assert "a Bill or draft, not law in force (B)" in screen.pending and "\n" not in screen.pending
-    assert cutoff.screen_sources([], RULE, True).pending == ""  # no sources at all: the old message
+    assert cutoff.screen_sources([], RULE).pending == ""  # no sources at all: the old message
+    # a later legal source next to a plan: the plan stays, so no pending fetch
+    mixed = cutoff.screen_sources(
+        [src("A", "later"), src("P", "later", source_type="Annual Report", useful_for="[AR]")], RULE
+    )
+    assert [s.citation_id for s in mixed.usable] == ["P"] and not mixed.pending
+
+
+# -- which source is law ---------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    "kind, tags, legal",
+    [
+        ("Enabling Act / Legislation", "", True),
+        ("Regulations / Bye-laws", "", True),
+        ("Secondary Legal Text (PRS)", "", True),  # a PRS copy is law, with the date check
+        ("Legislature Paper", "[AMEND] [TCP]", True),  # a Bill or amendment paper
+        ("Government Department Source", "[NOTIFICATION]", True),
+        ("Rules", "[CROSSLAW] [RULES] [TARIFF]", True),  # WATCO-03: legal through RULES
+        ("Government Department Source", "[TARIFF]", False),
+        ("Government Department Source", "[CE-APPT]", False),
+        ("Official Parastatal Website", "[REGS]", False),  # a website page, even with a legal tag
+        ("Official website", "", False),
+        ("Government Department Source", "[WEB] [AMEND]", False),
+        ("Annual Report", "[AR] [BUDGET]", False),
+        ("Legislature Paper", "[MINUTES] [BOARD-LIST]", False),
+        ("Official Plan", "[PLANS]", False),
+        ("", "", False),
+    ],
+)
+def test_what_is_a_legal_instrument(kind, tags, legal):
+    assert cutoff.is_legal_instrument(src("X", source_type=kind, useful_for=tags)) is legal
+
+
+def test_the_cutoff_is_per_source_not_per_row():
+    """The same source gets the same treatment in a Law/Policy row and an Implementation row."""
+    later_law = src("L", "later")
+    later_plan = src("P", "later", source_type="Annual Report", useful_for="[AR]")
+    for _row in ("Law/Policy", "Implementation"):
+        out = cutoff.screen_sources([later_law, later_plan], RULE)
+        assert [s.citation_id for s in out.usable] == ["P"] and out.later == ["L"]
 
 
 def test_old_rows_without_the_columns_are_read_from_their_text():
@@ -322,39 +369,58 @@ def step2(monkeypatch, run_steps, services):
     return run
 
 
-def test_a_later_source_is_not_shown_for_law_policy_and_gives_pending_fetch(step2):
+LEGAL = {"Source Type": "Enabling Act / Legislation", "What This Source Is Useful For": "[ACT]"}
+
+
+def test_a_later_law_is_not_shown_in_any_question_and_gives_pending_fetch(step2):
     answers, seen, result = step2(
-        **{"Cut-off Check": "later", "Effective / As-of Date": "2026-10-01"}
+        **LEGAL, **{"Cut-off Check": "later", "Effective / As-of Date": "2026-10-01"}
     )
     law = answers["UPD 1a"]
     assert law.status == "Human Verification Required"
     assert law.answer.startswith("PENDING FETCH: every available source is dated after 31 Aug 2026")
     assert law.citation_id == "" and law.proposed_score is None  # never invent an answer
     assert "CONFIRM: PENDING FETCH" in law.notes
-    # the Implementation question is NOT blocked: the "later" source is still used
+    # the cut-off is per source: the same law is held back in the Implementation question too
     impl = answers["UPD 1b"]
-    assert impl.citation_id and impl.status != "Human Verification Required"
+    assert impl.status == "Human Verification Required" and impl.answer.startswith("PENDING FETCH:")
     assert all("Question UPD1a" not in m and "Question UPD 1a" not in m for m in seen)
     summary = json.loads((Path(result["output_workbook"]).parent / "run_summary.json").read_text())
     assert summary["law_cutoff"] == "2026-08-31" and summary["undated_law_policy"] == "confirm"
 
 
+def test_a_later_source_that_is_not_law_is_used_in_every_question(step2):
+    """The cut-off is for law in force only: a plan, report or website page dated later is used."""
+    answers, _, _ = step2(**{"Cut-off Check": "later", "Effective / As-of Date": "2026-10-01"})
+    for code in ("UPD 1a", "UPD 1b"):
+        a = answers[code]
+        assert a.citation_id and a.status != "Human Verification Required"
+        assert "PENDING FETCH" not in a.notes and "cut-off" not in a.notes.casefold()
+
+
 def test_a_bill_is_not_law_in_force(step2):
-    answers, _, _ = step2(**{"Cut-off Check": "Bill-draft", "Effective / As-of Date": ""})
+    answers, _, _ = step2(**LEGAL, **{"Cut-off Check": "Bill-draft", "Effective / As-of Date": ""})
     assert (
         answers["UPD 1a"].answer.startswith("PENDING FETCH:")
         and "Bill or draft" in answers["UPD 1a"].answer
     )
-    assert answers["UPD 1b"].citation_id  # an Implementation question still uses it
+    assert answers["UPD 1b"].answer.startswith("PENDING FETCH:")  # same source, same treatment
 
 
-def test_an_undated_source_is_used_with_a_confirm_note_and_confidence_capped(step2):
+def test_an_undated_law_is_used_with_a_confirm_note_and_confidence_capped(step2):
+    answers, _, _ = step2(**LEGAL, **{"Cut-off Check": "unknown", "Effective / As-of Date": ""})
+    for code in ("UPD 1a", "UPD 1b"):
+        a = answers[code]
+        assert a.citation_id and a.status != "Human Verification Required"
+        assert "CONFIRM:" in a.notes and "has no effective date" in a.notes
+        assert a.confidence == "Medium"  # the model said High; capped
+
+
+def test_an_undated_source_that_is_not_law_gets_no_note_and_no_cap(step2):
     answers, _, _ = step2(**{"Cut-off Check": "unknown", "Effective / As-of Date": ""})
-    law = answers["UPD 1a"]
-    assert law.citation_id and law.status != "Human Verification Required"
-    assert "CONFIRM:" in law.notes and "has no effective date" in law.notes
-    assert law.confidence == "Medium"  # the model said High; capped
-    assert answers["UPD 1b"].confidence == "High"  # an Implementation question is not capped
+    for code in ("UPD 1a", "UPD 1b"):
+        assert "has no effective date" not in answers[code].notes
+        assert answers[code].confidence == "High"
 
 
 def test_undated_block_treats_an_undated_source_like_a_later_one(step2, monkeypatch):
@@ -363,12 +429,12 @@ def test_undated_block_treats_an_undated_source_like_a_later_one(step2, monkeypa
         "cutoff",
         SimpleNamespace(**{**vars(cutoff), "rule_from": lambda settings: BLOCK}),
     )
-    answers, _, _ = step2(**{"Cut-off Check": "unknown", "Effective / As-of Date": ""})
+    answers, _, _ = step2(**LEGAL, **{"Cut-off Check": "unknown", "Effective / As-of Date": ""})
     assert (
         answers["UPD 1a"].answer.startswith("PENDING FETCH:")
         and "undated" in answers["UPD 1a"].answer
     )
-    assert answers["UPD 1b"].citation_id
+    assert answers["UPD 1b"].answer.startswith("PENDING FETCH:")
 
 
 def test_a_source_in_force_is_used_normally(step2):
@@ -390,33 +456,50 @@ def draft_step2(step2, services):
     return step2
 
 
-def test_draft_mode_keeps_the_cutoff_a_later_source_is_not_shown_for_law_policy(draft_step2):
+def test_draft_mode_keeps_the_cutoff_a_later_law_is_not_shown(draft_step2):
     answers, seen, result = draft_step2(
-        **{"Cut-off Check": "later", "Effective / As-of Date": "2026-10-01"}
+        **LEGAL, **{"Cut-off Check": "later", "Effective / As-of Date": "2026-10-01"}
     )
     law = answers["UPD 1a"]
     assert law.status == "Human Verification Required"
     assert law.answer.startswith("PENDING FETCH: every available source is dated after 31 Aug 2026")
-    assert law.citation_id == "" and law.proposed_score is None  # draft mode does not invent a score
-    impl = answers["UPD 1b"]  # an Implementation question is not restricted
-    assert impl.citation_id and impl.status != "Human Verification Required"
+    assert (
+        law.citation_id == "" and law.proposed_score is None
+    )  # draft mode does not invent a score
+    assert answers["UPD 1b"].answer.startswith("PENDING FETCH:")  # per source, not per row
     assert all("Question UPD1a" not in m and "Question UPD 1a" not in m for m in seen)
     summary = json.loads((Path(result["output_workbook"]).parent / "run_summary.json").read_text())
     assert summary["answer_mode"] == "draft" and summary["law_cutoff"] == "2026-08-31"
 
 
 def test_draft_mode_keeps_the_cutoff_a_bill_is_not_law_and_an_undated_source_is_capped(draft_step2):
-    answers, _, _ = draft_step2(**{"Cut-off Check": "Bill-draft", "Effective / As-of Date": ""})
+    answers, _, _ = draft_step2(
+        **LEGAL, **{"Cut-off Check": "Bill-draft", "Effective / As-of Date": ""}
+    )
     assert answers["UPD 1a"].answer.startswith("PENDING FETCH:")
-    assert answers["UPD 1b"].citation_id
+    assert answers["UPD 1b"].answer.startswith("PENDING FETCH:")
+
+
+def test_draft_mode_does_not_check_a_later_source_that_is_not_law(draft_step2):
+    answers, _, _ = draft_step2(
+        **{"Cut-off Check": "later", "Effective / As-of Date": "2026-10-01"}
+    )
+    for code in ("UPD 1a", "UPD 1b"):
+        assert answers[code].citation_id and "PENDING FETCH" not in answers[code].notes
 
 
 def test_draft_mode_uses_an_undated_source_with_a_confirm_note_and_never_high(draft_step2):
-    answers, _, _ = draft_step2(**{"Cut-off Check": "unknown", "Effective / As-of Date": ""})
+    answers, _, _ = draft_step2(
+        **LEGAL, **{"Cut-off Check": "unknown", "Effective / As-of Date": ""}
+    )
     law = answers["UPD 1a"]
     assert law.citation_id and "CONFIRM:" in law.notes and "has no effective date" in law.notes
     assert law.confidence != "High"  # capped, as in strict mode
-    assert answers["UPD 1b"].citation_id and "has no effective date" not in answers["UPD 1b"].notes
+
+
+def test_draft_mode_gives_an_undated_source_that_is_not_law_no_note(draft_step2):
+    plain, _, _ = draft_step2(**{"Cut-off Check": "unknown", "Effective / As-of Date": ""})
+    assert plain["UPD 1a"].citation_id and "has no effective date" not in plain["UPD 1a"].notes
 
 
 def test_draft_mode_uses_a_source_in_force_normally(draft_step2):
@@ -447,9 +530,7 @@ def test_the_band_must_be_a_level_of_the_methodology(monkeypatch, run_steps, ser
 
 
 # -- Step 3 -----------------------------------------------------------------------------------------
-def _score(
-    tmp_path, monkeypatch, cited, others=(), law=True, confidence="high", rule=RULE, band=""
-):
+def _score(tmp_path, monkeypatch, cited, others=(), confidence="high", rule=RULE, band=""):
     templates = {p.name.split("_")[1]: p for p in reference_templates()}
     ai = fill.AITemplate(tmp_path / "u.xlsx", templates["UPD"])
     spec = ai.specs["UPD 1a"]
@@ -497,7 +578,7 @@ def _score(
         law_cutoff=rule.day if rule else None,
         undated_law_policy=rule.undated if rule else "confirm",
     )
-    task = ts.TemplateTask("UPD", "UPD 1a", "T", "S", "SWB", "T – SWB", unit, law)
+    task = ts.TemplateTask("UPD", "UPD 1a", "T", "S", "SWB", "T – SWB", unit)
     cell = ts.score_template_one(SimpleNamespace(settings=settings), task, spec, evidence, "r")
     return cell, spec, seen
 
@@ -535,12 +616,19 @@ def test_step3_unknown_is_confirmed_and_capped_and_block_leaves_it(tmp_path, mon
     )
 
 
-def test_step3_does_not_restrict_an_implementation_question_or_a_category_without_a_cutoff(
+def test_step3_does_not_check_a_source_that_is_not_law_or_a_category_without_a_cutoff(
     tmp_path, monkeypatch
 ):
     later = src("SWB-01", "later", "2026-10-01")
-    assert _score(tmp_path, monkeypatch, later, law=False)[0].outcome == "scored"
-    assert _score(tmp_path, monkeypatch, later, rule=None)[0].outcome == "scored"
+    plan = src("SWB-01", "later", "2026-10-01", source_type="Official Plan", useful_for="[PLANS]")
+    assert _score(tmp_path, monkeypatch, plan)[0].outcome == "scored"  # not law: never checked
+    assert (
+        _score(tmp_path, monkeypatch, later, rule=None)[0].outcome == "scored"
+    )  # no cut-off (ULG)
+    unknown = src("SWB-01", "unknown", source_type="Annual Report", useful_for="[AR]")
+    cell, spec, _ = _score(tmp_path, monkeypatch, unknown)
+    assert "CONFIRM: SWB-01 has no effective date" not in cell.values[spec.column_for("comments")]
+    assert _score(tmp_path, monkeypatch, unknown, rule=BLOCK)[0].outcome == "scored"
 
 
 def test_step3_names_the_methodology_level_and_checks_it(tmp_path, monkeypatch):
@@ -694,3 +782,77 @@ def test_the_bank_check_reports_a_placeholder_methodology_and_an_empty_level(ser
     assert "UPD 6" in text and "Assessment Level is empty" in text
     now = messages(services)
     assert "placeholder note" not in now and "Assessment Level is empty" not in now
+
+
+# -- the zero gate (decide_zero) is per source too -----------------------------------------------
+def _gate_source(cid, tag, kind, check):
+    return src(
+        cid,
+        check,
+        source_type=kind,
+        useful_for=f"[{tag}] x",
+        verification_status="Verified",
+        use_for_answers=True,
+        content_path=__file__,
+    )
+
+
+@pytest.mark.parametrize("level", ["Law/Policy", "Implementation"])
+def test_decide_zero_holds_back_a_later_law_in_every_level(level):
+    import dataclasses
+
+    from asics_agent import source_requirements as sr
+
+    unit = Parastatal(id="SWB", name="Water Board", type="water_supply_entity")
+    req = dataclasses.replace(sr.required_for("UPD 1a"), level=level, groups=(("ACT",),))
+    later = _gate_source("SWB-01", "ACT", "Enabling Act / Legislation", "later")
+    gate = sr.decide_zero(req, unit, [later], rule=RULE, policy="block").gate
+    assert gate.missing and gate.after_cutoff == ["SWB-01"]  # not in force on the cut-off
+    ok = _gate_source("SWB-01", "ACT", "Enabling Act / Legislation", "ok")
+    assert not sr.decide_zero(req, unit, [ok], rule=RULE, policy="block").gate.missing
+
+
+@pytest.mark.parametrize("level", ["Law/Policy", "Implementation"])
+def test_decide_zero_does_not_check_a_source_that_is_not_law(level):
+    import dataclasses
+
+    from asics_agent import source_requirements as sr
+
+    unit = Parastatal(id="SWB", name="Water Board", type="water_supply_entity")
+    req = dataclasses.replace(sr.required_for("UPD 1a"), level=level, groups=(("AR",),))
+    report = _gate_source("SWB-02", "AR", "Annual Report", "later")
+    gate = sr.decide_zero(req, unit, [report], rule=RULE, policy="block").gate
+    assert not gate.missing and not gate.after_cutoff
+
+
+# -- the ULG has no cut-off yet (D-11): its rows, mixed levels included, do nothing ----------------
+def test_ulg_rows_do_nothing_until_a_ulg_cutoff_is_set():
+    from asics_agent import source_requirements as sr
+
+    ulg = category_settings(get_settings(), "ulg")
+    assert cutoff.rule_from(ulg) is None
+    bank, _ = load_bank(ulg)
+    mixed = [
+        q
+        for q in bank.values()
+        if "implementation" in q.assessment_level.casefold()
+        and cutoff.is_law_policy(q.assessment_level)
+    ]
+    assert {q.id for q in mixed} >= {
+        "UPD 31",
+        "UPD 37",
+    }  # "Law or Policy & Implementation" and "/Implementation"
+    later = src("L", "later", "2026-10-01")
+    bill = src("B", "Bill-draft")
+    out = cutoff.screen_sources([later, bill], cutoff.rule_from(ulg))
+    assert out.usable == [later, bill] and not out.later and not out.bills and not out.pending
+    unit = Parastatal(id="X", name="x", type="water_supply_entity")
+    req = sr.required_for("UPD 1a")
+    gate = sr.decide_zero(
+        req,
+        unit,
+        [_gate_source("X-1", "ACT", "Enabling Act / Legislation", "later")],
+        rule=None,
+        policy="block",
+    ).gate
+    assert not gate.after_cutoff

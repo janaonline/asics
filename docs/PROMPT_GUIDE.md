@@ -43,7 +43,7 @@ There are 12 prompt files. Entries 1 and 2 are sent with every task; entries 3 t
   - "Verified" means a person can open the page and read it. Pages that show only a record (metadata) are not verified.
   - Only government sites, the agency's own proven official site, and PRS (secondary). Wikipedia, news, blogs, Indian Kanoon, aggregators and memory are never cited.
   - The question's Detailed Methodology is the rule. If a skill or note disagrees, follow the methodology and write a `CONFIRM:` note.
-  - For Law/Policy questions use only what was in force on the cut-off (31 Aug 2026); a Bill or draft is not law in force. "The law" means the whole stack (Act, Rules, regulations, notifications, other laws, city law).
+  - For law in force (any question) use only the version in force on the cut-off (31 Aug 2026); plans, reports and websites are not cut off; a Bill or draft is not law in force. "The law" means the whole stack (Act, Rules, regulations, notifications, other laws, city law).
 - **Does NOT cover:** how to answer or score. The task prompts do that.
 - **Known gaps:** the date "31 Aug 2026" is typed into this text, while the real setting lives in `categories/parastatal.md`; changing one does not change the other [V]. Parastatal only.
 
@@ -194,10 +194,10 @@ There are 12 prompt files. Entries 1 and 2 are sent with every task; entries 3 t
 | 1b | Step 3 points must be one of the levels the methodology lists | `score_levels.py`, `template_scoring.py` | **ENFORCED IN CODE** | A score not on the list is dropped and the row left for a person. Applies to typed-points questions; calculated questions use the template's formulas [V] |
 | 1c | The AI reads the methodology correctly (right band, right part) | Prompts, skills (`CONFIRM:` on conflict) | **ONLY IN A PROMPT** | Code flags only a clear BAND mismatch (a number that is not a level) with a `CONFIRM:` note; it changes nothing [V] |
 | 1d | A methodology that is only a note is not answered (DPG 4 was one until 24 Nov 2026) | `methodology.py`, Step 2 `base.py`, initial checks | **ENFORCED IN CODE** | Step 2 writes "NO RULE:", leaves the row for a person and makes no model call. The initial checks warn the team. Step 3 has no separate check for it [V] |
-| 2a | Law/Policy questions never see sources dated after 31 Aug 2026 | `cutoff.py`, Step 2 and Step 3 | **ENFORCED IN CODE** | Depends on the Citation Sheet's two date columns. Old rows without them are read from the status text; undated ones are used with a `CONFIRM:` note and Confidence at most Medium (setting `undated_law_policy: confirm`) [V] |
+| 2a | Law in force (decided per source, in any question) is never shown if dated after 31 Aug 2026; plans, reports and websites are never cut off | `cutoff.py`, Step 2 and Step 3 | **ENFORCED IN CODE** | Depends on the Citation Sheet's two date columns. Old rows without them are read from the status text; undated ones are used with a `CONFIRM:` note and Confidence at most Medium (setting `undated_law_policy: confirm`) [V] |
 | 2b | The AI uses the version in force on that date and says which | Prompts | **ONLY IN A PROMPT** | Code checks only that the answer's own `PERIOD:` has no date after the cut-off [V] |
 | 2c | The cut-off applies to ULG questions | Category settings | **NOT COVERED** | The ULG file sets no date, so nothing is applied [V]. The rule as you wrote it is for Parastatal only |
-| 3 | A Bill or draft is not law in force | Judge prompt gives the "form"; `cutoff.py` hides "Bill-draft" sources from Law/Policy questions | **ENFORCED IN CODE** | The label comes from the AI's reading (or text for old rows). Implementation questions may still use them. Old Bengaluru answers (made before this rule) cite 17 Bills [V: checked 11 Nov] |
+| 3 | A Bill or draft is not law in force | Judge prompt gives the "form"; `cutoff.py` hides "Bill-draft" legal sources | **ENFORCED IN CODE** | The label comes from the AI's reading (or text for old rows). A Bill is held back in every question. Old Bengaluru answers (made before this rule) cite 17 Bills [V: checked 11 Nov] |
 | 4 | Only .gov.in and .nic.in sources | Step 1 finder's search and page-open tools are limited to those domains plus prsindia.org and the agency's own site | **ENFORCED IN CODE** (by tool settings) | **The rule differs.** The real rule is wider: government domains, the agency's own site if proved official, and PRS (secondary). The code also counts ".gov" and ".kar.nic.in" as official. It does not filter links the team adds or old rows [V] |
 | 4b | Non-government sources get a low authority score | `common.py` | **ENFORCED IN CODE** | Any source outside gov.in and nic.in is capped at Authority 5. This includes an agency's own proven site, which the prompt would rate 9 [V] |
 | 5a | Wikipedia, news, blogs, aggregators, Indian Kanoon and similar are never cited | Step 1 finder's domain limits; prompts | **ENFORCED IN CODE** for the AI's search | The same tool limit applies. Discovery and profile agents have no domain limit [V] |
@@ -260,11 +260,11 @@ Facts only. Nothing here has been fixed.
 | **Confidence** | High, Medium or Low: how good the evidence is, not how sure the AI feels. A2 is never High. |
 | **Methodology (Detailed Methodology)** | The question's own scoring rule. It is the rule; skills and notes are only help. |
 | **Assessment level** | Law/Policy (what the law says) or Implementation (what happens in practice). |
-| **Cut-off** | 31 Aug 2026. A Law/Policy question may use only text that took effect on or before it. |
+| **Cut-off** | 31 Aug 2026. Law in force (Act, rules, regulations, notification) may be used only in the version that took effect on or before it, per source. It does not apply to plans, reports or websites. |
 | **Effective date** | When the cited text took effect, or "amended up to". Never the web page's "last updated" and never the day we fetched it. |
 | **Bill** | A proposed law not yet passed and in force. It is not law in force. |
 | **CONFIRM** | A note for a person: "check this". The AI writes it when it doubts or sources disagree. |
-| **Pending fetch** | Every source for a Law/Policy question is later than the cut-off or a Bill, so the right version must be fetched. The answer says `PENDING FETCH:` and why. |
+| **Pending fetch** | Every source for a question is a law that is later than the cut-off or a Bill, so the right version must be fetched. The answer says `PENDING FETCH:` and why. |
 | **Golden city** | A city where people also fill the templates, so the app can compare people and AI. Choosing them is not built yet. |
 | **Fingerprint** | A short code that changes whenever a file's text changes. The app records one for the whole setup in each run. |
 

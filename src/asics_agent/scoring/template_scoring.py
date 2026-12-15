@@ -95,7 +95,6 @@ class TemplateTask:
     unit: str  # the parastatal's ID, or the ULG's
     label: str  # "City – BWSSB" (a parastatal) or the city (the ULG)
     parastatal: Parastatal
-    law_policy: bool = False  # the question's assessment level is Law/Policy (cut-off applies)
 
 
 @dataclass
@@ -274,7 +273,8 @@ def _left(task: TemplateTask, spec: SheetSpec, reason: str, log: dict) -> Templa
 def _format_line(draft: bool, spec: SheetSpec, answer, sources) -> str:
     """Draft mode: the FORMAT FACTS line for a question whose methodology turns on a document's format."""
     if not draft or not draft_mode.mentions_format(
-        spec.details.get("Detailed Methodology", ""), spec.details.get("Evidence / Source Requirement", "")
+        spec.details.get("Detailed Methodology", ""),
+        spec.details.get("Evidence / Source Requirement", ""),
     ):
         return ""
     cited = [x for x in sources if x.citation_id == answer.citation_id] + [
@@ -386,7 +386,10 @@ def _draft_zero_from_step2(
     notes = [n for n in notes if n]
     if col := spec.column_for("comments"):
         values[col] = "\n".join(
-            [f"AI (confidence: {answer.confidence}), from the Step 2 draft ({answer.status}).", *notes]
+            [
+                f"AI (confidence: {answer.confidence}), from the Step 2 draft ({answer.status}).",
+                *notes,
+            ]
         )
     if col := spec.column_for("additional_comments"):
         values[col] = " | ".join(
@@ -421,18 +424,18 @@ def score_template_one(
     if marked and decision is not None and not decision.allowed and not draft:
         return _left(task, spec, f"Zero not allowed: {decision.note}", log)
     checked_zero = bool(marked and decision is not None and decision.allowed)
-    # A Law/Policy question may only rest on sources that took effect by the cut-off.
+    # Law in force (a legal source) may only rest on a version that took effect by the cut-off.
     rule = cutoff.rule_from(services.settings)
-    law = rule is not None and task.law_policy
-    screen = cutoff.screen_sources(sources, rule, law)
-    if law:
+    screen = cutoff.screen_sources(sources, rule)
+    cited = next((s for s in sources if s.citation_id == answer.citation_id), None)
+    if rule is not None:
         log["cutoff"] = {
             "later": screen.later,
             "bills": screen.bills,
             "unknown": sorted(screen.unknown),
         }
-        cited = next((s for s in sources if s.citation_id == answer.citation_id), None)
-        check = cutoff.check_of(cited, rule) if cited is not None else cutoff.UNKNOWN
+    if rule is not None and cited is not None and cutoff.is_legal_instrument(cited):
+        check = cutoff.check_of(cited, rule)
         blocked = check in (cutoff.LATER, cutoff.BILL) or (
             check == cutoff.UNKNOWN and rule.undated == "block"
         )
@@ -445,10 +448,11 @@ def score_template_one(
             return _left(
                 task,
                 spec,
-                f"Cut-off: Step 2 relied on {answer.citation_id}, which {why}. A Law/Policy "
-                f"question needs the version in force on {rule.label} (Pending fetch).",
+                f"Cut-off: Step 2 relied on {answer.citation_id}, which {why}. Law in force "
+                f"needs the version in force on {rule.label} (Pending fetch).",
                 log,
             )
+    if rule is not None:
         sources = screen.usable
     unit_word = services.settings.unit_label
     ctx = ToolContext(services=services, citations=sources)
@@ -514,7 +518,7 @@ def score_template_one(
     notes: list[str] = []
     if checked_zero:
         notes.append(f"Zero allowed by the required-source check. {decision.note}")
-    if law and source.citation_id in screen.unknown:  # undated source: use it, but say so
+    if source.citation_id in screen.unknown:  # undated source: use it, but say so
         notes.append(cutoff.confirm_note(source.citation_id, rule))
         if reply.confidence == "high":
             reply.confidence = "medium"
@@ -623,14 +627,27 @@ def score_template_one(
     draft_lines: list[str] = []
     if draft:
         level, why, checked = _draft_confidence(
-            services, task, spec, req, decision, answer, source, sources, evidence, reply, values,
-            law and source.citation_id in screen.unknown, draft_zero or checked_zero,
+            services,
+            task,
+            spec,
+            req,
+            decision,
+            answer,
+            source,
+            sources,
+            evidence,
+            reply,
+            values,
+            source.citation_id in screen.unknown,
+            draft_zero or checked_zero,
         )
         level_word = f"confidence: {level}"
         log["draft_confidence"] = {"level": level, "why": why}
         draft_lines = [f"What I checked: {checked}"]
         if draft_zero:
-            draft_lines.insert(0, "DRAFT ZERO: nothing was found that meets the methodology. Please confirm.")
+            draft_lines.insert(
+                0, "DRAFT ZERO: nothing was found that meets the methodology. Please confirm."
+            )
     comments = [
         ("Source human-verified. " if human else "")
         + (f"Methodology: {band}. " if band else "")
@@ -665,7 +682,19 @@ def score_template_one(
 
 
 def _draft_confidence(
-    services, task, spec, req, decision, answer, source, sources, evidence, reply, values, capped, zero_ok
+    services,
+    task,
+    spec,
+    req,
+    decision,
+    answer,
+    source,
+    sources,
+    evidence,
+    reply,
+    values,
+    capped,
+    zero_ok,
 ) -> tuple[str, str, str]:
     """(level, why, what I checked) for a Step 3 draft: the same rules as Step 2 (draft_mode.confidence), read
     from this row's gate, search, crawl and copies."""
@@ -674,7 +703,10 @@ def _draft_confidence(
     crawl = source_requirements.crawl_status(unit, rows)[0] if unit is not None else ""
     search = draft_mode.local_search(
         services.settings.outputs_root or services.settings.outputs_dir,
-        city=task.city, agency=task.unit, req=req, shared_agency=ALL_PARASTATALS,
+        city=task.city,
+        agency=task.unit,
+        req=req,
+        shared_agency=ALL_PARASTATALS,
     )
     by_id = {c.citation_id: c for c in rows}
     ids = [c.citation_id for c in (decision.gate.rows if decision is not None else [])] + [
@@ -713,8 +745,13 @@ def _draft_confidence(
     )
     level, why = draft_mode.confidence(facts)
     checked = draft_mode.what_i_checked(
-        sources_read=sorted(set(ids)), search=search, crawl=crawl, missing=missing,
-        unreadable=unreadable, archived=archived, basis=why,
+        sources_read=sorted(set(ids)),
+        search=search,
+        crawl=crawl,
+        missing=missing,
+        unreadable=unreadable,
+        archived=archived,
+        basis=why,
     )
     return level, why, checked
 
@@ -854,7 +891,6 @@ def plan(settings, ais: dict[str, AITemplate], register, bank, codes=None, citie
                             unit_id,
                             label_for(settings.unit, city, parastatal),
                             parastatal,
-                            cutoff.is_law_policy(question.assessment_level),
                         )
                     )
     return tasks, ready, evidence, problems, skipped

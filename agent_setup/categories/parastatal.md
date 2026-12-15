@@ -12,8 +12,9 @@ scoring_templates:
   - scoring/2027/templates/Parastatal_UPD_Template.xlsx
   - scoring/2027/templates/Parastatal_SC_Template.xlsx
   - scoring/2027/templates/Parastatal_DPG_Template.xlsx
-# Law/Policy questions may only use sources that took effect on or before this date. A later
-# source stays in the Citation Sheet and can still be used for Implementation questions.
+# Law in force (Acts, rules, regulations, notifications) may only be used in the version that took
+# effect on or before this date. It is decided per source, in every question. Plans, reports,
+# minutes and website pages are never cut off. A later law stays in the Citation Sheet.
 law_cutoff: 2026-08-31
 # A source whose effective date is unknown: "confirm" (use it with a CONFIRM note, Confidence at
 # most Medium) or "block" (treat it like a later source).

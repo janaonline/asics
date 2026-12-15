@@ -163,7 +163,7 @@ Evidence / Source Requirement: Water supply entity/utility Act, water and sanita
 ```
 
 **How the "up to 8 ranked sources" are chosen** (`base.py:177-220`) [V]:
-1. The pool is the Citation Sheet rows marked Use for Answers = Yes, Verified, with saved text. For a Law/Policy question, sources dated after the cut-off or Bills are removed first (`cutoff.screen_sources`).
+1. The pool is the Citation Sheet rows marked Use for Answers = Yes, Verified, with saved text. Law (a legal instrument, `cutoff.is_legal_instrument`) dated after the cut-off, and Bills, are removed first, in any question (`cutoff.screen_sources`); plans, reports and websites are never removed.
 2. They are sorted by two keys, highest first: (a) whether the finder tagged the source with this question's ID, then (b) a keyword score = the share of query words that appear in the source's text (`links/text.py:127-132`). The query is: question text + methodology + Evidence / Source Requirement + the section's `evidence_hints` keywords (`base.py:181`).
 3. The top 8 are kept (`MAX_SOURCES = 8`). Each gets a share of 60,000 characters (at least 4,000), cut to the passages that match the query best (`base.py:215-220`).
 4. So the Evidence column is used only as a bag of words inside the query. It is **not** used as a list of named sources, and the ranking is by the finder's tag and by keywords. The model can read more with `read_citation` and `search_citation_sheet` (up to 8 tool calls).

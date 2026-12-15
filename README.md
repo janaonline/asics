@@ -424,7 +424,7 @@ nobody needs to open it. **Check workbooks** lists anything that would stop scor
 up: a sheet whose name and code differ, missing columns, cities that don't match the city
 register.
 
-### Methodology and the Law/Policy cut-off
+### Methodology and the cut-off for law in force
 
 - **The Detailed Methodology is the rule**, in Step 2 and Step 3. It reaches the model word for word. Skill and memory files are help
   only; if one disagrees with the methodology, the AI follows the methodology and adds `CONFIRM: <file> says X, the methodology says Y`.
@@ -447,15 +447,21 @@ register.
 - **`missing_required_source_policy: block | confirm`** (default `block`): `confirm` lets a zero stand, with a CONFIRM note, when
   the missing document is not the one the methodology names as the test. `uv run python scripts/policy_preview.py` shows, for
   free, what each setting would do on the latest Step 2 answers. `docs/OUTPUT_COLUMNS_AUDIT.md` audits every answer-sheet column.
-- **Cut-off for Law/Policy questions.** `agent_setup/categories/parastatal.md` sets `law_cutoff: 2026-08-31` and
+- **Cut-off for law in force, decided per source.** `agent_setup/categories/parastatal.md` sets `law_cutoff: 2026-08-31` and
   `undated_law_policy: confirm`. The Citation Sheet has two more columns, **Effective / As-of Date** (when the cited text or version
   took effect, or its "amended up to" date; never the page's "last updated" or "Last Checked") and **Cut-off Check**
   (`ok`, `later`, `unknown`, `Bill-draft`), filled by Step 1's source assessor. Older sheets load without them.
-  For a Law/Policy question only: a `later` source is not shown to the model and cannot be cited; a Bill or draft is not law in force;
-  an `unknown` source (including one with only a year) is used with a CONFIRM note and Confidence at most Medium
-  (`undated_law_policy: block` treats it like `later`); if every available source is `later` or a Bill, the answer is
-  **Human Verification Required** with `PENDING FETCH: <reason>` (never invented). Implementation questions can still use a `later`
-  source. Step 3 applies the same rule and leaves the row for a person ("Cut-off"). The setting is shown on **Run steps** and recorded in
+  The cut-off applies only to **law in force** (Acts, rules, regulations, notifications), and `cutoff.is_legal_instrument` decides it
+  per source, in every question (Law/Policy or Implementation). A legal instrument is a source typed Enabling Act / Legislation,
+  Regulations / Bye-laws or Secondary Legal Text (PRS), or one with a legal tag ([ACT] [RULES] [REGS] [AMEND] [TCP] [ULG-LAW]
+  [CROSSLAW] [BOARD-LAW] [JURIS] [CONSTITUTION] [NOTIFICATION] [GENERAL-LAW]) that is not a website page. A source typed Official
+  (Parastatal) website or tagged [WEB] is never legal, and a Government Order tagged only TARIFF or CE-APPT is not legal. Plans,
+  reports, minutes, project lists and website pages are implementation evidence: no cut-off, whatever their date. For a legal
+  source: a `later` one is not shown to the model and cannot be cited; a Bill or draft is not law in force; an `unknown` one
+  (including one with only a year) is used with a CONFIRM note and Confidence at most Medium (`undated_law_policy: block` treats it
+  like `later`); if every available source is a `later` or Bill law, the answer is **Human Verification Required** with
+  `PENDING FETCH: <reason>` (never invented). A source that is not law with no date gets no note. The same test is used by the zero
+  gate. Step 3 applies the same rule and leaves the row for a person ("Cut-off"). The date 21 Sep is used nowhere. The setting is shown on **Run steps** and recorded in
   `run_summary.json`, `sources_summary.json` and the AI file's `.ai_info.json`. The ULG has no cut-off unless its category file sets one.
 - **Old Citation Sheets:** `uv run python scripts/date_citation_sheets.py` fills the two columns into a **copy**
   (`ASICS_<City>_Sources_dated.xlsx`, never the original) from the existing status text, free of cost, and reports how many rows it

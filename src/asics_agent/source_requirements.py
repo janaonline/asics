@@ -325,7 +325,7 @@ def check(
     kind = legal_base_kind(parastatal, table)
     own_site = site_of(parastatal.official_website)
     usable = [s for s in sources if _usable(s)]
-    screen = cutoff.screen_sources(usable, rule, req.law_policy and rule is not None)
+    screen = cutoff.screen_sources(usable, rule)
     in_force = {id(s) for s in screen.usable}
     gate = Gate("allowed", after_cutoff=sorted(set(screen.later + screen.bills)))
     seen: set[int] = set()

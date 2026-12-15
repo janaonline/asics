@@ -242,7 +242,7 @@ def build_section_agent(code: str, services: Services):
                     "sources_reviewed": [],
                 }
             }
-        # Law/Policy question: only sources that took effect on or before the cut-off (cutoff.py).
+        # Law in force: a legal source is used only if it took effect on or before the cut-off (cutoff.py).
         rule = cutoff.rule_from(services.settings)
         # A score of 0 needs the sources the question requires (source_requirements.py)
         req = source_requirements.required_for(q.id) if services.settings.required_sources else None
@@ -281,9 +281,10 @@ def build_section_agent(code: str, services: Services):
             if draft
             else None
         )
-        crawl_state = source_requirements.crawl_status(task["parastatal"], all_rows)[0] if draft else ""
-        law = rule is not None and cutoff.is_law_policy(q.assessment_level)
-        screen = cutoff.screen_sources(task.get("citation_sources", []), rule, law)
+        crawl_state = (
+            source_requirements.crawl_status(task["parastatal"], all_rows)[0] if draft else ""
+        )
+        screen = cutoff.screen_sources(task.get("citation_sources", []), rule)
         if screen.pending:
             return {
                 "draft": {
@@ -369,7 +370,9 @@ def build_section_agent(code: str, services: Services):
             else ""
         )
         format_line = (
-            draft_mode.format_facts([(x, full[x.citation_id]) for x in ranked if x.citation_id in full])
+            draft_mode.format_facts(
+                [(x, full[x.citation_id]) for x in ranked if x.citation_id in full]
+            )
             if draft and draft_mode.mentions_format(q.methodology, q.evidence_requirement)
             else ""
         )
@@ -412,7 +415,9 @@ def build_section_agent(code: str, services: Services):
         confirm = ""
         zero_checked = False
         hold = ""
-        draft_zero = False  # a 0 given in draft mode without every gate met (confidence: Needs confirmation)
+        draft_zero = (
+            False  # a 0 given in draft mode without every gate met (confidence: Needs confirmation)
+        )
         if decision is not None:
             claims_zero = reply.zero_checked and reply.proposed_score in (None, 0)
             plain_zero = not reply.zero_checked and reply.proposed_score == 0
@@ -449,7 +454,9 @@ def build_section_agent(code: str, services: Services):
                         "sufficiency": "insufficient" if claims_zero else reply.sufficiency,
                     }
                 )
-            elif decision.state == "unreadable" and reply.sufficiency == "insufficient" and not draft:
+            elif (
+                decision.state == "unreadable" and reply.sufficiency == "insufficient" and not draft
+            ):
                 hold = decision.note  # a required source did not open: a person must open it
         if (
             draft
@@ -467,14 +474,15 @@ def build_section_agent(code: str, services: Services):
             # SCORE-BLANK chose to leave the row for the reviewer, and that stands (no fallback 0).
             draft_zero = True
             reply = reply.model_copy(update={"proposed_score": 0.0})
-        if law and rule is not None:
-            if used is not None and used[0].citation_id in screen.unknown:
+        if rule is not None and used is not None and cutoff.is_legal_instrument(used[0]):
+            # the cut-off is for law in force only: the cited source is law (a plan or a website page is not checked)
+            if used[0].citation_id in screen.unknown:
                 confirm = cutoff.confirm_note(used[0].citation_id, rule)
             late = cutoff.period_after_cutoff(reply.answer, rule)
             if late is not None:
                 problems.append(
                     f"the answer's own period runs to {late.isoformat()}, after the "
-                    f"{rule.label} cut-off for Law/Policy questions"
+                    f"{rule.label} cut-off for law in force"
                 )
         if reply.sufficiency != "insufficient" and not zero_checked and not draft_zero:
             if used is None:

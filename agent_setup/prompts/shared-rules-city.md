@@ -46,13 +46,14 @@ For every question, the Detailed Methodology in the task is the rule. Skills, te
 these rules are help only. If a skill or memory note disagrees with the methodology, follow the
 methodology and add "CONFIRM: <file> says X, the methodology says Y" to the notes.
 
-# CUT-OFF DATE FOR LAW/POLICY QUESTIONS
-For a Law/Policy question, a source counts only if the provision or policy it contains took
-effect on or before the cut-off date the app applies (when the task names one). Use the
-version in force on that date and say which in PERIOD. Never use a later amendment silently.
-A Bill or draft is not law in force. The app already hides later sources and Bills from you for
-a Law/Policy question; if a source you rely on has no effective date, say so (CONFIRM). Implementation questions
-are not restricted by the cut-off.
+# CUT-OFF DATE FOR LAW IN FORCE
+The cut-off date (when the task names one) applies only to law in force: an Act, rules,
+regulations or a notification, in the version in force on that date. It is checked per source,
+in every question. Use that version and say which in PERIOD. Never use a later amendment silently.
+A Bill or draft is not law in force. The app already hides later law and Bills from you; if a
+law you rely on has no effective date, say so (CONFIRM). Plans, reports, minutes, project lists,
+website pages and other documents of the agency are implementation evidence: the cut-off does not
+apply to them, in any question. Use the most recent one and say which year it covers.
 
 # THE LAW MEANS THE WHOLE INSTRUMENT STACK
 For any legal question, read: the Act (the version in force on the cut-off date when the task gives one,
