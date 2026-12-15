@@ -150,8 +150,17 @@ def render(settings, open_file, city_name: str | None) -> None:
     )
     if view.not_in_register:
         st.warning(f"{NOT_IN_REGISTER}.", icon=":material/warning:")
+    from asics_agent import run_info
+    from asics_agent.scoring.phase2 import phase2_status
+    from asics_agent.scoring.template_fill import read_info
+    from ui import mode_panel
+
+    step2 = run_info.step2_mode(phase2_status(settings, city_name).answers)
+    step3 = run_info.combine_modes([run_info.step3_mode(read_info(p)) for p in ais])
+    shown = set(mode_panel(settings, step2, step3))  # badges and warnings; not repeated as notes below
     for note in dict.fromkeys(view.notes):
-        st.info(note, icon=":material/info:")
+        if note not in shown:
+            st.info(note, icon=":material/info:")
     tabs = st.tabs(["Consolidated", "Compare", "Files"])
     with tabs[0]:
         _consolidated(view, city_name)

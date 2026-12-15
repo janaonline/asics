@@ -548,6 +548,29 @@ def _interns(settings, open_file) -> None:
                 open_file(path)
 
 
+def _mode_section(settings) -> None:
+    """The mode of each AI scoring file, and of the Step 2 answers of the cities it scored. A warning shows when
+    Step 2, Step 3 and the setting now are not in the same mode."""
+    from asics_agent import run_info
+    from asics_agent.scoring import compare_run
+    from asics_agent.scoring.template_fill import read_info
+    from ui import mode_panel
+
+    if not settings.scoring_templates:
+        return
+    infos = [read_info(p) for p in compare_run.ai_files(settings, compare_run.DRAFT)]
+    if not infos:
+        return
+    step3 = run_info.combine_modes([run_info.step3_mode(i) for i in infos])
+    cities = {c for i in infos for c in (i.get("cities") or {})}
+    step2 = run_info.combine_modes(
+        [run_info.step2_mode(phase2_status(settings, c).answers) for c in sorted(cities)]
+        if cities
+        else []
+    )
+    mode_panel(settings, step2, step3)
+
+
 def render_step3(settings, open_file, register_fn, category_picker=None) -> None:
     from ui import header
 
@@ -563,6 +586,7 @@ def render_step3(settings, open_file, register_fn, category_picker=None) -> None
     )
     tabs = st.tabs(["AI scoring", "People's scoring"])
     with tabs[0]:
+        _mode_section(settings)
         _ai_section(settings, register_fn, category_picker)
     with tabs[1]:
         _people_section(settings, open_file)

@@ -54,9 +54,14 @@ def render(settings, open_file=None) -> None:
                     st.caption(f"{c}: no {mode} run")
                     continue
                 pick = st.selectbox(
-                    c, options, format_func=lambda r: f"{r['id']}", key=f"eval_{mode}_{c}"
+                    c,
+                    options,
+                    format_func=lambda r: f"{r['id']}"
+                    + (" (mode not recorded: unknown)" if r["file_mode"] == "unknown" else ""),
+                    key=f"eval_{mode}_{c}",
                 )
                 chosen[mode][c] = pick
+    _mode_warnings(settings, chosen)
     sets = eval_view.history_sets(settings.scoring_dir, settings.scoring_code)
     strict_ai: list = []
     if sets:
@@ -182,3 +187,20 @@ def _citations(table: list[dict]) -> None:
     st.caption(f"{len(frame)} of {len(table)} cited links (one row per question and link).")
     st.dataframe(arrow_safe(frame), hide_index=True, height=420)
     _download(frame, "eval_citations.csv", "eval_dl_citations")
+
+
+def _mode_warnings(settings, chosen: dict) -> None:
+    """A warning when a chosen draft run, the AI scoring files and the setting now are not in the same mode.
+    (A strict run next to a draft run is what this page is for, so strict picks are not checked.)"""
+    from asics_agent import run_info
+    from asics_agent.scoring import compare_run
+    from asics_agent.scoring.template_fill import read_info
+
+    ais = compare_run.ai_files(settings, compare_run.DRAFT) if settings.scoring_templates else []
+    step3 = run_info.combine_modes([run_info.step3_mode(read_info(p)) for p in ais])
+    for city, pick in chosen.get("draft", {}).items():
+        for note in run_info.mode_warnings(pick["file_mode"], step3, settings.answer_mode):
+            st.warning(f"{city}: {note}", icon=":material/warning:")
+    for city, pick in chosen.get("strict", {}).items():
+        if pick["file_mode"] == run_info.UNKNOWN:
+            st.caption(f"{city}: the strict run you picked does not record its mode (unknown).")

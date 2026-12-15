@@ -16,6 +16,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.worksheet import Worksheet
 
 from asics_agent import draft_mode, review_queue
+from asics_agent import run_info as run_info_mod
 from asics_agent.legacy_names import answers_globs
 from asics_agent.models import (
     ANSWER_CLASSES,
@@ -479,6 +480,7 @@ def write_workbook(
     issues: list[Issue],
     title: str = "Parastatal",
     unit_label: str = "Parastatal",
+    run_info: list[tuple[str, str]] | None = None,
 ) -> Path:
     if base is None:
         wb = Workbook()
@@ -606,6 +608,8 @@ def write_workbook(
         review_queue.write_sheet(wb, drafted)
         _add_confidence_help(wb)
     relabel_unit(wb, unit_label)
+    if run_info:
+        run_info_mod.write_sheet(wb, run_info)  # last sheet; the readers ignore it
     wb.save(out)
     return out
 

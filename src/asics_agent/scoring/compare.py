@@ -272,6 +272,7 @@ class CityInputs:
     step3: dict[tuple[str, str], Step3Row] = field(default_factory=dict)
     ulg: bool = False  # the ULG category: one unit per city, labelled by the bare city name
     bank_version: str = ""
+    modes: str = ""  # "Step 2: draft; Step 3: draft; setting now: draft" (run_info.modes_text)
     notes: list[str] = field(default_factory=list)
     unregistered: set = field(default_factory=set)  # unit codes the register lacks
     city_in_register: bool = True
@@ -348,6 +349,7 @@ class Comparison:
     review: list[tuple[str, str]] = field(default_factory=list)  # (what, why)
     notes: list[str] = field(default_factory=list)
     bank_version: str = ""
+    modes: str = ""
     files: list[str] = field(default_factory=list)
     ai_source: str = ""  # "draft" or "final": which AI scoring files the AI side was read from
 
@@ -472,7 +474,9 @@ def _audit_zero(row: "CompareRow", s2, s3, info: "CityInputs") -> None:
 
 def compare_city(info: CityInputs, templates: list[TemplateRead]) -> Comparison:
     """Compare the human rows of `templates` for `info.city` with the AI's saved results."""
-    out = Comparison(info.city, bank_version=info.bank_version, notes=list(info.notes))
+    out = Comparison(
+        info.city, bank_version=info.bank_version, modes=info.modes, notes=list(info.notes)
+    )
     names = {n.casefold() for n in [info.city, *info.aliases]}
     unit_lookup = {u.id.casefold(): u for u in info.units.values()}
     unit_lookup.update({u.name.casefold(): u for u in info.units.values() if u.name})
@@ -850,6 +854,7 @@ def write_comparison(
         ]
     )
     ws.append(["Question bank", comp.bank_version or "unknown"])
+    ws.append(["Mode", comp.modes or "unknown"])
     if comp.ai_source:
         ws.append(
             [

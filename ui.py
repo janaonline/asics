@@ -65,19 +65,54 @@ def step_card(number: int, title: str, text: str) -> None:
     )
 
 
-def answer_mode_badge(settings) -> None:
-    """A small badge with the answer mode of the run: draft (every question gets a draft score and a confidence
-    level, reviewers confirm the rest) or strict (a gate that is not met leaves the score blank)."""
-    if str(getattr(settings, "answer_mode", "strict")).strip().lower() == "draft":
-        st.markdown(
-            ":green-badge[:material/edit_note: Answer mode: draft] "
-            "Every question gets a draft score with a confidence label; the Review Queue lists what to check."
-        )
+def answer_mode_badge(settings, file_mode=None, what: str = "", note: bool = True) -> None:
+    """A small badge with the answer mode: draft (every question gets a draft score and a confidence level,
+    reviewers confirm the rest) or strict (a gate that is not met leaves the score blank).
+
+    With no `file_mode` it shows the setting now. With `file_mode` it shows the mode the FILE on screen was made
+    in (`what` names it, for example "Step 2 answers"): draft, strict, or unknown for an older file that does not
+    say. A warning follows when that is not the setting now."""
+    from asics_agent import run_info
+
+    if file_mode is None:
+        if str(getattr(settings, "answer_mode", "strict")).strip().lower() == "draft":
+            st.markdown(
+                ":green-badge[:material/edit_note: Answer mode: draft] "
+                "Every question gets a draft score with a confidence label; the Review Queue lists what to check."
+            )
+        else:
+            st.markdown(
+                ":gray-badge[:material/lock: Answer mode: strict] "
+                "A gate that is not met leaves the score blank."
+            )
+        return
+    mode = run_info.norm_mode(file_mode)
+    label = f"{what}: " if what else ""
+    if mode == "draft":
+        st.markdown(f":green-badge[:material/edit_note: {label}draft]")
+    elif mode == "strict":
+        st.markdown(f":gray-badge[:material/lock: {label}strict]")
     else:
-        st.markdown(
-            ":gray-badge[:material/lock: Answer mode: strict] "
-            "A gate that is not met leaves the score blank."
-        )
+        st.markdown(f":orange-badge[:material/help: {label}{mode}]")
+    if note and (text := run_info.mode_note(mode, getattr(settings, "answer_mode", ""), what or "This file")):
+        st.caption(text)
+
+
+def mode_panel(settings, step2_mode, step3_mode) -> list[str]:
+    """Badges for the mode of the Step 2 file and the Step 3 file on screen, and a warning when they and the
+    setting now do not match. A side with no file (None) is left out. Returns the warning texts."""
+    from asics_agent import run_info
+
+    shown = [(m, w) for m, w in ((step2_mode, "Step 2 answers"), (step3_mode, "Step 3 scoring")) if m is not None]
+    if shown:
+        row = st.container(horizontal=True)
+        for mode, what in shown:
+            with row:
+                answer_mode_badge(settings, mode, what, note=False)
+    warnings = run_info.mode_warnings(step2_mode, step3_mode, getattr(settings, "answer_mode", ""))
+    for text in warnings:
+        st.warning(text, icon=":material/warning:")
+    return warnings
 
 
 def sidebar_footer() -> None:

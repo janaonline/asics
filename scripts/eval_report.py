@@ -167,6 +167,20 @@ def load_everything(archived: bool = False) -> dict:
             "parastatals": {p.id: p for p in parastatals},
             "unit_ids": unit_ids,
         }
+    from asics_agent import eval_view, run_info
+    from asics_agent.scoring.template_fill import read_info
+
+    step2 = run_info.combine_modes(
+        [
+            m
+            for name in CITIES
+            if (runs := eval_view.answers_runs(settings.outputs_dir, name))
+            and (m := runs[0]["file_mode"])
+        ]
+    )
+    step3 = run_info.combine_modes([run_info.step3_mode(read_info(p)) for p in ai_paths])
+    data["modes_text"] = run_info.modes_text(step2, step3, settings.answer_mode)
+    data["mode_warnings"] = run_info.mode_warnings(step2, step3, settings.answer_mode)
     data["golden"] = review_queue.golden(
         review_queue.reviews_path(settings.outputs_root or settings.outputs_dir)
     )
@@ -664,6 +678,9 @@ def write_results(
     ws.append(
         [f"Question bank: {bank_label or 'not labelled'} (current bank {data['bank_name']})."]
     )
+    ws.append([f"Mode: {data.get('modes_text', 'unknown')}"])
+    for note in data.get("mode_warnings", []):
+        ws.append([f"Warning: {note}"])
     ws.append(
         [
             "'Overall (unchanged questions)' leaves out the rows whose question changed in the 24 Nov 2026 question "
@@ -727,7 +744,10 @@ def record(label: str, summary: dict, data: dict, runs: list[dict], bank_label: 
             c.font = Font(bold=True)
     if "Question bank" not in [c.value for c in ws[1]]:
         ws.cell(1, ws.max_column + 1, "Question bank").font = Font(bold=True)
+    if "Mode" not in [c.value for c in ws[1]]:
+        ws.cell(1, ws.max_column + 1, "Mode").font = Font(bold=True)
     bank_col = [c.value for c in ws[1]].index("Question bank") + 1
+    mode_col = [c.value for c in ws[1]].index("Mode") + 1
     cost = round(sum(r["usd"] or 0 for r in runs), 2)
     minutes = round(sum(r["minutes"] or 0 for r in runs), 1)
     for split in ("dev", "test", "both"):
@@ -757,6 +777,7 @@ def record(label: str, summary: dict, data: dict, runs: list[dict], bank_label: 
             ]
         )
         ws.cell(ws.max_row, bank_col, bank_label)
+        ws.cell(ws.max_row, mode_col, data.get("modes_text", "unknown"))
     wb.save(HISTORY)
 
 

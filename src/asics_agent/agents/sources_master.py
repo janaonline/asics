@@ -17,7 +17,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send, interrupt
 
-from asics_agent import source_requirements
+from asics_agent import run_info, source_requirements
 from asics_agent.agent_setup import MemoryScope, fingerprint
 from asics_agent.agents.common import (
     CandidateList,
@@ -38,8 +38,8 @@ from asics_agent.agents.links_builder import build_links_agent
 from asics_agent.agents.parastatal_discovery import build_parastatal_discovery
 from asics_agent.agents.scan_step import collect_scans
 from asics_agent.agents.state import MasterState
+from asics_agent.bank_version import bank_version
 from asics_agent.categories import agent_for
-from asics_agent.cutoff import cutoff_text
 from asics_agent.links.database import write_links_db
 from asics_agent.links.manual import team_check
 from asics_agent.llm import CallFailed, call_json
@@ -304,6 +304,11 @@ def build_sources_graph(
                 "final_issues": issues,
                 "final_sources": sources,
             }
+        bank = (
+            bank_version(services.settings.question_bank, state["questions"])
+            if state.get("questions")
+            else None
+        )
         path = write_sources_workbook(
             sources_path(workspace, run.city_name),
             run.city_name,
@@ -313,6 +318,13 @@ def build_sources_graph(
             state.get("applicability", {}),
             issues,
             unit_label=services.settings.unit_label,
+            run_info=run_info.rows_for(
+                "Step 1: Find sources",
+                services.settings,
+                bank,
+                run_id=run.run_id,
+                model=current_options().model or services.settings.model,
+            ),
         )
         write_links_db(workspace / "links.db", sources, tool_urls, (), issues)
         write_json(
@@ -320,7 +332,7 @@ def build_sources_graph(
             {
                 "run": run.model_dump(),
                 "agent_setup_fingerprint": fingerprint(services.settings.agent_setup_dir),
-                "law_cutoff": cutoff_text(services.settings),
+                **run_info.fields_for_info(services.settings, bank),
                 "undated_law_policy": services.settings.undated_law_policy,
                 "parastatals": [p.model_dump() for p in state.get("parastatals", [])],
                 "counts": {

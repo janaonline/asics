@@ -18,7 +18,14 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from asics_agent import cutoff, draft_mode, methodology, reason_codes, source_requirements
+from asics_agent import (
+    cutoff,
+    draft_mode,
+    methodology,
+    reason_codes,
+    run_info,
+    source_requirements,
+)
 from asics_agent.agent_setup import fingerprint as setup_fingerprint
 from asics_agent.applicability import applies_to
 from asics_agent.bank_version import settings_version
@@ -1062,6 +1069,7 @@ def run_template_scoring(
             agent_setup_fingerprint=setup_fingerprint(settings.agent_setup_dir),
             bank_version=version.as_dict() if version else None,
             calculated=saved.calculated,
+            answer_mode=run_info.norm_mode(settings.answer_mode),
             law_cutoff=cutoff_text(settings),
             undated_law_policy=settings.undated_law_policy,
             last_run_id=run_id,

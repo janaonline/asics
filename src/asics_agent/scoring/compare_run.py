@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from asics_agent import bank_version as bv
-from asics_agent import cutoff
+from asics_agent import cutoff, run_info
 from asics_agent.bank_status import build_context
 from asics_agent.categories import load_bank
 from asics_agent.cities import load_register
@@ -345,6 +345,9 @@ def build_inputs(
         step3 = cmp.read_step3(path, ai_runs or path.parent / "runs", settings.scoring_code)
         ais = [path] if path.exists() else []
     notes += version_notes(settings, answers, ais, human_paths or [], current)
+    s2_mode = run_info.step2_mode(answers)
+    s3_mode = run_info.combine_modes([run_info.step3_mode(_info(p)) for p in ais])
+    notes += run_info.mode_warnings(s2_mode, s3_mode, settings.answer_mode)
     sheet_units, sheet_rows = (
         city_sheet(settings, city, answers)
         if (settings.required_sources or settings.human_verified_sources) and not ulg
@@ -367,6 +370,7 @@ def build_inputs(
         city_in_register=registered,
         ulg=ulg,
         bank_version=current.version if current else "",
+        modes=run_info.modes_text(s2_mode, s3_mode, settings.answer_mode),
         notes=notes,
         parastatals=sheet_units,
         citations=sheet_rows,

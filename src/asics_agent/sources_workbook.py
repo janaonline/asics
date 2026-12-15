@@ -16,6 +16,7 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font
 
+from asics_agent import run_info as run_info_mod
 from asics_agent.cities import FLAGS, TYPE_LABELS, TYPES, YES
 from asics_agent.links.manual import apply_saved_copies
 from asics_agent.models import ALL_PARASTATALS, Issue, Parastatal, Question, Source, WebsiteCheck
@@ -444,8 +445,10 @@ def write_sources_workbook(
     applicability: dict[str, list[str]],
     issues: list[Issue],
     unit_label: str = "Parastatal",
+    run_info: list[tuple[str, str]] | None = None,
 ) -> Path:
-    """Write the Sources workbook, backing up any previous version to history/."""
+    """Write the Sources workbook, backing up any previous version to history/.
+    `run_info`: label/value rows for the last sheet, "Run Info" (see run_info.py)."""
     if path.exists():
         history = path.parent / "history"
         history.mkdir(parents=True, exist_ok=True)
@@ -625,6 +628,8 @@ def write_sources_workbook(
 
     _write_issue_sheets(wb, issues)
     relabel_unit(wb, unit_label)
+    if run_info:
+        run_info_mod.write_sheet(wb, run_info)  # last sheet; the readers ignore it
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
         wb.save(path)

@@ -176,7 +176,7 @@ def test_recording_a_run_never_changes_the_baseline_rows_and_adds_a_bank_column(
     data = {"settings": settings, "bank": load_bank(settings)[0]}
     report.record("26 Nov", summary, data, [], "bank v2")
     rows = list(load_workbook(history)["Runs"].iter_rows(values_only=True))
-    assert rows[0][-1] == "Question bank"
+    assert rows[0][-2:] == ("Question bank", "Mode")  # new columns are added at the end
     assert rows[1][:18] == (
         "2026-11-25",
         "baseline",
@@ -197,5 +197,6 @@ def test_recording_a_run_never_changes_the_baseline_rows_and_adds_a_bank_column(
         1.0,
         2.0,
     )
-    assert rows[1][-1] in (None, "")  # the baseline row is as it was
-    assert rows[2][1] == "26 Nov" and rows[2][-1] == "bank v2" and len(rows) == 3
+    assert rows[1][-2:] in ((None, None), ("", ""))  # the baseline row is as it was
+    assert rows[2][1] == "26 Nov" and rows[2][-2] == "bank v2" and len(rows) == 3
+    assert rows[2][-1] == "unknown"  # no mode known for this record: never "strict"

@@ -17,7 +17,7 @@ import json
 import re
 from pathlib import Path
 
-from asics_agent import draft_eval
+from asics_agent import draft_eval, run_info
 from asics_agent import draft_mode as dm
 from asics_agent.config import PROJECT_ROOT
 
@@ -52,7 +52,15 @@ def answers_runs(outputs_dir: Path, city_name: str) -> list[dict]:
     for d in sorted(folder.glob("*"), reverse=True) if folder.exists() else []:
         books = sorted(d.glob("*.xlsx"))
         if books:
-            out.append({"id": d.name, "dir": d, "workbook": books[0], "mode": run_mode(d)})
+            out.append(
+                {
+                    "id": d.name,
+                    "dir": d,
+                    "workbook": books[0],
+                    "mode": run_mode(d),  # the bucket: a run with no key is listed as strict
+                    "file_mode": run_info.step2_mode(books[0]),  # what the file says: draft, strict or unknown
+                }
+            )
     return out
 
 

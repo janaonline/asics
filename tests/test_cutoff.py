@@ -381,6 +381,49 @@ def test_a_source_in_force_is_used_normally(step2):
     )
 
 
+# -- the same cut-off in draft mode (no change of behaviour) --------------------------------------
+@pytest.fixture
+def draft_step2(step2, services):
+    import dataclasses
+
+    services.settings = dataclasses.replace(services.settings, answer_mode="draft")
+    return step2
+
+
+def test_draft_mode_keeps_the_cutoff_a_later_source_is_not_shown_for_law_policy(draft_step2):
+    answers, seen, result = draft_step2(
+        **{"Cut-off Check": "later", "Effective / As-of Date": "2026-10-01"}
+    )
+    law = answers["UPD 1a"]
+    assert law.status == "Human Verification Required"
+    assert law.answer.startswith("PENDING FETCH: every available source is dated after 31 Aug 2026")
+    assert law.citation_id == "" and law.proposed_score is None  # draft mode does not invent a score
+    impl = answers["UPD 1b"]  # an Implementation question is not restricted
+    assert impl.citation_id and impl.status != "Human Verification Required"
+    assert all("Question UPD1a" not in m and "Question UPD 1a" not in m for m in seen)
+    summary = json.loads((Path(result["output_workbook"]).parent / "run_summary.json").read_text())
+    assert summary["answer_mode"] == "draft" and summary["law_cutoff"] == "2026-08-31"
+
+
+def test_draft_mode_keeps_the_cutoff_a_bill_is_not_law_and_an_undated_source_is_capped(draft_step2):
+    answers, _, _ = draft_step2(**{"Cut-off Check": "Bill-draft", "Effective / As-of Date": ""})
+    assert answers["UPD 1a"].answer.startswith("PENDING FETCH:")
+    assert answers["UPD 1b"].citation_id
+
+
+def test_draft_mode_uses_an_undated_source_with_a_confirm_note_and_never_high(draft_step2):
+    answers, _, _ = draft_step2(**{"Cut-off Check": "unknown", "Effective / As-of Date": ""})
+    law = answers["UPD 1a"]
+    assert law.citation_id and "CONFIRM:" in law.notes and "has no effective date" in law.notes
+    assert law.confidence != "High"  # capped, as in strict mode
+    assert answers["UPD 1b"].citation_id and "has no effective date" not in answers["UPD 1b"].notes
+
+
+def test_draft_mode_uses_a_source_in_force_normally(draft_step2):
+    law = draft_step2()[0]["UPD 1a"]
+    assert law.citation_id and "PENDING FETCH" not in law.notes
+
+
 def test_the_band_must_be_a_level_of_the_methodology(monkeypatch, run_steps, services):
     real = base.call_json
 

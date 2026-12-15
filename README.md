@@ -191,6 +191,27 @@ shows the mode (**draft** or **strict**). The labels:
 
 - **High** = sure. **Medium** = probably. **Needs confirmation** = please check.
 
+**Where the mode is set, and how to change it.**
+
+- The mode lives in `agent_setup/categories/parastatal.md`, on the line `answer_mode: draft` (or `strict`).
+- `Start ASICS.command` has **no mode option**. It only starts the app.
+- The app reads the setting **when it starts**. To change the mode: edit that line, save the file, then close the
+  app (close the black window) and start it again.
+- To run once in another mode without editing the file, set the environment variable `ASICS_ANSWER_MODE`
+  (`draft` or `strict`) before you start the app. It overrides the file. `.env.example` has a commented line.
+
+**Which mode made a file.** Each file now records its mode, so you can see if Step 2, Step 3 and the setting
+match:
+
+- Step 1: `sources_summary.json`. Step 2: `run_summary.json`. Step 3: the `.ai_info.json` next to each AI file.
+- The Sources and Step 2 workbooks have a last sheet, **Run Info**: question bank file, bank hash and version, answer
+  mode, cut-off date, model and run id. The app does not read it. The AI template files get no extra sheet: their
+  `.ai_info.json` holds the same facts.
+- An older file that does not say shows **unknown**, never "strict".
+- The **Step 3** page (AI scoring tab), the **Scores** page (Compare) and the **Eval** page show the mode of the
+  files on screen and a warning when Step 2, Step 3 and the setting now differ. The Compare workbook's Summary sheet
+  has a **Mode** row.
+
 The Step 2 workbook (and the Compare workbook) has a **Review Queue** sheet: the rows to check, sorted by Review
 Priority (1 = check first; drafted zeros come last so they can be confirmed in bulk), with what to check and three
 columns for the reviewer: **Reviewer Decision** (Agree, Change, Disagree), **Reviewer Score** and **Reviewer Comment**.

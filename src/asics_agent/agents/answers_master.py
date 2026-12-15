@@ -14,6 +14,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
+from asics_agent import run_info
 from asics_agent.agent_setup import fingerprint
 from asics_agent.agents.common import (
     applicability_matrix,
@@ -32,7 +33,7 @@ from asics_agent.cutoff import cutoff_text
 from asics_agent.links.database import write_links_db
 from asics_agent.links.fetch_chain import begin_run, check_url_staged
 from asics_agent.models import ALL_PARASTATALS, Issue, Source
-from asics_agent.run_options import RunOptions
+from asics_agent.run_options import RunOptions, current_options
 from asics_agent.services import AsicsChatAnthropic, Services, default_services
 from asics_agent.workbook import file_part, write_json, write_workbook
 
@@ -190,6 +191,13 @@ def build_answers_graph(
             ),
             title=services.settings.category_title,
             unit_label=services.settings.unit_label,
+            run_info=run_info.rows_for(
+                "Step 2: Answer questions",
+                services.settings,
+                bank_version(services.settings.question_bank, state["questions"]),
+                run_id=run.run_id,
+                model=current_options().model or services.settings.model,
+            ),
             city_name=run.city_name,
             questions=state["questions"],
             selected=selected_ids,
