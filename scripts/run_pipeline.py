@@ -162,6 +162,12 @@ def main() -> None:
         help="Step 1: search again for agencies and every question, even ones the city's "
         "Sources workbook already has verified sources for",
     )
+    tuning.add_argument(
+        "--ignore-team-links",
+        action="store_true",
+        help="Step 1, for measuring only: do not read the city's Sources workbook or evidence/manual "
+        "(set ASICS_OUTPUTS_DIR to a scratch folder first)",
+    )
     args = parser.parse_args()
 
     settings = get_settings()
@@ -216,6 +222,7 @@ def main() -> None:
             web_search_max_uses=args.web_searches,
             max_tool_calls=args.max_tool_calls,
             full_refresh=args.full_refresh,
+            ignore_team_links=args.ignore_team_links,
         ),
     )
     batch.start()

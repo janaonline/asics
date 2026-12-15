@@ -40,6 +40,13 @@ def render(settings, open_file=None) -> None:
     )
     cities = ["Bengaluru", "Bhubaneswar"]
     runs = {c: eval_view.answers_runs(settings.outputs_dir, c) for c in cities}
+    with st.expander("Step 1 by city only (no Step 2 answers needed)"):
+        st.caption(
+            "Reads the Sources workbooks in the outputs folder now in use (a clean test run in a scratch folder works)."
+        )
+        if st.button("Show Step 1 by city", key="eval-step1-only"):
+            st.session_state["eval_step1"] = eval_view.step1_only(settings)
+        _step1(st.session_state.get("eval_step1") or [])
     if not any(runs.values()):
         st.info("No Step 2 answers found yet.")
         return
@@ -56,8 +63,10 @@ def render(settings, open_file=None) -> None:
                 pick = st.selectbox(
                     c,
                     options,
-                    format_func=lambda r: f"{r['id']}"
-                    + (" (mode not recorded: unknown)" if r["file_mode"] == "unknown" else ""),
+                    format_func=lambda r: (
+                        f"{r['id']}"
+                        + (" (mode not recorded: unknown)" if r["file_mode"] == "unknown" else "")
+                    ),
                     key=f"eval_{mode}_{c}",
                 )
                 chosen[mode][c] = pick
@@ -90,6 +99,7 @@ def render(settings, open_file=None) -> None:
         return
     st.success(f"Done. The Excel report is {result['excel']}.")
     _headline(result.get("citation_coverage"))
+    _step1(result.get("step1_report") or [])
     tables, rows_tab, citations_tab = st.tabs(["Numbers", "Rows", "Citations"])
     with tables:
         _numbers(result)
@@ -116,6 +126,32 @@ def _headline(cov: dict | None) -> None:
     st.caption(
         f"{cov['in_sheet']} of {n} cited links are in the sheet at all. One link is counted once per city and agency, "
         "however many questions cite it."
+    )
+
+
+def _step1(groups: list[dict]) -> None:
+    """Step 1 by city: DEV and TEST apart. The overall citation coverage above is unchanged."""
+    if not groups:
+        return
+    st.markdown("**Step 1 by city** (finding links)")
+    cols = st.columns(len(groups))
+    for col, g in zip(cols, groups, strict=True):
+        c = g["capture"]
+        with col:
+            st.markdown(f"{g['group']} · {g['rows']} rows")
+            st.metric("Team links found", f"{c['exact'] + c['soft']} of {c['links']}")
+            st.caption(
+                f"{c['exact']} same address · {c['soft']} soft match (same site and page type, or the same "
+                f"document at another address) · {c['not_found']} not found"
+            )
+            st.caption(f"Home page correct: {g['home_right']} (evaluation only)")
+            st.dataframe(
+                pd.DataFrame({"Stage": list(g["stages"]), "Link uses": list(g["stages"].values())}),
+                hide_index=True,
+            )
+            st.dataframe(arrow_safe(pd.DataFrame(g["homes"])), hide_index=True)
+    st.caption(
+        "The expected domains (data/eval_expected_sites.yaml) are for this report only: Step 1 never reads them."
     )
 
 

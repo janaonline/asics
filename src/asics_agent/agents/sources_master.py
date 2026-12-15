@@ -47,7 +47,7 @@ from asics_agent.models import ALL_PARASTATALS, Issue, Parastatal, Source
 from asics_agent.progress import report
 from asics_agent.run_options import RunOptions, current_options
 from asics_agent.services import Services, default_services
-from asics_agent.sources_workbook import sources_path, write_sources_workbook
+from asics_agent.sources_workbook import sources_path, team_row_count, write_sources_workbook
 from asics_agent.tools import ToolContext
 from asics_agent.workbook import read_citation_sheet, write_checks_workbook, write_json
 
@@ -199,7 +199,7 @@ def build_sources_graph(
             return "finalize_sources"
         questions = state["questions"]
         earlier = list(state.get("existing_citations", []))
-        if base := state.get("base_workbook"):
+        if (base := state.get("base_workbook")) and not current_options().ignore_team_links:
             seeded, _ = read_citation_sheet(Path(base), state["parastatals"])
             earlier += seeded
         found = state.get("sources", [])
@@ -324,7 +324,14 @@ def build_sources_graph(
                 bank,
                 run_id=run.run_id,
                 model=current_options().model or services.settings.model,
-            ),
+            )
+            + [
+                (
+                    "Clean run (team links ignored)",
+                    "Yes" if current_options().ignore_team_links else "No",
+                ),
+                ("Team rows in the Citation Sheet", str(team_row_count(sources))),
+            ],
         )
         write_links_db(workspace / "links.db", sources, tool_urls, (), issues)
         write_json(
@@ -335,6 +342,8 @@ def build_sources_graph(
                 **run_info.fields_for_info(services.settings, bank),
                 "undated_law_policy": services.settings.undated_law_policy,
                 "parastatals": [p.model_dump() for p in state.get("parastatals", [])],
+                "ignore_team_links": current_options().ignore_team_links,
+                "team_rows": team_row_count(sources),
                 "counts": {
                     "sources": len(sources),
                     "verified": sum(s.verification_status == "Verified" for s in sources),

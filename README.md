@@ -1081,6 +1081,49 @@ Step 1 is the expensive step: it searches the web. It is kept down by:
   60,000 at under half the cost. Haiku 5.5 was also tried and rejected sources Sonnet accepts,
   so the assessor stays on Sonnet 5.5.
 
+### Clean test run of Step 1 (to measure what the app finds on its own)
+
+A normal Step 1 starts from the city's Sources workbook: the team's rows, human-verified rows, shared laws and the
+pages saved by hand in `evidence/manual`. A **clean test run** ignores all of that and runs in a scratch folder,
+so your real files are not touched and the page cache is new. Do it for Bengaluru like this:
+
+1. **Close the portal.** Go to the black window (Terminal) that `Start ASICS.command` opened and press `Ctrl` + `C`,
+   then close the window. If the portal was started another way, close its browser tab and stop that program.
+2. **Open a new Terminal window** (Spotlight: type `Terminal`, press Enter).
+3. **Go to the project folder:** type `cd ` (with a space), drag the `asics` folder into the window, press Enter.
+4. **Make the scratch folder:** `mkdir -p ~/asics_clean_run`
+5. **Start the portal with the scratch folder** (one line):
+   `ASICS_OUTPUTS_DIR="$HOME/asics_clean_run" uv run streamlit run app.py`
+   A value typed like this wins over `.env`. The browser opens. Keep this Terminal window open.
+6. **Check that you are in the scratch folder.** Open **City files** in the sidebar: it must show no Bengaluru
+   workbook yet, and the Costs page must be empty. If you see your real files, go back to step 1.
+7. Open **Step 1 · Find sources**, choose the **Parastatal** category and the city **Bengaluru**.
+8. Open **More options** and tick **Clean test run: ignore the team's links and saved copies**.
+9. Press **Start Step 1** (confirm the cost message if one appears). Step 1 takes about 20 minutes. A review screen of the parastatals
+   appears; press **Continue** (or untick agencies you do not want researched).
+10. **Read the check.** On the finished run, the Bengaluru line shows **Rows found by your team: 0**. Anything other
+    than 0 means the run was not clean: do not use its numbers. The same count is in the workbook's **Run Info**
+    sheet and in `sources_summary.json` (`team_rows`).
+11. **Read the report.** Open **Eval** in the sidebar, open **Step 1 by city only** and press **Show Step 1 by city**.
+    (Or in Terminal: `ASICS_OUTPUTS_DIR="$HOME/asics_clean_run" uv run python scripts/eval_report.py --step1-only`.)
+    Only Bengaluru (DEV) has numbers: Bhubaneswar (TEST) needs its own clean run.
+12. **Go back to normal.** Press `Ctrl` + `C` in the Terminal window, close it, and open the portal again with
+    `Start ASICS.command` as usual. Without the `ASICS_OUTPUTS_DIR=` part it uses the real `outputs` folder.
+    The scratch folder `~/asics_clean_run` can be kept (it holds the run and its cost record) or deleted.
+
+Notes:
+- The register of cities and parastatals (`data/cities/ASICS_Cities_and_Parastatals.xlsx`) is still read: it lists the
+  agencies and their websites. It is not a Citation Sheet link, so a clean run still uses it.
+- `data/eval_expected_sites.yaml` (the right domain of each agency) is for the Eval report only. Step 1 never reads it.
+- On the command line: `uv run python scripts/run_pipeline.py --step sources --city Bengaluru --ignore-team-links` (with the
+  same `ASICS_OUTPUTS_DIR=...` in front).
+- If the city already has a Sources workbook in the folder in use, the clean run replaces it (the old one is copied to
+  `history/`) and shows a warning. That is why you use a scratch folder.
+- Cost and time: the Bengaluru Step 1 runs on record cost US$5.5 to 7.2 and took 17 to 19 minutes (`outputs/_app/usage/`,
+  Costs page). A clean run searches everything, so expect the top of that range or a little more. There is no
+  setting that caps the cost of a whole run; `scan_reading_budget_usd` (default 3) only limits the money spent on
+  reading scanned PDFs. The cost message before the run starts (when one appears) shows the app's own estimate.
+
 ## Other common changes
 
 - **Look and branding:**

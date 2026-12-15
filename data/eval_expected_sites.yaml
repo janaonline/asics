@@ -1,0 +1,13 @@
+# EVALUATION ONLY. The right home page (website domain) of each agency in the eval set.
+# Only the Eval report reads this file (src/asics_agent/eval_view.py, step1_report). Step 1, Step 2 and
+# Step 3 NEVER read it: it must not help the app find a link.
+# Source of the list: the saved Sources workbooks and the earlier website check (not verified). Please correct it.
+# Format:  <City>: {<Agency ID>: <domain without www>}
+Bengaluru:
+  BWSSB: bwssb.karnataka.gov.in
+  BMTC: mybmtc.karnataka.gov.in
+  BDA: bdakarnataka.in
+Bhubaneswar:
+  BDA: bda.gov.in
+  WATCO: watcoodisha.in
+  CRUT: comprehensiveregiontransport.in

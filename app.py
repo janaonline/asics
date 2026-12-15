@@ -39,7 +39,12 @@ from asics_agent.reporting import (
 from asics_agent.run_options import RunOptions
 from asics_agent.runner import BatchRun, PipelineRun
 from asics_agent.services import ALLOWED_MODELS, default_services
-from asics_agent.sources_workbook import read_sources_workbook, sources_path, workspace_for
+from asics_agent.sources_workbook import (
+    read_sources_workbook,
+    sources_path,
+    team_rows_text,
+    workspace_for,
+)
 from asics_agent.workbook import answers_files, answers_patterns, city_outcome, coverage_counts
 from ui import (
     answer_mode_badge,
@@ -572,6 +577,7 @@ def start_page(action: str):
         )
         only = ""
     upload = None
+    ignore_team = False
     if not practice and action != "checks":
         with st.expander("More options"):
             only = st.text_input(
@@ -588,6 +594,14 @@ def start_page(action: str):
                 upload = st.file_uploader(label, type=["xlsx"])
             else:
                 st.caption("A previous workbook can only be added when one city is chosen.")
+            if step == "sources":
+                ignore_team = st.checkbox(
+                    "Clean test run: ignore the team's links and saved copies",
+                    help="For measuring only. Step 1 does not read the city's existing Sources "
+                    "workbook (team rows, human-verified rows, shared laws) or evidence/manual. "
+                    "It would replace the workbook, so use a scratch folder first: see "
+                    "'Clean test run' in the README.",
+                )
 
     options = RunOptions()
     if not practice and action != "checks":
@@ -628,6 +642,7 @@ def start_page(action: str):
                 effort=None if effort.startswith("(") else effort,
                 web_search_max_uses=int(searches) or None,
                 full_refresh=refresh,
+                ignore_team_links=ignore_team,
             )
     wanted = {w.strip() for w in only.split(",") if w.strip()} if only else set()
     runnable = [c for c in chosen_cities if c not in blocked_cities]
@@ -811,6 +826,8 @@ def stage_report(stage):
     kind = "Sources workbook" if stage.step == 1 else "answers workbook"
     for run in stage.batch.runs.values():
         report.done.append(f"{run.label}: {city_outcome(run)}")
+        if stage.step == 1 and (run.result or {}).get("final_sources") is not None:
+            report.done.append(f"{run.label}: {team_rows_text(run.result['final_sources'])}")
         workbook = (run.result or {}).get("output_workbook")
         if workbook and Path(workbook).exists():
             report.add_file(Path(workbook), f"{run.label}'s {kind}.")
@@ -1080,6 +1097,7 @@ def sources_results(slug: str, run: PipelineRun):
             f"**{sum(s.verification_status == 'Verified' for s in sources)}** citation(s) "
             f"verified · **{covered}** question(s) have a source · **{missing}** have none yet"
         )
+        st.caption(team_rows_text(sources))
     if parastatals:
         st.table(
             pd.DataFrame(

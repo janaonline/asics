@@ -17,6 +17,10 @@ class RunOptions:
     # Step 1 on a city that already has a Sources workbook: by default only questions with no
     # verified source are researched, and known agencies aren't searched for or profiled again.
     full_refresh: bool = False  # True: search again for everything
+    # Step 1 measurement run: True = do not read the city's existing Sources workbook (its team rows,
+    # human-verified rows and shared-law rows) nor the pages saved by hand in evidence/manual. Step 1 then starts as
+    # if the city were new, so the result shows what the app finds on its own.
+    ignore_team_links: bool = False
 
 
 _DEFAULT = RunOptions()  # for work outside a graph run, e.g. Step 3 from the command line

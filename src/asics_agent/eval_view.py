@@ -58,7 +58,9 @@ def answers_runs(outputs_dir: Path, city_name: str) -> list[dict]:
                     "dir": d,
                     "workbook": books[0],
                     "mode": run_mode(d),  # the bucket: a run with no key is listed as strict
-                    "file_mode": run_info.step2_mode(books[0]),  # what the file says: draft, strict or unknown
+                    "file_mode": run_info.step2_mode(
+                        books[0]
+                    ),  # what the file says: draft, strict or unknown
                 }
             )
     return out
@@ -173,6 +175,7 @@ def compute(
     out["row_view"] = rows_view(rows, data)
     out["citation_view"] = citation_view(rows, data)
     out["citation_coverage"] = citation_coverage(rows, data)
+    out["step1_report"] = step1_report(rows, data)
     for city, c in data["cities"].items():
         c["step2"] = saved_step2[city]
     if write_to is not None:
@@ -372,3 +375,169 @@ def rows_view(rows: list[dict], data: dict) -> list[dict]:
             }
         )
     return out
+
+
+# -- Step 1 report by city: DEV (Bengaluru) and TEST (Bhubaneswar) ------------------------------------------------
+# EVALUATION ONLY: data/eval_expected_sites.yaml is read here and nowhere else. Step 1 never reads it.
+EXPECTED_SITES = PROJECT_ROOT / "data" / "eval_expected_sites.yaml"
+DOCUMENT_SUFFIXES = (".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx")
+GROUPS = (
+    ("DEV (Bengaluru, all rows)", lambda r: r["city"] == "Bengaluru"),
+    (
+        "TEST (Bhubaneswar, test rows)",
+        lambda r: r["city"] == "Bhubaneswar" and r["split"] == "test",
+    ),
+)
+
+
+def expected_sites(path: Path | None = None) -> dict[tuple[str, str], str]:
+    """{(city, agency): domain}. Evaluation only."""
+    import yaml
+
+    file = path or EXPECTED_SITES
+    if not file.exists():
+        return {}
+    raw = yaml.safe_load(file.read_text(encoding="utf-8")) or {}
+    return {
+        (str(city), str(agency)): str(domain).strip().lower().removeprefix("www.")
+        for city, agencies in raw.items()
+        for agency, domain in (agencies or {}).items()
+    }
+
+
+def host_of(url: str) -> str:
+    from asics_agent.scoring.compare import normalise_url
+
+    return normalise_url(url).split("/", 1)[0].split("?", 1)[0]
+
+
+def _file_name(url: str) -> str:
+    from urllib.parse import unquote, urlsplit
+
+    name = unquote(urlsplit(url or "").path.rsplit("/", 1)[-1]).lower()
+    return name if name.endswith(DOCUMENT_SUFFIXES) else ""
+
+
+def soft_match(citations, unit: str, url: str) -> str:
+    """ "" when no usable row is a soft match of the cited link, else "same document" or "same site and page type".
+    Soft = not the same address. Same document: the same file name at a different address. Same site and page
+    type: the same host and one of the page types the link's address shows (crawl/pages.py). Only usable rows
+    (Verified, Use for Answers = Yes) of the agency or "All parastatals" count."""
+    from asics_agent.crawl import pages
+    from asics_agent.models import ALL_PARASTATALS
+
+    mine = [c for c in citations if c.parastatal_id in (unit, ALL_PARASTATALS) and _usable(c)]
+    name, host = _file_name(url), host_of(url)
+    if name and any(_file_name(c.url) == name for c in mine):
+        return "same document"
+    wanted = set(pages.classify(url=url).types)
+    if host and wanted:
+        for c in mine:
+            if host_of(c.url) == host and wanted & set(
+                pages.classify(url=c.url, title=c.title).types
+            ):
+                return "same site and page type"
+    return ""
+
+
+def step1_report(rows: list[dict], data: dict, sites: dict | None = None) -> list[dict]:
+    """One entry per group (DEV, TEST): link capture (exact, soft, not found), home page per agency (evaluation
+    only) and the stage drop-off of every cited link. Reads files only. The overall `acquisition` number is not
+    touched."""
+    from asics_agent.scoring.compare import normalise_url
+
+    sites = expected_sites() if sites is None else sites
+    out = []
+    for name, pick in GROUPS:
+        group = [
+            r for r in rows if pick(r) and r["city"] in data["cities"]
+        ]  # a city without a workbook is skipped
+        seen, capture = set(), {"links": 0, "exact": 0, "soft": 0, "not_found": 0}
+        stages = {s: 0 for s in STAGES}
+        stages["Cited (link uses)"] = 0
+        for r in group:
+            c = data["cities"][r["city"]]
+            step2 = c["step2"].get((r["parastatal"], r["question"]), {})
+            for url in r["human_sources"]:
+                m = _matches(c["citations"], r["parastatal"], url)
+                k = classify_link(m, r["question"], step2)
+                stages["Cited (link uses)"] += 1
+                for stage, flag in zip(
+                    STAGES, ("in_sheet", "usable", "tagged", "read", "used"), strict=True
+                ):
+                    stages[stage] += bool(k[flag])
+                key = (r["city"], r["parastatal"], normalise_url(url))
+                if key in seen:
+                    continue
+                seen.add(key)
+                capture["links"] += 1
+                if any(_usable(x) for x in m):
+                    capture["exact"] += 1
+                elif soft_match(c["citations"], r["parastatal"], url):
+                    capture["soft"] += 1
+                else:
+                    capture["not_found"] += 1
+        homes = []
+        for city, agency in sorted({(r["city"], r["parastatal"]) for r in group}):
+            p = data["cities"][city]["parastatals"].get(agency)
+            site = (getattr(p, "official_website", "") or "") if p else ""
+            want = sites.get((city, agency), "")
+            got = host_of(site)
+            status = (
+                "No expected domain (evaluation list)"
+                if not want
+                else "No website in the sheet"
+                if not got
+                else "Right"
+                if got == want
+                else "Wrong"
+            )
+            homes.append(
+                {
+                    "City": city,
+                    "Agency": agency,
+                    "Expected domain": want,
+                    "In the sheet": got,
+                    "Home page": status,
+                }
+            )
+        out.append(
+            {
+                "group": name,
+                "rows": len(group),
+                "capture": capture,
+                "stages": stages,
+                "homes": homes,
+                "home_right": f"{sum(h['Home page'] == 'Right' for h in homes)} of {len(homes)}",
+            }
+        )
+    return out
+
+
+def step1_only(settings, rows: list[dict] | None = None) -> list[dict]:
+    """The Step 1 report from the Sources workbooks alone (no Step 2 answers, no scores needed), so it works on a
+    clean run in a scratch folder (ASICS_OUTPUTS_DIR). A city with no Sources workbook there is left out. Without
+    Step 2 answers the stages "Read by Step 2" and "Used by Step 2" are 0."""
+    import yaml
+
+    from asics_agent.sources_workbook import read_sources_workbook, sources_path, workspace_for
+
+    rows = (
+        rows
+        or yaml.safe_load((PROJECT_ROOT / "data" / "eval_set.yaml").read_text(encoding="utf-8"))[
+            "rows"
+        ]
+    )
+    data: dict = {"cities": {}}
+    for city in sorted({r["city"] for r in rows}):
+        workspace = workspace_for(settings.outputs_dir, city.lower())
+        path = sources_path(workspace, city.lower())
+        if not path.exists():
+            continue
+        parastatals, citations, _ = read_sources_workbook(path, workspace / "evidence")
+        data["cities"][city] = {
+            "citations": citations,
+            "parastatals": {p.id: p for p in parastatals},
+            "step2": {},
+        }
+    return step1_report(rows, data)

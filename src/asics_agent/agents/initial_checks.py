@@ -24,6 +24,7 @@ from asics_agent.categories import agent_for, load_bank
 from asics_agent.cities import issues_for_city, load_register
 from asics_agent.llm import call_json
 from asics_agent.models import Issue, RunContext
+from asics_agent.run_options import current_options
 from asics_agent.scoring.score_levels import scale_for
 from asics_agent.services import Services
 from asics_agent.skill_check import skill_problems
@@ -110,7 +111,29 @@ def build_initial_checks(services: Services, step: str = "sources"):
         # The city's Sources workbook: step 1 builds on it, step 2 answers from it.
         known, citations = list(city.parastatals), []
         sources_file = sources_path(workspace, city.name)
-        if sources_file.exists():
+        ignore_team = step == "sources" and current_options().ignore_team_links
+        if ignore_team:
+            # A clean measurement run: the existing workbook and evidence/manual are not read at all.
+            issues.append(
+                _issue(
+                    "info",
+                    "Clean run: the team's rows, links and saved copies are ignored.",
+                    city.name,
+                    team=True,
+                )
+            )
+            if sources_file.exists():
+                issues.append(
+                    _issue(
+                        "warning",
+                        f"{city.name} already has a Sources workbook. This run will replace it "
+                        "(the old one is copied to history/). For a test, set ASICS_OUTPUTS_DIR "
+                        "to a scratch folder first (see the README).",
+                        city.name,
+                        team=True,
+                    )
+                )
+        elif sources_file.exists():
             earlier, citations, wb_issues = read_sources_workbook(sources_file, Path(run.cache_dir))
             issues += wb_issues
             for p in earlier:  # the Sources workbook has the team's latest decisions
@@ -162,7 +185,7 @@ def build_initial_checks(services: Services, step: str = "sources"):
             "known_parastatals": known,
             "parastatals": parastatals,
             "existing_citations": citations,
-            "repeat_run": step == "sources" and sources_file.exists(),
+            "repeat_run": step == "sources" and sources_file.exists() and not ignore_team,
             "issues": issues,
         }
 

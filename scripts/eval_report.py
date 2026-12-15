@@ -511,6 +511,55 @@ def split_rows(rows: list[dict]) -> dict[str, list[dict]]:
     }
 
 
+def step1_sheet(wb, rows: list[dict], data: dict) -> None:
+    """The "Step 1 by city" sheet: DEV (Bengaluru) and TEST (Bhubaneswar test rows), shown separately."""
+    from asics_agent import eval_view
+
+    ws = wb.create_sheet("Step 1 by city")
+    ws.append(
+        [
+            "Step 1 (finding links) by city. DEV and TEST are separate. The overall numbers on the other sheets are unchanged."
+        ]
+    )
+    for g in eval_view.step1_report(rows, data):
+        c = g["capture"]
+        ws.append([])
+        ws.append([g["group"], f"{g['rows']} human-scored rows"])
+        ws[ws.max_row][0].font = Font(bold=True)
+        ws.append(["Link capture", f"{c['links']} distinct team links"])
+        ws.append(["  Found (same address)", c["exact"]])
+        ws.append(
+            [
+                "  Found by soft match (same site and page type, or same document at another address)",
+                c["soft"],
+            ]
+        )
+        ws.append(["  Not found", c["not_found"]])
+        ws.append(["Stage drop-off (link uses)"])
+        for stage, n in g["stages"].items():
+            ws.append([f"  {stage}", n])
+        ws.append(
+            [
+                f"Home page correct: {g['home_right']} (EVALUATION ONLY: the expected domains are in "
+                "data/eval_expected_sites.yaml, which Step 1 never reads)"
+            ]
+        )
+        ws.append(
+            ["  City", "Agency", "Expected domain (evaluation only)", "Domain in the sheet", "Home page"]
+        )
+        for h in g["homes"]:
+            ws.append(
+                [
+                    "  " + h["City"],
+                    h["Agency"],
+                    h["Expected domain"],
+                    h["In the sheet"],
+                    h["Home page"],
+                ]
+            )
+    ws.column_dimensions["A"].width = 70
+
+
 def write_results(
     path: Path, rows: list[dict], data: dict, runs: list[dict], bank_label: str = ""
 ) -> dict:
@@ -670,6 +719,7 @@ def write_results(
     if reviewed:
         draft_sheet(wb, "Reviewed rows", reviewed, "Golden score = the reviewer's final score (reviews file).")
         summary["reviewed"] = draft_eval.table(reviewed)
+    step1_sheet(wb, rows, data)
     ws = wb.create_sheet("Runs (cost and time)")
     ws.append(["Usage file", "Step", "Cities", "US$", "Minutes"])
     for r in runs:
@@ -801,6 +851,29 @@ def print_simulation(rows: list[dict], data: dict) -> int:
     return 0
 
 
+def print_step1(rows: list[dict]) -> int:
+    """Print the Step 1 report by city. Reads only the Sources workbooks (nothing is written)."""
+    from asics_agent import eval_view
+
+    groups = eval_view.step1_only(category_settings(get_settings(), "parastatal"), rows)
+    if not any(g["rows"] for g in groups):
+        print("No Sources workbook of the eval cities found in the outputs folder in use.")
+    for g in groups:
+        c = g["capture"]
+        print(f"\n{g['group']}: {g['rows']} rows")
+        print(
+            f"  Team links: {c['links']} | same address {c['exact']} | soft match {c['soft']} | not found {c['not_found']}"
+        )
+        print("  Stage drop-off (link uses): " + ", ".join(f"{k} {v}" for k, v in g["stages"].items()))
+        print(f"  Home page correct: {g['home_right']} (evaluation only)")
+        for h in g["homes"]:
+            print(
+                f"    {h['City']} {h['Agency']}: expected {h['Expected domain'] or '-'}, "
+                f"sheet {h['In the sheet'] or '-'} -> {h['Home page']}"
+            )
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--eval-set", type=Path, default=PROJECT_ROOT / "data" / "eval_set.yaml")
@@ -826,12 +899,19 @@ def main(argv=None) -> int:
         help="count only the rows whose question did not change",
     )
     ap.add_argument(
+        "--step1-only",
+        action="store_true",
+        help="free: print the Step 1 report by city (DEV, TEST) from the Sources workbooks of the outputs folder in use",
+    )
+    ap.add_argument(
         "--simulate",
         action="store_true",
         help="free: apply draft mode's rules to the existing run (no model call) and print the table, by split",
     )
     args = ap.parse_args(argv)
     rows = yaml.safe_load(args.eval_set.read_text())["rows"]
+    if args.step1_only:
+        return print_step1(rows)
     data = load_everything(args.archived)
     data["rows"] = rows
     from asics_agent import bank_version as _bv

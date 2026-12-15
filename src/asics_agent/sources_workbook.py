@@ -436,6 +436,16 @@ def _write_site_pages(wb, workspace: Path) -> None:
     )
 
 
+def team_row_count(sources: list[Source]) -> int:
+    """How many Citation Sheet rows have Found By = Your team. A clean Step 1 run (ignore_team_links) must show 0."""
+    return sum(s.found_by == "Your team" for s in sources)
+
+
+def team_rows_text(sources: list[Source]) -> str:
+    """The line the Step 1 result shows."""
+    return f"Rows found by your team: {team_row_count(sources)} (a clean test run shows 0)."
+
+
 def write_sources_workbook(
     path: Path,
     city_name: str,
