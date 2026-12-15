@@ -1,0 +1,51 @@
+{
+  "run": {
+    "run_id": "20261208-183509-aa36",
+    "city": "mumbai",
+    "city_name": "Mumbai",
+    "state_name": "Maharashtra",
+    "ulg": "",
+    "workspace": "/Users/janaagraha/code/Jana/asics/outputs/UPD/cities/Mumbai",
+    "output_dir": "/Users/janaagraha/code/Jana/asics/outputs/UPD/cities/Mumbai",
+    "cache_dir": "/Users/janaagraha/code/Jana/asics/outputs/UPD/cities/Mumbai/evidence"
+  },
+  "agent_setup_fingerprint": "28e83764f246",
+  "law_cutoff": null,
+  "undated_law_policy": "confirm",
+  "parastatals": [
+    {
+      "id": "ULG",
+      "name": "Mumbai city government",
+      "type": "ulg",
+      "revenue_raising": false,
+      "capex_mandate": false,
+      "has_annual_budget": true,
+      "has_chief_executive": true,
+      "notes": "EVIDENCE: The tool budget ran out after the first batch of searches, so no page was fetched with web_fetch. Chief executive: null, because no Commissioner provision was read (the 1888 Act is expected to provide for a Municipal Commissioner, but that is not verified). Annual budget: null, because no budget document was seen. The only evidence collected is two search results: the portal.mcgm.gov.in page titled 'Welcome to Municipal Corporation of Greater Mumbai, India', and a prsindia.org PDF of the Mumbai Municipal Corporation Act, 1888. prsindia.org is allowed for republished legal text only, as a secondary source. | PLANNING BODIES (location notes only, not verified from fetched official text): Mumbai Metropolitan Region Development Authority (MMRDA) - constituted under the Mumbai Metropolitan Region Development Authority Act, 1974 - metropolitan region planning and development authority. Metropolitan Planning Committee - provided for under the Maharashtra Regional and Town Planning Act, 1966 (MRTP Act) and Art. 243ZE - status for Mumbai not checked. State Town Planning department / Directorate of Town Planning - MRTP Act, 1966 - role not checked. MCGM is itself the planning authority for Greater Mumbai under the MRTP Act (to be confirmed). The only search results seen for these Acts were from indiankanoon.org (blocked), so they are leads only and are not cited. | DOMAINS: portal.mcgm.gov.in and mcgm.gov.in are the likely official domains (gov.in). No state-portal or Maharashtra UDD page linking to MCGM was fetched, so the link proof is missing. | CONFIRM: (1) Fetch a Maharashtra government or UDD page that links to MCGM. (2) Open an official copy of the 1888 Act, with the version in force on the cut-off date. (3) Check whether MCGM's website has a Commissioner page and a budget page. (4) Check the Acts for MMRDA and the MPC from official sources. (5) Check whether the Act's current name is 'Mumbai Municipal Corporation Act' and the status of the Maharashtra Municipal Corporations Act. (6) Check whether the portal URL above opens for a person, since it is a long portal session-style URL.",
+      "aliases": [],
+      "include": true,
+      "team_notes": "",
+      "found_by": "Your team",
+      "governing_act": "Mumbai Municipal Corporation Act, 1888 (Bombay Act No. III of 1888; text version=unknown, a prsindia.org copy was returned in search but not opened or checked for the version) [unverified]. The Act is also known as the Mumbai Municipal Corporation Act; the Corporation is the Municipal Corporation of Greater Mumbai (MCGM) [unverified].",
+      "current_status": "Active (unverified). I found no evidence of renaming, splitting or merging, but I did not confirm this from an official source.",
+      "why_included": "The city government is what this category assesses.",
+      "official_website": "",
+      "website_check": {
+        "url": "https://portal.mcgm.gov.in/irj/portal/anonymous?NavigationTarget=navurl%3A%2F%2Fecd22ed3d8dc5b02a328b784eebd27fd&guest_user=english",
+        "score": 40,
+        "band": "Not confirmed",
+        "reasons": [
+          "Government web address (gov.in / nic.in) (+40)",
+          "No other government website seen linking to it (0)",
+          "Did not open properly in the automatic check: Could not be opened automatically: the website was too slow to answer (ReadTimeout). Blocked to automated tools; a person must open the link in a browser. Tried: plain HTTP (no answer from the website); retries and address variants (time budget used; last: ConnectTimeout: timed out); browser render (Chromium): TimeoutError: Page.goto: Timeout 40000ms exceeded.; Wayback: no archived copy."
+        ],
+        "opens": false
+      },
+      "other_websites": []
+    }
+  ],
+  "counts": {
+    "sources": 2,
+    "verified": 2
+  }
+}

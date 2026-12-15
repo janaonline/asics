@@ -1,116 +1,716 @@
-<script type="text/javascript">
-  var base_url = "https://empri.karnataka.gov.in/"; 
-  var lang_name = "en"; 
-</script>
 <!DOCTYPE html>
-
-
-
-
 <html lang="en">
+
 <head>
-  <title>EMPRI GoK</title>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <script type="text/javascript" src="https://empri.karnataka.gov.in/assets/front/rti_datatables/jquery-1.12.3.min.js"></script> 
-  <link rel="stylesheet" href="https://empri.karnataka.gov.in/assets/front/rti_datatables/dataTables.jqueryui.min.css">
-  <link rel="icon" href="https://empri.karnataka.gov.in/assets/front/images/kar_main_logo.png" type="image/png" sizes="42x42"/>
-  <script type="text/javascript" src="https://empri.karnataka.gov.in/assets/front/js/jquery_min.js"></script>
-  <script type="text/javascript" src="https://empri.karnataka.gov.in/assets/front/js/bootstrap.min.3.3.1.js"></script>
-  <link rel="stylesheet" href="https://empri.karnataka.gov.in/assets/front/css/enfont.css">
-  <link href="https://fonts.googleapis.com/css?family=Poppins:300,400,500,700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css?family=Merienda&display=swap" rel="stylesheet">
-  <script src='https://empri.karnataka.gov.in/assets/front/js/fontawsome.js'></script>
-  <link href="https://empri.karnataka.gov.in/assets/front/css/google_fonts.css" rel="stylesheet">
-  <link rel="stylesheet" type="text/css" href="https://empri.karnataka.gov.in/assets/front/css/w3.css">
-  <link rel="stylesheet" type="text/css" href="https://empri.karnataka.gov.in/assets/front/css/font-awesome.min.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ENVIRONMENTAL MANAGEMENT AND POLICY RESEARCH INSTITUTE. - Department-for-climate-change</title>
+
+    <!-- CSS and Fonts -->
+    <link rel="stylesheet" href="https://empri.karnataka.gov.in/assets/front/rti_datatables/dataTables.jqueryui.min.css">
+    <link rel="stylesheet" href="https://empri.karnataka.gov.in/assets/front/css/font-awesome.min.css">
+	   
+    <link rel="stylesheet" href="https://empri.karnataka.gov.in/assets/front/itbt/bootstrap.css">
+	   <link rel="stylesheet" href="https://empri.karnataka.gov.in/assets/front/itbt/enfont.css">
+    <link rel="stylesheet" href="https://empri.karnataka.gov.in/assets/front/itbt/owl_custom.css">
+<link rel="stylesheet" href="https://empri.karnataka.gov.in/assets/front/itbt/style.css?1796734712=">
+<link rel="stylesheet" href="https://empri.karnataka.gov.in/assets/front/itbt/responsive.css?1796734712=">
+
+    <link rel="stylesheet" href="https://empri.karnataka.gov.in/assets/front/itbt/navbar.css">
+   
   <link rel="stylesheet" type="text/css" href="https://empri.karnataka.gov.in/assets/front/owl/owl.carousel.min.css">
-  <link rel="stylesheet" type="text/css" href="https://empri.karnataka.gov.in/assets/front/css/bootstrap.min.css">
-  <link rel="stylesheet" type="text/css" href="https://empri.karnataka.gov.in/assets/front/css/mystyle.css?1791884408=">
-    <link rel="stylesheet" type="text/css" href="https://empri.karnataka.gov.in/assets/front/css/aos.css">
-     <link rel="stylesheet" type="text/css" href="https://empri.karnataka.gov.in/assets/front/css/fancybox.css">
-  <link rel="stylesheet" type="text/css" href="https://empri.karnataka.gov.in/assets/front/css/mymobile.css?1791884408=">
-  <link rel="stylesheet" type="text/css" href="https://empri.karnataka.gov.in/assets/front/css/mysmallmobile.css?1791884408=">
-  <link rel="stylesheet" type="text/css" href="https://empri.karnataka.gov.in/assets/front/tabswipe/css/swipe.css">
+    <link href="https://empri.karnataka.gov.in/assets/front/css/font-awesome.min.css" rel="stylesheet" />
+      <link rel="stylesheet" type="text/css" href="https://empri.karnataka.gov.in/assets/front/tabswipe/css/swipe.css">
   <link rel="stylesheet" type="text/css" href="https://empri.karnataka.gov.in/assets/front/tabswipe/css/swipe_bundle.css">
   <link rel="stylesheet" type="text/css" href="https://empri.karnataka.gov.in/assets/front/tabswipe/css/tabswipe_style.css">
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,650&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <style>
-        :root{
-      --color-primary:#669966;
-    }
+    <!-- Favicon -->
+    <link rel="icon" href="" type="image/png" sizes="42x42" />
+<link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/fancybox/3.5.7/jquery.fancybox.min.css">
+    <link rel="stylesheet" href="https://empri.karnataka.gov.in/assets/front/itbt/cms-public.css?1796734712=">
+    <link rel="stylesheet" href="https://empri.karnataka.gov.in/assets/front/itbt/cms-public-refine.css?1796734712=">
+    <!-- Custom CSS -->
+<style>
+            :root {
+            --primary2-color: #1d5929;
+            --secondary2-color: #48bb78;
+
+              --primary-color: linear-gradient(90deg, var(--primary2-color) 9%, var(--secondary2-color) 120%);
+        }
     
-  </style>
+  
+</style>
+
+    <!-- Scripts -->
+    <script type="text/javascript" src="https://empri.karnataka.gov.in/assets/front/rti_datatables/jquery-1.12.3.min.js"></script>
+    <script type="text/javascript" src="https://empri.karnataka.gov.in/assets/front/js/jquery_min.js"></script>
+    <script type="text/javascript" src="https://empri.karnataka.gov.in/assets/front/itbt/bootstrap.bundle.js"></script>
+    <script type="text/javascript" src="https://empri.karnataka.gov.in/assets/front/js/custom.js?1796734712="></script>
+
+    <!-- Base URL and Language Variables -->
+    <script type="text/javascript">
+        var base_url = "https://empri.karnataka.gov.in/";
+        var lang_name = "en";
+    </script>
 
 </head>
-<button onclick="topFunction()" id="myBtn" title="Go to top"><i class="fa fa-long-arrow-up" aria-hidden="true"></i></button>
-<body id="content">
 
+<body class="dark-mode-area gok-public">
 
-<!---------------------------------------------------- Header1 ------------------------------------------->
-<div id="header1_div">
-<div class=" header1_div_container">  
- <div class="row"   style="width: 100%;margin: 0px;">
-
-   <div class="col-sm-6 col-xs-6 header1_col1">
-     <ul class="list-inline" id="ul_left">
-       <li class="hidden-sm hidden-xs"><a href="https://empri.karnataka.gov.in/back/index"  target="_blank">LOGIN</a></li>  
-       <li class="lang"><a href="https://empri.karnataka.gov.in/103/department-for-climate-change/kn">Kan</a></li>  
-               
-     </ul> 
-   </div>
-
-   <div class="col-sm-6 col-xs-6 header1_col2">
-     <ul class="list-inline" id="ul_right">
-         
-       <!--  <li class="low_vision" title="Kannada Version"  id="kn_version">
-          <a href="#" style="font-weight: 600;"> ಕ </a>
-        </li>  -->
-        
-
-             <li data-toggle="modal" data-target="#myModal_screen"><i class="fa fa-eye screenacess"></i></li>
-
-        <li class="a_normal  btn btn-primary" >
-          <a title="Normal View" class="A_white" href=""><span> A</span></a>
-        </li>
-
-        <li class="a_black  btn btn-primary" style="background-color: #000;">
-          <a onclick="Black()"  title="For Visually Disabled click here" style="color: #fff810;" class="A_black" href="#"><span> A </span></a>
-        </li>
- 
-      <div class="textcontrols">
-      <button role="button" id="decreasetext" <span>A-</span>
-      </button>
-      <button role="button" id="resettext">
-        <span>A</span>
-      </button>
-      <button role="button" id="increasetext">
-        <span>A+</span>
-      </button>
+    <div id="gok-page-loader" class="gok-page-loader" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Page loading">
+        <div class="gok-page-loader__track">
+            <div class="gok-page-loader__peg"></div>
+        </div>
     </div>
 
-        <li class="low_vision" title="Kannada Fonts Download" data-toggle="modal" data-target="#myModal_fonts" style="background-color: white;border: 1px solid #08367e;display: none;"><i class="fa fa-file-archive-o" id="vision_icon"></i></li>
+    <div id="gok-scroll-progress" class="gok-scroll-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Page scroll progress">
+        <div class="gok-scroll-progress__fill"></div>
+    </div>
 
-     </ul> 
-   </div>
+    <!-- Utility bar: accessibility, language, login -->
+    <div class="top-header" role="navigation" aria-label="Utility">
+        <div class="topHeaderInner">
+            <div class="topHeadingLinks">
+                <a href="#main-content" class="topHeadingLinkSingle visually-challenged" style="color:inherit;">
+                    <div class="topHeadingLinkLable">
+                        <p class="topHeadingLinkLableTxt">Skip to content</p>
+                    </div>
+                </a>
+                <a data-bs-toggle="modal" data-bs-target="#screen_reader_en" href="#" class="topHeadingLinkSingle visually-challenged" aria-label="Screen reader access">
+                    <div class="topHeadingLinkIcon">
+                        <img src="https://empri.karnataka.gov.in/assets/front/itbt/images/visually-challenged.png" class="topHeadingLinkIco" alt="">
+                    </div>
+                    <div class="topHeadingLinkLable">
+                        <p class="topHeadingLinkLableTxt">Accessibility</p>
+                    </div>
+                </a>
+                <a href="https://empri.karnataka.gov.in/103/department-for-climate-change/kn" class="no-dec login-button topHeadingLinkSingle" hreflang="kn" lang="kn">
+                    <div class="topHeadingLinkLable">
+                        <p class="topHeadingLinkLableTxt">ಕನ್ನಡ</p>
+                    </div>
+                </a>
+                <a href="https://empri.karnataka.gov.in/back/index" target="_blank" rel="noopener" class="login-btn topHeadingLinkSingle">
+                    <div class="topHeadingLinkIcon">
+                        <img src="https://empri.karnataka.gov.in/assets/front/itbt/images/header-profile.png" class="topHeadingLinkIco" alt="">
+                    </div>
+                    <div class="topHeadingLinkLable">
+                        <p class="topHeadingLinkLableTxt">Login</p>
+                    </div>
+                </a>
+                <form class="gok-header-search" role="search" method="get" action="#">
+                    <label class="visually-hidden" for="gokHeaderSearch">Search</label>
+                    <input type="search" id="gokHeaderSearch" name="q" placeholder="Search" autocomplete="off" />
+                    <button type="submit" aria-label="Search">
+                        <i class="fa fa-search" aria-hidden="true"></i>
+                    </button>
+                </form>
+            </div>
 
-  </div> 
-</div>  
-</div> 
+            <div class="subHeaderActions gok-utility-toolbar">
+                <div class="subHeaderSwitchTheme gok-theme-switch" title="Toggle colour theme">
+                    <input type="checkbox" id="toggle" aria-label="Dark mode">
+                    <label for="toggle" class="gok-theme-switch__track">
+                        <span class="gok-theme-switch__icon gok-theme-switch__icon--sun" aria-hidden="true">
+                            <i class="fa fa-sun-o"></i>
+                        </span>
+                        <span class="gok-theme-switch__thumb" aria-hidden="true"></span>
+                        <span class="gok-theme-switch__icon gok-theme-switch__icon--moon" aria-hidden="true">
+                            <i class="fa fa-moon-o"></i>
+                        </span>
+                    </label>
+                </div>
+                <div class="subHeaderFontSize gok-font-toolbar" role="group" aria-label="Text size">
+                    <button type="button" class="subHeaderFontSizeAction gok-font-toolbar__btn" id="fontDecrease" title="Decrease text size" aria-label="Decrease text size">
+                        <i class="fa fa-minus subHeaderFontSizeActionIco" aria-hidden="true"></i>
+                    </button>
+                    <span class="subHeaderFontSizeLable gok-font-toolbar__label" aria-hidden="true">
+                        <span class="subHeaderFontSizeLableTxt">A</span>
+                    </span>
+                    <button type="button" class="subHeaderFontSizeAction gok-font-toolbar__btn" id="fontIncrease" title="Increase text size" aria-label="Increase text size">
+                        <i class="fa fa-plus subHeaderFontSizeActionIco" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="subHeaderFontSizeAction gok-font-toolbar__btn gok-font-toolbar__btn--reset" id="fontReset" title="Reset text size" aria-label="Reset text size">
+                        <i class="fa fa-undo subHeaderFontSizeActionIco" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
-<!----- Modal pop-up ----->
+    <!-- Department identity -->
+    <header class="header" role="banner">
+        <div class="row dflex1 cmap_container align-items-center">
+            <div class="col-md-3 col-6 col-lg-3 flex-left leftHeadSec order1">
+                <img src="https://planning.karnataka.gov.in/frontend/opt1/images/cm_logo/chief_minister_of_karrnataka_en.png?1796734712" alt="Chief Minister of Karnataka" class="cm_karnataka_photo">
+            </div>
+            <div class="col-md-6 col-12 col-lg-6 flex-mid dflex midHeadSec">
+                <a href="https://empri.karnataka.gov.in/en" class="dflex web_logo_set" style="text-decoration:none;color:inherit;">
+                                        <img src="https://empri.karnataka.gov.in/uploads/kar_main_logo_1766228476_1785308298.png" class="headerLogoImg plice_sm_logo" alt="">
+                                        <div class="dept_text_contaoiners">
+                        <p class="web_name">ENVIRONMENTAL MANAGEMENT AND POLICY RESEARCH INSTITUTE.</p>
+                        <p class="web_subtitle">Department of Forest, Ecology and Environment | Karnataka Government</p>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-3 col-6 col-lg-3 flex-right rightHeadSec order3 cms-minister-col d-none d-lg-flex">
+                <div class="dflex web_logo_set">
+                                        <img src="https://empri.karnataka.gov.in/uploads/R_Ramalinga_Reddy_BNC_1788948145.jpg" class="dept_mini_logo plice_sm_logo" alt="">
+                                        <div class="dept_text_contaoiners">
+                        <p class="web_name">SHRI RAMALINGA REDDY</p>
+                        <p class="web_subtitle">HON&#039;BLE MINISTER FOR FOREST, ECOLOGY &amp; ENVIRONMENT</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
 
-  <!--------- Modal-Up ----------->
+    <nav class="navbar navbar-sec cms-main-nav" aria-label="Primary">
+        <div class="container cms-nav-bar">
+            <div class="cms-nav-primary">
+                <ul class='navbar-nav mr-auto mb-2 mb-lg-0 menu deskmenu'><li class='nav-item level_0 gok-nav-home'><a class='nav-link gok-nav-home__link' href='https://empri.karnataka.gov.in/en' aria-label='Home'><i class='fa fa-home gok-nav-home__icon' aria-hidden='true'></i></a></li><li class='nav-item dropdown  level_0'><a class='nav-link dropdown-toggle' href='https://empri.karnataka.gov.in/18/who-are-we?%2Fen=' role='button' data-bs-toggle='dropdown' data-bs-auto-close='outside' aria-expanded='false'><i class=''></i> Who are we?</a><ul class='dropdown-menu shadow sub-mnu sub-mnu-0'><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/79/message-from-dg/en'><i class='fa fa-comment-o'></i> Message from DG</a></li><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/121/social-media/en'><i class='fa fa-group'></i> Social Media</a></li><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/18/about-us/en'><i class='fa fa-bank'></i> About Us</a></li><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/19/vision/en'><i class='fa fa-check-circle-o'></i> Vision</a></li><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/uploads/EMPRI-Organization-Structure%20%281%29_1793601028.pdf'><i class=''></i> Organization Structure</a></li><li class='nav-item dropdown dropend  level_1'><a class='nav-link dropdown-toggle' href='https://empri.karnataka.gov.in/86/certification-&-accreditation/en' role='button' data-bs-toggle='dropdown' data-bs-auto-close='outside' aria-expanded='false'><i class='fa fa-certificate'></i> Certification & Accreditation</a><ul class='dropdown-menu shadow sub-mnu sub-mnu-1'><li class='nav-item  level_2'><a class='nav-link' href='https://empri.karnataka.gov.in/86/iso/en'><i class=''></i> ISO</a></li></ul></li></ul></li><li class='nav-item dropdown  level_0'><a class='nav-link dropdown-toggle' href='#.' role='button' data-bs-toggle='dropdown' data-bs-auto-close='outside' aria-expanded='false'><i class=''></i> Departments</a><ul class='dropdown-menu shadow sub-mnu sub-mnu-0'><li class='nav-item dropdown dropend  level_1'><a class='nav-link dropdown-toggle' href='https://empri.karnataka.gov.in/40/dept-for-climate-change/en' role='button' data-bs-toggle='dropdown' data-bs-auto-close='outside' aria-expanded='false'><i class=''></i> Dept for Climate Change</a><ul class='dropdown-menu shadow sub-mnu sub-mnu-1'><li class='nav-item  level_2'><a class='nav-link' href='https://empri.karnataka.gov.in/103/department-for-climate-change/en'><i class=''></i> Department for Climate Change</a></li><li class='nav-item  level_2'><a class='nav-link' href='https://empri.karnataka.gov.in/99/short-lived-climate-pollutants-%28slcp%29/en'><i class=''></i> Short Lived Climate Pollutants (SLCP)</a></li></ul></li><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/96/dept-for-capacity-building/en'><i class=''></i> Dept for Capacity Building</a></li><li class='nav-item dropdown dropend  level_1'><a class='nav-link dropdown-toggle' href='https://empri.karnataka.gov.in/42/dept-for-environmental-information-&-gis/en' role='button' data-bs-toggle='dropdown' data-bs-auto-close='outside' aria-expanded='false'><i class=''></i> Dept for Environmental Information & GIS</a><ul class='dropdown-menu shadow sub-mnu sub-mnu-1'><li class='nav-item  level_2'><a class='nav-link' href='https://empri.karnataka.gov.in/118/environment-education-program-%28eep%29/en'><i class=''></i> Environment Education Program (EEP)</a></li><li class='nav-item  level_2'><a class='nav-link' href='https://empri.karnataka.gov.in/85/eiacp/en'><i class=''></i> EIACP</a></li><li class='nav-item  level_2'><a class='nav-link' href='https://empri.karnataka.gov.in/140/geoinformatics-/en'><i class=''></i> Geoinformatics </a></li><li class='nav-item  level_2'><a class='nav-link' href='https://empri.karnataka.gov.in/52/library/en'><i class=''></i> Library</a></li></ul></li><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/89/dept-for-sustainable-development-&-public-policy/en'><i class=''></i> Dept for Sustainable Development & Public Policy</a></li><li class='nav-item dropdown dropend  level_1'><a class='nav-link dropdown-toggle' href='https://empri.karnataka.gov.in/91/dept-for-environment-impact-assessment/en' role='button' data-bs-toggle='dropdown' data-bs-auto-close='outside' aria-expanded='false'><i class=''></i> Dept for Environment Impact Assessment</a><ul class='dropdown-menu shadow sub-mnu sub-mnu-1'><li class='nav-item  level_2'><a class='nav-link' href='https://empri.karnataka.gov.in/47/centre-for-forest-ecology-and-wildlife/en'><i class=''></i> Centre for Forest Ecology and Wildlife</a></li><li class='nav-item  level_2'><a class='nav-link' href='https://empri.karnataka.gov.in/48/centre-for-laboratory/en'><i class=''></i> Centre for Laboratory</a></li><li class='nav-item  level_2'><a class='nav-link' href='https://empri.karnataka.gov.in/143/centre-for-lake-conservation/en'><i class=''></i> Centre for Lake Conservation</a></li><li class='nav-item  level_2'><a class='nav-link' href='https://empri.karnataka.gov.in/50/eia-cell/en'><i class=''></i> EIA Cell</a></li></ul></li></ul></li><li class='nav-item  level_0'><a class='nav-link' href='https://empri.karnataka.gov.in/84/tender/en'><i class=''></i> Tender</a></li><li class='nav-item dropdown  level_0'><a class='nav-link dropdown-toggle' href='#.' role='button' data-bs-toggle='dropdown' data-bs-auto-close='outside' aria-expanded='false'><i class=''></i> Career</a><ul class='dropdown-menu shadow sub-mnu sub-mnu-0'><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/138/recruitment/en'><i class=''></i> Recruitment</a></li><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/107/internship/en'><i class=''></i> Internship</a></li></ul></li><li class='nav-item  level_0'><a class='nav-link' href='https://empri.karnataka.gov.in/51/contact/en'><i class=''></i> CONTACT</a></li><li class='nav-item dropdown  level_0'><a class='nav-link dropdown-toggle' href='#.' role='button' data-bs-toggle='dropdown' data-bs-auto-close='outside' aria-expanded='false'><i class=''></i> RTI</a><ul class='dropdown-menu shadow sub-mnu sub-mnu-0'><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/64/rti-annual-report/en'><i class=''></i> RTI Annual Report</a></li><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/129/rti-26-%283%29-b/en'><i class=''></i> RTI 26 (3) B</a></li><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/67/rti-4-%281%29-%28a%29/en'><i class=''></i> RTI 4 (1) (a)</a></li><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/66/rti-4%281%29-%28b%29/en'><i class=''></i> RTI 4(1) (b)</a></li><li class='nav-item  level_1'><a class='nav-link' href='https://rtionline.karnataka.gov.in/index.php?lan=E'><i class=''></i> Online RTI</a></li></ul></li></ul>            </div>
+            <button type="button" class="cms-nav-toggle is-visible" id="cmsNavToggle" onclick="openNav()" aria-label="Open more menu" aria-controls="vardha" aria-expanded="false">
+                <i class="fa fa-bars" aria-hidden="true"></i>
+                <span class="cms-nav-toggle__label">More</span>
+            </button>
+        </div>
+    </nav>
+    <div id="main-content" tabindex="-1"></div>
 
-    <!-- Modal -->
-      <div class="modal " id="myModal_screen" role="dialog">
-        <div class="modal-dialog">
+<style>
+/* Critical: keep nav bar visible; never let legacy absolute bars float over hero */
+nav.cms-main-nav.navbar-sec {
+  display: block !important;
+  min-height: 52px !important;
+  background: var(--primary2-color, #0b3d5c) !important;
+  z-index: 1030 !important;
+}
+.cms-nav-toggle,
+.cms-nav-toggle .fa-bars {
+  position: relative !important;
+  float: none !important;
+  top: auto !important;
+  right: auto !important;
+}
+@media (max-width: 991.98px) {
+  header.header .cms-minister-col,
+  header.header .rightHeadSec.order3 {
+    display: none !important;
+  }
+}
+.sidenav {
+  height: 100%;
+  width: 0;
+  position: fixed;
+  z-index: 10050;
+  top: 0;
+  left: 0;
+  background-color: #001937;
+  overflow-x: hidden;
+  overflow-y: auto;
+  transition: 0.2s;
+  padding-top: calc(var(--gok-sticky-chrome-h, 88px) + 0.75rem);
+}
+.sidenav .closebtn {
+  position: absolute;
+  top: 0;
+  right: 0;
+  font-size: 36px;
+  line-height: 1;
+  padding: 12px 14px 1px 14px;
+  background: #0ad2d87a;
+  text-align: center;
+  display: table;
+  color: aliceblue;
+  text-decoration: none;
+}
+.dept_photo{width: auto;height: 68px;}
+#main { transition: margin-left .2s; }
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.4);
+  z-index: 10040;
+  display: none;
+}
+/* Sidenav menu — must NOT use #accordian / .scms-acc (homepage docs styles break menus) */
+#cmsSidenavPanel {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  background: transparent !important;
+  padding: 0.25rem 0 2rem !important;
+}
+#cmsSidenavPanel .extramenudesk,
+#cmsSidenavPanel ul.menu {
+  list-style: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+#cmsSidenavPanel .extramenudesk > li,
+#cmsSidenavPanel ul.menu > li {
+  display: block !important;
+  background: transparent !important;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  padding: 0 !important;
+}
+#cmsSidenavPanel .extramenudesk > li.cms-nav-hidden {
+  display: none !important;
+}
+#cmsSidenavPanel a {
+  color: rgba(255,255,255,0.92) !important;
+  font-size: 0.95rem !important;
+  font-weight: 600 !important;
+  padding: 0.85rem 1.15rem !important;
+  display: block !important;
+  text-decoration: none !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+#cmsSidenavPanel a:hover {
+  color: #fff !important;
+  background: rgba(255,255,255,0.08) !important;
+}
+#cmsSidenavPanel ul ul {
+  display: none;
+  position: static !important;
+  float: none !important;
+  width: 100% !important;
+  background: rgba(0,0,0,0.25) !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+#cmsSidenavPanel .cms-has-submenu.active > ul,
+#cmsSidenavPanel .cms-has-submenu.active > .dropdown-menu,
+#cmsSidenavPanel .cms-has-submenu > ul.is-open,
+#cmsSidenavPanel .cms-has-submenu > .dropdown-menu.is-open {
+  display: block !important;
+}
+#cmsSidenavPanel li.cms-has-submenu > a,
+#cmsSidenavPanel a.cms-sidenav-toggle {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+#cmsSidenavPanel .cms-submenu-icon {
+  margin-left: auto;
+  font-size: 0.72rem;
+  opacity: 0.85;
+  transition: transform 0.2s ease;
+}
+#cmsSidenavPanel li.active > a .cms-submenu-icon {
+  transform: rotate(180deg);
+}
+</style>
+
+<div id="vardha" class="sidenav" role="dialog" aria-label="Site menu">
+  <a href="javascript:void(0)" class="closebtn" onclick="closeNav()" aria-label="Close menu">&times;</a>
+  <div id="cmsSidenavPanel" class="cms-sidenav-panel">
+      <ul class='navbar-nav mr-auto mb-2 mb-lg-0 menu extramenudesk'><li class='nav-item level_0 gok-nav-home'><a class='nav-link gok-nav-home__link' href='https://empri.karnataka.gov.in/en' aria-label='Home'><i class='fa fa-home gok-nav-home__icon' aria-hidden='true'></i></a></li><li class='nav-item dropdown  level_0'><a class='nav-link dropdown-toggle' href='https://empri.karnataka.gov.in/18/who-are-we?%2Fen=' role='button' data-bs-toggle='dropdown' data-bs-auto-close='outside' aria-expanded='false'><i class=''></i> Who are we?</a><ul class='dropdown-menu shadow sub-mnu sub-mnu-0'><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/79/message-from-dg/en'><i class='fa fa-comment-o'></i> Message from DG</a></li><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/121/social-media/en'><i class='fa fa-group'></i> Social Media</a></li><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/18/about-us/en'><i class='fa fa-bank'></i> About Us</a></li><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/19/vision/en'><i class='fa fa-check-circle-o'></i> Vision</a></li><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/uploads/EMPRI-Organization-Structure%20%281%29_1793601028.pdf'><i class=''></i> Organization Structure</a></li><li class='nav-item dropdown dropend  level_1'><a class='nav-link dropdown-toggle' href='https://empri.karnataka.gov.in/86/certification-&-accreditation/en' role='button' data-bs-toggle='dropdown' data-bs-auto-close='outside' aria-expanded='false'><i class='fa fa-certificate'></i> Certification & Accreditation</a><ul class='dropdown-menu shadow sub-mnu sub-mnu-1'><li class='nav-item  level_2'><a class='nav-link' href='https://empri.karnataka.gov.in/86/iso/en'><i class=''></i> ISO</a></li></ul></li></ul></li><li class='nav-item dropdown  level_0'><a class='nav-link dropdown-toggle' href='#.' role='button' data-bs-toggle='dropdown' data-bs-auto-close='outside' aria-expanded='false'><i class=''></i> Departments</a><ul class='dropdown-menu shadow sub-mnu sub-mnu-0'><li class='nav-item dropdown dropend  level_1'><a class='nav-link dropdown-toggle' href='https://empri.karnataka.gov.in/40/dept-for-climate-change/en' role='button' data-bs-toggle='dropdown' data-bs-auto-close='outside' aria-expanded='false'><i class=''></i> Dept for Climate Change</a><ul class='dropdown-menu shadow sub-mnu sub-mnu-1'><li class='nav-item  level_2'><a class='nav-link' href='https://empri.karnataka.gov.in/103/department-for-climate-change/en'><i class=''></i> Department for Climate Change</a></li><li class='nav-item  level_2'><a class='nav-link' href='https://empri.karnataka.gov.in/99/short-lived-climate-pollutants-%28slcp%29/en'><i class=''></i> Short Lived Climate Pollutants (SLCP)</a></li></ul></li><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/96/dept-for-capacity-building/en'><i class=''></i> Dept for Capacity Building</a></li><li class='nav-item dropdown dropend  level_1'><a class='nav-link dropdown-toggle' href='https://empri.karnataka.gov.in/42/dept-for-environmental-information-&-gis/en' role='button' data-bs-toggle='dropdown' data-bs-auto-close='outside' aria-expanded='false'><i class=''></i> Dept for Environmental Information & GIS</a><ul class='dropdown-menu shadow sub-mnu sub-mnu-1'><li class='nav-item  level_2'><a class='nav-link' href='https://empri.karnataka.gov.in/118/environment-education-program-%28eep%29/en'><i class=''></i> Environment Education Program (EEP)</a></li><li class='nav-item  level_2'><a class='nav-link' href='https://empri.karnataka.gov.in/85/eiacp/en'><i class=''></i> EIACP</a></li><li class='nav-item  level_2'><a class='nav-link' href='https://empri.karnataka.gov.in/140/geoinformatics-/en'><i class=''></i> Geoinformatics </a></li><li class='nav-item  level_2'><a class='nav-link' href='https://empri.karnataka.gov.in/52/library/en'><i class=''></i> Library</a></li></ul></li><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/89/dept-for-sustainable-development-&-public-policy/en'><i class=''></i> Dept for Sustainable Development & Public Policy</a></li><li class='nav-item dropdown dropend  level_1'><a class='nav-link dropdown-toggle' href='https://empri.karnataka.gov.in/91/dept-for-environment-impact-assessment/en' role='button' data-bs-toggle='dropdown' data-bs-auto-close='outside' aria-expanded='false'><i class=''></i> Dept for Environment Impact Assessment</a><ul class='dropdown-menu shadow sub-mnu sub-mnu-1'><li class='nav-item  level_2'><a class='nav-link' href='https://empri.karnataka.gov.in/47/centre-for-forest-ecology-and-wildlife/en'><i class=''></i> Centre for Forest Ecology and Wildlife</a></li><li class='nav-item  level_2'><a class='nav-link' href='https://empri.karnataka.gov.in/48/centre-for-laboratory/en'><i class=''></i> Centre for Laboratory</a></li><li class='nav-item  level_2'><a class='nav-link' href='https://empri.karnataka.gov.in/143/centre-for-lake-conservation/en'><i class=''></i> Centre for Lake Conservation</a></li><li class='nav-item  level_2'><a class='nav-link' href='https://empri.karnataka.gov.in/50/eia-cell/en'><i class=''></i> EIA Cell</a></li></ul></li></ul></li><li class='nav-item  level_0'><a class='nav-link' href='https://empri.karnataka.gov.in/84/tender/en'><i class=''></i> Tender</a></li><li class='nav-item dropdown  level_0'><a class='nav-link dropdown-toggle' href='#.' role='button' data-bs-toggle='dropdown' data-bs-auto-close='outside' aria-expanded='false'><i class=''></i> Career</a><ul class='dropdown-menu shadow sub-mnu sub-mnu-0'><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/138/recruitment/en'><i class=''></i> Recruitment</a></li><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/107/internship/en'><i class=''></i> Internship</a></li></ul></li><li class='nav-item  level_0'><a class='nav-link' href='https://empri.karnataka.gov.in/51/contact/en'><i class=''></i> CONTACT</a></li><li class='nav-item dropdown  level_0'><a class='nav-link dropdown-toggle' href='#.' role='button' data-bs-toggle='dropdown' data-bs-auto-close='outside' aria-expanded='false'><i class=''></i> RTI</a><ul class='dropdown-menu shadow sub-mnu sub-mnu-0'><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/64/rti-annual-report/en'><i class=''></i> RTI Annual Report</a></li><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/129/rti-26-%283%29-b/en'><i class=''></i> RTI 26 (3) B</a></li><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/67/rti-4-%281%29-%28a%29/en'><i class=''></i> RTI 4 (1) (a)</a></li><li class='nav-item  level_1'><a class='nav-link' href='https://empri.karnataka.gov.in/66/rti-4%281%29-%28b%29/en'><i class=''></i> RTI 4(1) (b)</a></li><li class='nav-item  level_1'><a class='nav-link' href='https://rtionline.karnataka.gov.in/index.php?lan=E'><i class=''></i> Online RTI</a></li></ul></li></ul>  </div>
+</div>
+
+<div class="overlay" id="overlay" onclick="closeNav()"></div>
+
+<script type="text/javascript">
+function openNav() {
+  var panel = document.getElementById("vardha");
+  var overlay = document.getElementById("overlay");
+  var toggle = document.getElementById("cmsNavToggle");
+  if (!panel) return;
+  panel.style.width = "300px";
+  panel.classList.add("is-open");
+  if (overlay) overlay.style.display = "block";
+  if (toggle) toggle.setAttribute("aria-expanded", "true");
+  document.body.classList.add("cms-nav-open");
+  if (typeof initAllCmsTreeAccordions === 'function') {
+    initAllCmsTreeAccordions();
+  } else if (typeof initCmsSidenavMenu === 'function') {
+    initCmsSidenavMenu();
+  }
+}
+function closeNav() {
+  var panel = document.getElementById("vardha");
+  var overlay = document.getElementById("overlay");
+  var toggle = document.getElementById("cmsNavToggle");
+  if (!panel) return;
+  panel.style.width = "0";
+  panel.classList.remove("is-open");
+  if (overlay) overlay.style.display = "none";
+  if (toggle) toggle.setAttribute("aria-expanded", "false");
+  document.body.classList.remove("cms-nav-open");
+}
+</script>
+
+
+<div class="feedback-btn">
+  <a href="https://empri.karnataka.gov.in/feedback/en">
+    <i class="fa fa-comments" aria-hidden="true"></i>
+    <span>Feedback</span>
+  </a>
+</div>
+
+
+
+    <script>
+    // Function to set theme colors
+    function setTheme(color1, color2) {
+        // Set the CSS variables for --primary-color and --secondary-color
+        document.documentElement.style.setProperty('--primary-color', color1);
+        document.documentElement.style.setProperty('--secondary-color', color2);
+        document.documentElement.style.setProperty('--primary2-color', color1);
+        document.documentElement.style.setProperty('--secondary2-color', color2);
+
+        // Save the selected colors in cookies
+        document.cookie = "theme1=" + color1 + "; path=/; max-age=15"; // 30 days expiry
+        document.cookie = "theme2=" + color2 + "; path=/; max-age=15"; 
+    }
+
+    // Function to get the value of a cookie
+    function getCookie(name) {
+        let cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            let cookie = cookies[i].trim();
+            if (cookie.startsWith(name + '=')) {
+                return cookie.substring(name.length + 1);
+            }
+        }
+        return null;
+    }
+
+    // Apply the theme colors on page load
+    document.addEventListener('DOMContentLoaded', () => {
+        const theme1 = getCookie('theme1');
+        const theme2 = getCookie('theme2');
+        if (theme1 && theme2) {
+            document.documentElement.style.setProperty('--primary-color', theme1);
+            document.documentElement.style.setProperty('--secondary-color', theme2);
+            document.documentElement.style.setProperty('--primary2-color', theme1);
+            document.documentElement.style.setProperty('--secondary2-color', theme2);
+        }
+    });
+</script>
+
+
+<style></style><script></script><div class="title-block">
+  <div class="gok-container title-block__inner">
+    <a onclick="goBack()" class="back-btn" href="javascript:void(0)" aria-label="Back">
+      <i class="fa fa-arrow-left" aria-hidden="true"></i>
+      <span>Back</span>
+    </a>
+    <div class="title">Department for Climate Change</div>
+      </div>
+</div>
+	<div class="container ipage">
+		<p style="text-align: justify;">The Department for Climate Change at EMPRI was established in 2014 by the Government of Karnataka to provide technical support for research, training and capacity building in climate change programmes. The department is recognised as the <strong>State Nodal Agency for Climate Change</strong> by the Ministry of Environment, Forest and Climate Change (MoEF&amp;CC), Government of India.</p>
+<p style="text-align: justify;">In 2016 the Department of Science &amp; Technology (DST), GoI established the Strategic Knowledge Centre for Climate Change at EMPRI under the NMSKCC, leading to a state-of-the-art Climate Change Laboratory. An interactive web portal, the <strong>Karnataka State Climate Change Strategic Knowledge Portal</strong>, is hosted at <a href="https://www.karccc.com/" target="_blank" rel="noopener noreferrer">karccc.com</a>.</p>
+<p style="text-align: justify;">The department prepared the <strong>Karnataka State Action Plan on Climate Change (KSAPCC)</strong> as per MoEF&amp;CC guidelines, approved by the National Steering Committee on Climate Change, GoI in February 2024. It supports implementation and monitoring of KSAPCC across agriculture, horticulture, animal husbandry, water resources, forestry, energy, transport, urban development, waste management and health &mdash; collaborating with CEE, IIM Bangalore, and CSTEP among others.</p>
+<h2><strong>Staff</strong></h2>
+<table class="data-table" style="height: 487px;" width="870" cellspacing="0.5">
+<tbody>
+<tr>
+<td class="num" style="width: 55.8097px;"><strong>Sl. No.</strong></td>
+<td style="width: 217.06px;"><strong>Name</strong></td>
+<td style="width: 244.815px;"><strong>Designation</strong></td>
+<td style="width: 225.014px;"><strong>Email</strong></td>
+<td style="width: 106.449px;"><strong>Contact</strong></td>
+</tr>
+<tr>
+<td class="num" style="width: 55.8097px;">1.</td>
+<td style="width: 217.06px;">Dr B Saritha, PhD</td>
+<td style="width: 244.815px;">Senior Consultant</td>
+<td style="width: 225.014px;"><a href="mailto:dcc-empri@karnataka.gov.in">dcc-empri@karnataka.gov.in</a></td>
+<td style="width: 106.449px;">&nbsp;</td>
+</tr>
+<tr>
+<td class="num" style="width: 55.8097px;">2.</td>
+<td style="width: 217.06px;">Dr Pavithra P Nayak, PhD</td>
+<td style="width: 244.815px;">Research Scientist</td>
+<td style="width: 225.014px;"><a href="mailto:dcc-empri@karnataka.gov.in">dcc-empri@karnataka.gov.in</a></td>
+<td style="width: 106.449px;">&nbsp;</td>
+</tr>
+<tr>
+<td class="num" style="width: 55.8097px;">3.</td>
+<td style="width: 217.06px;">Dr Shruti BV Rajesh, PhD</td>
+<td style="width: 244.815px;">Research Scientist</td>
+<td style="width: 225.014px;"><a href="mailto:dcc-empri@karnataka.gov.in">dcc-empri@karnataka.gov.in</a></td>
+<td style="width: 106.449px;">&nbsp;</td>
+</tr>
+<tr>
+<td class="num" style="width: 55.8097px;">4.</td>
+<td style="width: 217.06px;">Mr Balasubramanya Sharma</td>
+<td style="width: 244.815px;">Research Associate</td>
+<td style="width: 225.014px;"><a href="mailto:dcc-empri@karnataka.gov.in">dcc-empri@karnataka.gov.in</a></td>
+<td style="width: 106.449px;">&nbsp;</td>
+</tr>
+<tr>
+<td class="num" style="width: 55.8097px;">5.</td>
+<td style="width: 217.06px;">Ms. Ravina Telang</td>
+<td style="width: 244.815px;">Research Associate</td>
+<td style="width: 225.014px;"><a href="mailto:dcc-empri@karnataka.gov.in">dcc-empri@karnataka.gov.in</a></td>
+<td style="width: 106.449px;">&nbsp;</td>
+</tr>
+<tr>
+<td class="num" style="width: 55.8097px;">6.</td>
+<td style="width: 217.06px;">Ms Sanakausar A Sindgi</td>
+<td style="width: 244.815px;">Project Scientist-I</td>
+<td style="width: 225.014px;"><a href="mailto:dcc-empri@karnataka.gov.in">dcc-empri@karnataka.gov.in</a></td>
+<td style="width: 106.449px;">&nbsp;</td>
+</tr>
+<tr>
+<td class="num" style="width: 55.8097px;">7.</td>
+<td style="width: 217.06px;">Dr Kiran KC</td>
+<td style="width: 244.815px;">Research Associate, DST Project</td>
+<td style="width: 225.014px;"><a href="mailto:dcc-empri@karnataka.gov.in">dcc-empri@karnataka.gov.in</a></td>
+<td style="width: 106.449px;">&nbsp;</td>
+</tr>
+<tr>
+<td class="num" style="width: 55.8097px;">8.</td>
+<td style="width: 217.06px;">Dr A K Chakravarthy</td>
+<td style="width: 244.815px;">Research Scientist</td>
+<td style="width: 225.014px;"><a href="mailto:empriiccah@gmail.com">empriiccah@gmail.com</a></td>
+<td style="width: 106.449px;">&nbsp;9342063488</td>
+</tr>
+<tr>
+<td class="num" style="width: 55.8097px;">9.</td>
+<td style="width: 217.06px;">Ms Poorvashree P</td>
+<td style="width: 244.815px;">Project Associate-II</td>
+<td style="width: 225.014px;"><a href="mailto:dcc-empri@karnataka.gov.in">dcc-empri@karnataka.gov.in</a></td>
+<td style="width: 106.449px;">&nbsp;</td>
+</tr>
+<tr>
+<td class="num" style="width: 55.8097px;">10.</td>
+<td style="width: 217.06px;">Mrs. Hema.K</td>
+<td style="width: 244.815px;">Project Associate-II</td>
+<td style="width: 225.014px;"><a href="mailto:empriiccah@gmail.com">empriiccah@gmail.com</a></td>
+<td style="width: 106.449px;">&nbsp;</td>
+</tr>
+</tbody>
+</table>
+<h2>Ongoing Projects</h2>
+<table style="height: 433px; width: 909px;">
+<tbody>
+<tr>
+<td style="width: 81.4205px; text-align: center;"><strong>SL.No.</strong></td>
+<td style="width: 628.494px; text-align: center;"><strong>Project Title</strong></td>
+<td style="width: 178.565px; text-align: center;"><strong>Principal Investigator (PI)</strong></td>
+</tr>
+<tr>
+<td style="width: 81.4205px; text-align: center;">1.</td>
+<td style="width: 628.494px; text-align: left;">Inventorization of Short-Lived Climate Pollutants (SLCP) in Karnataka</td>
+<td style="width: 178.565px; text-align: left;">Dr. Narayan Kayet</td>
+</tr>
+<tr>
+<td style="width: 81.4205px; text-align: center;">2.</td>
+<td style="width: 628.494px; text-align: left;">Strengthening the State Climate Change Centre in the State of Karnataka &mdash; DST 2nd Phase</td>
+<td style="width: 178.565px; text-align: left;">Director General</td>
+</tr>
+<tr>
+<td style="width: 81.4205px; text-align: center;">3.</td>
+<td style="width: 628.494px; text-align: left;">Identifying emission hotspots and developing high-resolution emission inventory of major air pollutants using drone technology in Bengaluru (with NIAS)</td>
+<td style="width: 178.565px; text-align: left;">Dr. Narayan Kayet</td>
+</tr>
+<tr>
+<td style="width: 81.4205px; text-align: center;">4.</td>
+<td style="width: 628.494px; text-align: left;">Emission reduction and energy economy by electric vehicle on Indian roads &mdash; driving-cycle based study (with IITH)</td>
+<td style="width: 178.565px; text-align: left;">Dr. Narayan Kayet</td>
+</tr>
+<tr>
+<td style="width: 81.4205px; text-align: center;">5.</td>
+<td style="width: 628.494px; text-align: left;">Effects of Urbanization on Bee Communities and Evaluation of Ecosystem Services in Urban Area</td>
+<td style="width: 178.565px; text-align: left;">Dr. Pavithra P Nayak</td>
+</tr>
+<tr>
+<td style="width: 81.4205px; text-align: center;">6.</td>
+<td style="width: 628.494px; text-align: left;">Phenological studies on select tree species in Thalewoodhouse and Bugarikallu forest localities of Bannerghatta National Park to assess the impact of climate change</td>
+<td style="width: 178.565px; text-align: left;">Mr. Balasubramanya Sharma</td>
+</tr>
+<tr>
+<td style="width: 81.4205px; text-align: center;">7.</td>
+<td style="width: 628.494px; text-align: left;">Impact of Climate change on Agricultural and Horticultural crops<br />production and Livelihood in North Karnataka</td>
+<td style="width: 178.565px; text-align: left;">Dr. A K Chakravarthy</td>
+</tr>
+</tbody>
+</table>
+<div class="table-wrap">
+<h2 style="text-align: justify;">Completed Projects</h2>
+<div class="table-wrap">
+<table class="data-table" style="width: 909px; height: 1154px;" cellspacing="0.5">
+<tbody>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">&nbsp;<strong>SL.No.</strong></td>
+<td style="width: 619.858px; height: 22px;">&nbsp;<strong>Project Title</strong></td>
+<td style="width: 201.676px; text-align: center; height: 22px;"><strong>Principal Investigator (PI)</strong>&nbsp;</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">1.</td>
+<td style="width: 619.858px; height: 22px;">Establishing the State Climate Change Centre under NMSKCC</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">Director General</td>
+</tr>
+<tr style="height: 44px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 44px;">2.</td>
+<td style="width: 619.858px; height: 44px;">Impact of Climate Change on Sericulture in Karnataka and Implementation of Adaptation and Mitigation Technologies (with KSSRDI)</td>
+<td style="width: 201.676px; height: 44px; text-align: left;">EMPRI with KSSRDI</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">3.</td>
+<td style="width: 619.858px; height: 22px;">Vulnerability of Diverse Communities to Climate Change from two districts of Karnataka (with ISEC)</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">EMPRI with ISEC</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">4.</td>
+<td style="width: 619.858px; height: 22px;">Understanding and projecting the effect of climate change on native bee species</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">Dr. Pavithra P Nayak</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">5.</td>
+<td style="width: 619.858px; height: 22px;">Understanding anthropogenic impact on bee pollinators</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">Dr. Pavithra P Nayak</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">6.</td>
+<td style="width: 619.858px; height: 22px;">Studies on Plastic Degrading Microbes Isolated from Soil</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">Dr. B Saritha</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">7.</td>
+<td style="width: 619.858px; height: 22px;">Understanding Institutional Initiatives in Solid Waste Management</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">Dr. Hema</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">8.</td>
+<td style="width: 619.858px; height: 22px;">Butterflies as Climate Change Indicator (Phase-II)</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">Dr. O K Remadevi</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">9.</td>
+<td style="width: 619.858px; height: 22px;">Mapping Climate Change Vulnerability: Water Resources Sector</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">Dr. N Hema</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">10.</td>
+<td style="width: 619.858px; height: 22px;">Climate Risk Assessment in Agriculture in Different Agro Climate Zones</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">Dr. Anitha S</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">11.</td>
+<td style="width: 619.858px; height: 22px;">Estimation of Photosynthetic Potential of dominant Mangrove species</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">Mr. Balasubramanya Sharma</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">12.</td>
+<td style="width: 619.858px; height: 22px;">Exploring the Potential of Microalgae for Carbon Capture</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">Dr. B Saritha</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">13.</td>
+<td style="width: 619.858px; height: 22px;">Impact of Climate Change on population under Poverty</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">Dr. Tejaswini M E</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">14.</td>
+<td style="width: 619.858px; height: 22px;">A Revisit to the Long-Term Research Sites in Tropical Forests</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">Mr. Balasubramanya Sharma</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">15.</td>
+<td style="width: 619.858px; height: 22px;">Vulnerability Profile of Karnataka State &mdash; District Level Assessment</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">Dr. N Hema</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">16.</td>
+<td style="width: 619.858px; height: 22px;">Exploring the potential of terrestrial indoor plants</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">Dr. Pavithra P Nayak</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">17.</td>
+<td style="width: 619.858px; height: 22px;">Promoting Green Buildings to Combat Climate Change</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">S. Manasi</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">18.</td>
+<td style="width: 619.858px; height: 22px;">Urban Planning Characteristics to Mitigate Climate Change</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">Ms. Minni Sastry</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">19.</td>
+<td style="width: 619.858px; height: 22px;">Assessing Metro Rail system as a Mitigation Strategy</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">Dr. N Hema</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">20.</td>
+<td style="width: 619.858px; height: 22px;">Assessing Double Injustice of Peri-urban Water Resources</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">Arvind Laksmisha</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">21.</td>
+<td style="width: 619.858px; height: 22px;">Ecological Research on Soil Carbon Storage</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">Sumanta Bagchi</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">22.</td>
+<td style="width: 619.858px; height: 22px;">Climate Change, Urbanization and the Housing Sector</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">Ulka Kelkar</td>
+</tr>
+<tr style="height: 44px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 44px;">23.</td>
+<td style="width: 619.858px; height: 44px;">Urbanization and its Effects on Lizards</td>
+<td style="width: 201.676px; height: 44px; text-align: left;">Dr. Maria Thaker &amp; Madhura Amdekar</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">24.</td>
+<td style="width: 619.858px; height: 22px;">Butterflies as Indicators of Climate Change (Baseline Study)</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">Dr. O K Remadevi</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">25.</td>
+<td style="width: 619.858px; height: 22px;">Impact of Climate Change on Vector-Borne Diseases</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">Smt. Chitra P</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">26.</td>
+<td style="width: 619.858px; height: 22px;">Estimation of GHG Emissions from Municipal Solid Waste Landfills</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">Dr. Papiya Roy</td>
+</tr>
+<tr style="height: 44px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 44px;">27.</td>
+<td style="width: 619.858px; height: 44px;">Establishing a Baseline for Monitoring Sea Turtle Nesting Sites</td>
+<td style="width: 201.676px; height: 44px; text-align: left;">Muralidharan M, Naveen Namboothri, Kartik Shanker</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">28.</td>
+<td style="width: 619.858px; height: 22px;">District-wise Information Brief on climate change impacts, Adaption and mitigation statergies in karnataka.</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">Dr. Tejaswini M E</td>
+</tr>
+<tr style="height: 22px;">
+<td class="num" style="text-align: center; width: 74.2188px; height: 22px;">29.</td>
+<td style="width: 619.858px; height: 22px;">Impact of Climate change on Agricultural and Horticultural crops<br />production and Livelihood in&nbsp;South Karnataka</td>
+<td style="width: 201.676px; height: 22px; text-align: left;">Dr. A K Chakravarthy</td>
+</tr>
+</tbody>
+</table>
+<h2>Publications</h2>
+<p>&nbsp;</p>
+<div class="pdf-attach">&nbsp;</div>
+</div>
+</div>	</div>
+<div class="modal fade" id="screen_reader_en" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
         
           <!-- Modal content-->
           <div class="modal-content">
             <div class="modal-header">
-              <button type="button" class="close" data-dismiss="modal" style="color: white;">&times;</button>
+           
               <h4 class="modal-title">Screen Reader Access </h4>
             </div>
 
@@ -161,748 +761,16 @@
               </tbody>
               </table>
             </div>
-
+  <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+    
+      </div>
            
           </div>
           
         </div>
       </div>
-
-
-
-
-    <!--------- Kannada Font Download ----------->
-
-    <!-- Modal -->
-      <div class="modal fade" id="myModal_font" role="dialog">
-        <div class="modal-dialog">
-        
-          <!-- Modal content-->
-          <div class="modal-content">
-            <div class="modal-header">
-              <button type="button" class="close" data-dismiss="modal">&times;</button>
-              <h4 class="modal-title">ಉಚಿತ ಕನ್ನಡ ಯುನಿಕೋಡ್‌ ಫಾಂಟ್‌ಗಳು </h4>
-            </div>
-
-            <div class="modal-body" style="overflow-x: auto;">
-              
-
-              <table class="table table-bordered">
-              <thead>
-                <tr>
-                  <th>Sl.No</th>
-                  <th>File Name</th>
-                  <th>Size</th>
-                  <th>Download</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>1</td>
-                  <td>Kedage Kannada Fonts</td>
-                  <td>145.2 KB</td>
-                  <td><a href="zip/kedage_kannada_fonts.zip"><i class="fa fa-download"></i></a></td>
-                </tr>
-                <tr>
-                  <td>2</td>
-                  <td>Mallige Kannada Fonts</td>
-                  <td>514 KB</td>
-                  <td><a href="zip/mallige_kannada_fonts.zip"><i class="fa fa-download" ></i></a></td>
-                </tr>
-                <tr>
-                  <td>3</td>
-                  <td>Lohit Kannada Fonts</td>
-                  <td>514 KB</td>
-                  <td><a href="zip/Lohit_kannada_fonts.zip"><i class="fa fa-download" ></i></a></td>
-                </tr>
-                <tr>
-                  <td>4</td>
-                  <td>Murty Kannada Fonts</td>
-                  <td>514 KB</td>
-                  <td><a href="zip/Murty_Kannada_fonts.zip"><i class="fa fa-download" ></i></a></td>
-                </tr>
-                <tr>
-                  <td>5</td>
-                  <td>SakalBharati Kannada Fonts</td>
-                  <td>514 KB</td>
-                  <td><a href="zip/SakalBharati_kannada_fonts.zip"><i class="fa fa-download" ></i></a></td>
-                </tr>
-              </tbody>
-              </table>
-            </div>
-
-            <div class="modal-footer">
-              <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
-            </div>
-          </div>
-          
-        </div>
-      </div>
-	  
-<!----------------------->
-<div class="container">
-<div class="row">
-<div class="col-md-3">
-  <a href="https://cm.karnataka.gov.in/"><img class="ci-cm-photo hidden-sm hidden-xs" src="https://planning.karnataka.gov.in/frontend/opt1/images/cm_logo/chief_minister_of_karrnataka_en.png"></a>
-   
-</div>
-
-<div class="col-md-3">
-
-     <a href="https://karnataka.gov.in"> <img src="https://empri.karnataka.gov.in/assets/front/images/kar_main_logo.png"  class="ci-cm-photo1 hidden-sm hidden-xs"></a>
-</div>
-
-<div class="col-md-3">
- <img src="https://empri.karnataka.gov.in/uploads/dept_logo1692546772.png" class="dept_logo"/>
-   	
-</div>
-
-<div class="col-md-3">
-<img src="https://empri.karnataka.gov.in/assets/front/images/minister.jpg" class="mini_img">
-</div>
-
-</div>
-</div>
-
- <!----------------------->
- <div class="container">
-  <div class="container-fluid">
-    <div class="row header2_div_row">
-   
-   
-   
-        <div class="col-md-12 col-lg-12 col-sm-12 col-xs-12" >
-
-   <a href="https://empri.karnataka.gov.in">
-        <div class="media mymedia ">
-      <div class="media-left logo-10">
-         
-       <div class="dept_name">
-       <h4 class="media-heading1 media_title">ENVIRONMENTAL MANAGEMENT AND POLICY RESEARCH INSTITUTE</h4>
-	
-      </div>
-      </div>
-      <div class="media-body mymedia1">
-
-      </div>
-    </div>
-  </a>  
-     </div>
-
-    
-
-
-    </div>
-	
-	
-	
-	
-	
-	
-	
-  </div>
-</div>
-<!--------------------------> 
-
-<div class="mynavbar" id="myHeader">
-
-
-    <div id="wrap">
-    
-      <header class="header" id="header-sroll">
-        <div class="container" id="con">
-          <div class="row he_row">
-         
-              <div class="desk-menu">
-                <div class="logo">
-                 
-                </div>
-                <nav class="box-menu">
-                  <div class="menu-container">
-                     <div class="hidden-md hidden-lg">    <a href="https://cm.karnataka.gov.in/" target="_blank"><img class="ci-cm-photo " src="https://planning.karnataka.gov.in/frontend/opt1/images/cm_logo/chief_minister_of_karrnataka_en.png"></a></div>
-                    <div class="menu-header-container ">
-                              
-     <li class=" level_0 staic-home"> <a href="https://empri.karnataka.gov.in/en"  title="Opens in a new window"><i class="fa fa-home" aria-hidden="true"></i> <span class="hidden-lg hidden-md"> </span></a></li>
-                                
-						<ul id='cd-primary-nav' class='menu main-m'><li class='menu-item menu-item-has-children  level_0'>
-					<a href='https://empri.karnataka.gov.in/18/who-are-we?%2Fen='>
-					<i class=''></i> Who are we?</a><ul id='cd-primary-nav' class='sub-menu sub-menu-0'><li class=' level_1'>
-					<a href='https://empri.karnataka.gov.in/79/message-from-dg/en'>
-					<i class='fa fa-comment-o'></i> Message from DG</a></li><li class=' level_1'>
-					<a href='https://empri.karnataka.gov.in/121/social-media/en'>
-					<i class='fa fa-group'></i> Social Media</a></li><li class=' level_1'>
-					<a href='https://empri.karnataka.gov.in/18/about-us/en'>
-					<i class='fa fa-bank'></i> About Us</a></li><li class=' level_1'>
-					<a href='https://empri.karnataka.gov.in/19/vision/en'>
-					<i class='fa fa-check-circle-o'></i> Vision</a></li><li class=' level_1'>
-					<a href='https://empri.karnataka.gov.in/uploads/media_to_upload1666353541.jpg'>
-					<i class='fa fa-university'></i> Organization Structure</a></li><li class='menu-item menu-item-has-children  level_1'>
-					<a href='https://empri.karnataka.gov.in/86/certification-&-accreditation/en'>
-					<i class='fa fa-certificate'></i> Certification & Accreditation</a><ul id='cd-primary-nav' class='sub-menu sub-menu-1'><li class=' level_2'>
-					<a href='https://empri.karnataka.gov.in/86/iso/en'>
-					<i class=''></i> ISO</a></li></ul></li></ul></li><li class='menu-item menu-item-has-children  level_0'>
-					<a href='#.'>
-					<i class=''></i> Departments</a><ul id='cd-primary-nav' class='sub-menu sub-menu-0'><li class='menu-item menu-item-has-children  level_1'>
-					<a href='https://empri.karnataka.gov.in/40/dept-for-climate-change/en'>
-					<i class=''></i> Dept for Climate Change</a><ul id='cd-primary-nav' class='sub-menu sub-menu-1'><li class=' level_2'>
-					<a href='https://empri.karnataka.gov.in/103/department-for-climate-change/en'>
-					<i class=''></i> Department for Climate Change</a></li><li class=' level_2'>
-					<a href='https://empri.karnataka.gov.in/99/short-lived-climate-pollutants/en'>
-					<i class=''></i> Short Lived Climate Pollutants</a></li></ul></li><li class=' level_1'>
-					<a href='https://empri.karnataka.gov.in/96/dept-for-capacity-building/en'>
-					<i class=''></i> Dept for Capacity Building</a></li><li class='menu-item menu-item-has-children  level_1'>
-					<a href='https://empri.karnataka.gov.in/42/dept-for-environmental-information-&-gis/en'>
-					<i class=''></i> Dept for Environmental Information & GIS</a><ul id='cd-primary-nav' class='sub-menu sub-menu-1'><li class=' level_2'>
-					<a href='https://empri.karnataka.gov.in/118/environment-education-program-%28eep%29/en'>
-					<i class=''></i> Environment Education Program (EEP)</a></li><li class=' level_2'>
-					<a href='https://empri.karnataka.gov.in/85/eiacp/en'>
-					<i class=''></i> EIACP</a></li><li class=' level_2'>
-					<a href='https://empri.karnataka.gov.in/52/library/en'>
-					<i class=''></i> Library</a></li></ul></li><li class=' level_1'>
-					<a href='https://empri.karnataka.gov.in/89/dept-for-sustainable-development-&-public-policy/en'>
-					<i class=''></i> Dept for Sustainable Development & Public Policy</a></li><li class='menu-item menu-item-has-children  level_1'>
-					<a href='https://empri.karnataka.gov.in/91/dept-for-environment-impact-assessment/en'>
-					<i class=''></i> Dept for Environment Impact Assessment</a><ul id='cd-primary-nav' class='sub-menu sub-menu-1'><li class=' level_2'>
-					<a href='https://empri.karnataka.gov.in/47/centre-for-forest-ecology-and-wildlife/en'>
-					<i class=''></i> Centre for Forest Ecology and Wildlife</a></li><li class=' level_2'>
-					<a href='https://empri.karnataka.gov.in/48/centre-for-laboratory/en'>
-					<i class=''></i> Centre for Laboratory</a></li><li class=' level_2'>
-					<a href='https://empri.karnataka.gov.in/38/centre-for-lake-conservation/en'>
-					<i class=''></i> Centre for Lake Conservation</a></li><li class=' level_2'>
-					<a href='https://empri.karnataka.gov.in/91/department-for-eia/en'>
-					<i class=''></i> Department for EIA</a></li></ul></li></ul></li><li class=' level_0'>
-					<a href='https://empri.karnataka.gov.in/102/career/en'>
-					<i class=''></i> Career</a></li><li class=' level_0'>
-					<a href='https://empri.karnataka.gov.in/84/tender/en'>
-					<i class=''></i> Tender</a></li><li class=' level_0'>
-					<a href='https://empri.karnataka.gov.in/51/contact/en'>
-					<i class=''></i> CONTACT</a></li><li class='menu-item menu-item-has-children  level_0'>
-					<a href='#.'>
-					<i class=''></i> RTI</a><ul id='cd-primary-nav' class='sub-menu sub-menu-0'><li class=' level_1'>
-					<a href='https://empri.karnataka.gov.in/64/rti-annual-report/en'>
-					<i class=''></i> RTI Annual Report</a></li><li class=' level_1'>
-					<a href='https://empri.karnataka.gov.in/129/rti-26-%283%29-b/en'>
-					<i class=''></i> RTI 26 (3) B</a></li><li class=' level_1'>
-					<a href='https://empri.karnataka.gov.in/67/rti-4-%281%29-%28a%29/en'>
-					<i class=''></i> RTI 4 (1) (a)</a></li><li class=' level_1'>
-					<a href='https://empri.karnataka.gov.in/66/rti-4%281%29-%28b%29/en'>
-					<i class=''></i> RTI 4(1) (b)</a></li><li class=' level_1'>
-					<a href='https://rtionline.karnataka.gov.in/index.php?lan=E'>
-					<i class=''></i> Online RTI</a></li></ul></li></ul>				
-
-         
-</div> 
-
-				  
-                  
-                  </div>
-                  <div class="hamburger-menu">
-                    <div class="bar"></div>
-          
-
-                    
-                  </div>
-                </nav>
-       
-                    <!-- <span style="font-size:30px;cursor:pointer;color:white;" class="hamright" onclick="openNav()">&#9776; </span> -->
-              </div>
-           
-          </div>
-		  
-        </div>
-      </header>
-
- </div>
-
-    </div>
-<!-------------------------------------->
-
-<!------------------------------>
-
- 
-
-
-
-
-<script>
-function openNav() {
-  document.getElementById("mySidenav").style.width = "250px";
-}
-
-function closeNav() {
-  document.getElementById("mySidenav").style.width = "0";
-}
-</script>
-
-     <ul class="float-feed">
-  <li><a href="https://empri.karnataka.gov.in/feedback/kn"> Feeedback </a></li>
-</ul>
-
-
-
-
-<!-------------------------------------------------------------------------------------------->
-
-
-
-
-
-<style></style><script></script>	
-	<div class="custom_header"></div>
-	 <div class="title-block" >
-	 	<a onclick="goBack()" class="back-btn"><i class="fa fa-arrow-left btn btn-back"><span class="hidden-sm hidden-xs">Back	</span></i></a>
-  <div class="title" >	 Climate Change		
-		
-	</div>
-
-   
-  </div> 
-
-
-		<div class="container ipage">
-		<p style="text-align: center;">&nbsp;</p>
-<p style="text-align: justify;">Recognizing the catastrophic problem of Global Climate Change, the EMPRI, established the Centre for&nbsp;Climate Change to assess on a comprehensive, objective, open and transparent basis the scientific,&nbsp;technical and socio economic information relevant to Climate Change and understanding its potential&nbsp;impacts and options for adaptation and mitigation. As entrusted by the Government of Karnataka, the&nbsp;work of preparing the "Karnataka State Action Plan on Climate Change (SAPCC) &ndash; 1st Assessment" was&nbsp;undertaken by EMPRI. The KSAPCC has outlined various challenges and has also given feasible action&nbsp;points to be implemented by various sectors of administration in the state.</p>
-<p style="text-align: justify;">&nbsp;</p>
-<p style="text-align: justify;">EMPRI has also been designated as the State Nodal Agency for Climate Change for Karnataka. It is essential to anchor all climate&nbsp;related knowledge available in every nook and corner of the state in a common platform and make it available to use as knowledge&nbsp;products, information and data to undertake climate compatible planning, implementation and monitoring, which will help to&nbsp;facilitate respective stakeholders in undertaking activities and projects on climate change.&nbsp;The Government of Karnataka has sanctioned a New scheme on Climate Change to strengthen the capacity of EMPRI as the Nodal Agency.</p>
-<p style="text-align: justify;">&nbsp;</p>
-<p style="text-align: justify;">MoEFCC had provided funds for establishing its climate change unit in EMPRI for implementation of SAPCC action points and training the&nbsp;executive staff from various sectors of public administration in the State of Karnataka.In view of the long-term nature of the climate change issue and the very broad scope and dimensions of the problem, it will be&nbsp;important to develop a diverse portfolio of capacity-building interventions in a targeted and strategic manner. With the assistance of&nbsp;Mission for Strategic Knowledge on Climate Change programme (NMSKCC) of Department of Science and Technology, Govt. of India, the Centre for Climate Change has been strengthened to Karnataka State Strategic Knowledge Centre for Climate Change in 2016. The purpose of the&nbsp;State Knowledge Centre as envisaged in the objectives of NMSKCC is to strengthen the capacity at Karnataka State level to&nbsp;address climate issues and to integrate climate change and development imperative in policy, plans and programmes in various&nbsp;sectors.</p>
-<p style="text-align: justify;">&nbsp;</p>
-<p style="text-align: center;"><span style="color: #ff6600;"><strong>Karnataka State Climate Change Strategic Knowledge&nbsp;Portal</strong></span></p>
-<p style="text-align: center;">&nbsp;&nbsp;</p>
-<p style="text-align: center;"><a href="https://www.karccc.com/" target="_blank" rel="noopener noreferrer"><img src="https://empri.karnataka.gov.in/uploads/media_to_upload1691669671.png" width="700" height="375" /></a>&nbsp;&nbsp;</p>
-<p style="text-align: center;">&nbsp;&nbsp;</p>
-<p style="text-align: center;">&nbsp;</p>
-<table style="width: 950px; margin-left: auto; margin-right: auto;">
-<tbody>
-<tr>
-<td style="width: 61.8438px; text-align: left;">&nbsp;</td>
-<td style="width: 630.578px; text-align: left;">
-<p><strong>Climate Change Document</strong></p>
-</td>
-<td style="width: 235.578px; text-align: center;">
-<p><strong>PI</strong></p>
-</td>
-</tr>
-<tr>
-<td style="width: 61.8438px; text-align: justify;">
-<p>1</p>
-</td>
-<td style="width: 630.578px; text-align: justify;">
-<p style="text-align: left;"><span style="color: #0000ff;"><a style="color: #0000ff;" href="https://empri.karnataka.gov.in/uploads/media_to_upload1691736134.pdf" target="_blank" rel="noopener noreferrer">Karnataka State Action Plan on Climate Change</a>&nbsp;<span style="color: #000000;">Version 2&nbsp;<em>(Draft)</em></span></span></p>
-</td>
-<td style="width: 235.578px; text-align: center;">
-<p style="text-align: left;">Dr.&nbsp;Jagmohan Sharma, IFS</p>
-</td>
-</tr>
-<tr>
-<td style="width: 61.8438px; text-align: justify;">
-<p>2</p>
-</td>
-<td style="width: 630.578px; text-align: justify;">
-<p style="text-align: left;"><span style="color: #0000ff;"><a style="color: #0000ff;" href="https://empri.karnataka.gov.in/uploads/media_to_upload1681810914.pdf" target="_blank" rel="noopener noreferrer">EMPRI-DST Proposal-2nd Phase-2023</a></span></p>
-</td>
-<td style="width: 235.578px; text-align: center;">
-<p style="text-align: left;">Dr.&nbsp;Jagmohan Sharma, IFS</p>
-</td>
-</tr>
-<tr>
-<td style="width: 61.8438px; text-align: justify;">
-<p>3</p>
-</td>
-<td style="width: 630.578px; text-align: justify;">
-<p style="text-align: left;"><span style="color: #0000ff;"><a style="color: #0000ff;" href="https://empri.karnataka.gov.in/uploads/media_to_upload1713779344.docx" target="_blank" rel="noopener noreferrer">District wise <em>Information Brief</em> on climate change impacts, adaptation and mitigation strategies for Karnataka</a></span></p>
-</td>
-<td style="width: 235.578px; text-align: center;">
-<p style="text-align: left;">&nbsp;</p>
-</td>
-</tr>
-</tbody>
-</table>
-<p style="text-align: center;">&nbsp;</p>
-<div style="text-align: center;">&nbsp;</div>
-<div style="text-align: center;"><strong>Ongoing Projects</strong></div>
-<div style="text-align: center;">&nbsp;</div>
-<div style="text-align: center;">&nbsp;</div>
-<table style="width: 952px; margin-left: auto; margin-right: auto;">
-<tbody>
-<tr>
-<td style="width: 703.266px; text-align: left;">
-<p><strong>Name of the Project</strong></p>
-</td>
-<td style="width: 232.734px; text-align: left;">
-<p><strong>PI</strong></p>
-</td>
-</tr>
-<tr>
-<td style="width: 703.266px; text-align: left;">
-<p style="text-align: left;"><span lang="EN-GB">Inventorization of Short-Lived Climate Pollutants (SLCP) in Karnataka&nbsp;</span></p>
-</td>
-<td style="width: 232.734px; text-align: left;">
-<p style="text-align: left;">Dr.Narayan Kayet</p>
-</td>
-</tr>
-<tr>
-<td style="width: 703.266px; text-align: left;">
-<p style="text-align: left;">Strenghtining the state climate change centre in the state of Karnataka - DST 2nd Phase.</p>
-</td>
-<td style="width: 232.734px; text-align: left;">
-<p style="text-align: left;">Director General</p>
-</td>
-</tr>
-<tr>
-<td style="width: 703.266px; text-align: left;">
-<p style="text-align: left;">Identifying Emission hotspots and devleoping high-resolution emission inventory of major air pollutants using drone technology in Bengaluru</p>
-</td>
-<td style="width: 232.734px; text-align: left;">
-<p style="text-align: left;">Dr.Narayan Kayet&nbsp;in collaboration with&nbsp;NIAS</p>
-</td>
-</tr>
-<tr>
-<td style="width: 703.266px; text-align: left;">
-<p style="text-align: left;">Emission reduction and energy ecomomy by electric vehicle on Indian roads driving cycle based study.</p>
-</td>
-<td style="width: 232.734px; text-align: left;">
-<p style="text-align: left;">Dr.Narayan Kayet in collaboration with&nbsp;IITH</p>
-</td>
-</tr>
-<tr>
-<td style="width: 703.266px; text-align: left;">
-<p style="text-align: left;">Effects of Urbanization on Bee Communities and Evaluation of Ecosystem Services in Urban Area</p>
-</td>
-<td style="width: 232.734px; text-align: left;">
-<p style="text-align: left;">Dr.Pavithra P Nayak</p>
-</td>
-</tr>
-<tr>
-<td style="width: 703.266px; text-align: left;">
-<p style="text-align: left;">Phenological studies on select tree species in Thalewoodhouse and Bugarikallu forest localities of Bannerghatta National Park to assess the impact of climate change.</p>
-</td>
-<td style="width: 232.734px; text-align: left;">
-<p style="text-align: left;">Mr. Balasubramanya Sharma</p>
-</td>
-</tr>
-</tbody>
-</table>
-<p style="text-align: center;">&nbsp;</p>
-<p style="text-align: center;"><strong>Completed Projects</strong></p>
-<p style="text-align: center;">&nbsp;</p>
-<table style="width: 955px; margin-left: auto; margin-right: auto;">
-<tbody>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<p><strong>Name of the Project</strong></p>
-</td>
-<td style="width: 149.375px; text-align: center;">
-<p><strong>PI</strong></p>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Establishing the State Climate Change Centre under NMSKCC in the State of Karnataka - DST 1st Phase&nbsp;</h5>
-</td>
-<td style="width: 149.375px;">
-<h5>Director General</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5>Impact of Climate Change on Sericulture in Karnataka and Implementation of Adaptation and Mitigation Technologies at Farmers Level&nbsp;</h5>
-</td>
-<td style="width: 149.375px;">
-<h5>EMPRI in Collaboration with KSSRDI</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Vulnerability of Diverse Communities to Climate Change from two districts of Karnataka</h5>
-</td>
-<td style="width: 149.375px;">
-<h5>EMPRI in Collaboration with ISEC</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Understanding and projecting the effect of climate change on native bee species and its implication on crop production</h5>
-</td>
-<td style="width: 149.375px;">
-<h5>Dr.Pavithra P Nayak</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Understanding anthropogenic impact on bee pollinators A study under different cultivation practices and changing land-use pattern</h5>
-</td>
-<td style="width: 149.375px;">
-<h5>Dr.Pavithra P Nayak</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Studies on Plastic Degrading Microbes Isolated from Soil</h5>
-</td>
-<td style="width: 149.375px;">
-<h5>Dr. B Saritha</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Understanding Institutional Initiatives (Civic) in Solid Waste Management &ndash; A Study of Bengaluru city</h5>
-</td>
-<td style="width: 149.375px;">
-<h5 style="text-align: left;">Dr.Hema</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Butterflies as Climate Change Indicator- A Study in different eco-climatic zones of Karnataka Phase-II</h5>
-</td>
-<td style="width: 149.375px;">
-<h5 style="text-align: left;">Dr. O K Remadevi</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Mapping Climate Change Vulnerability: An assessment of Water Resources Sector across different districts of Karnataka&rdquo;</h5>
-</td>
-<td style="width: 149.375px;">
-<h5 style="text-align: left;">Dr.N Hema</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Climate Risk Assessment in Agriculture in Different Agro Climate Zones of Karnataka</h5>
-</td>
-<td style="width: 149.375px;">
-<h5 style="text-align: left;">Dr.Anitha S</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Estimation of Photosynthetic Potential of dominant Mangrove species in different Osmotic Environment</h5>
-</td>
-<td style="width: 149.375px;">
-<h5 style="text-align: left;">Mr. Balasubramanya Sharma</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Exploring the Potential of Microalgae for Carbon Capture, Biomass Production and Bioremediation</h5>
-</td>
-<td style="width: 149.375px;">
-<h5 style="text-align: left;">Dr.B Saritha</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Impact of Climate Change on population under Poverty for Karnataka</h5>
-</td>
-<td style="width: 149.375px;">
-<h5 style="text-align: left;">Dr.Tejaswini M E</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">A Revisit to the Long-Term Research Sites in Tropical Forests of Karnataka</h5>
-</td>
-<td style="width: 149.375px;">
-<h5 style="text-align: left;">Mr. Balasubramanya Sharma</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Vulnerability Profile of Karnataka State District Level Vulnerability Assessment</h5>
-</td>
-<td style="width: 149.375px;">
-<h5 style="text-align: left;">Dr.N Hema</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Exploring the potential of terrestrial indoor plants for moderating the effect of climatic conditions in urban areas</h5>
-</td>
-<td style="width: 149.375px;">
-<h5 style="text-align: left;">Dr.Pavithra P Nayak</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Promoting Green Buildings to Combat Climate Change A Study of Bengaluru</h5>
-</td>
-<td style="width: 149.375px;">
-<h5 style="text-align: left;">S. Manasi</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Urban Planning Characteristics to Mitigate Climate Change in Context of Urban Heat Island Effect</h5>
-</td>
-<td style="width: 149.375px;">
-<h5 style="text-align: left;">Ms. Minni Sastry</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Assessing Metro Rail system as a Means of Mitigation Strategy to Climate Change</h5>
-</td>
-<td style="width: 149.375px;">
-<h5 style="text-align: left;">Dr.N Hema</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Assessing Double Injustice of Peri-urban Water Resources around Bangalore</h5>
-</td>
-<td style="width: 149.375px;">
-<h5 style="text-align: left;">Arvind Laksmisha</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Ecological Research on Soil Carbon Storage in Karnataka</h5>
-</td>
-<td style="width: 149.375px;">
-<h5 style="text-align: left;">Sumanta Bagchi</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Climate Change, Urbanization and the Housing Sector in Karnataka A Pilot Study on Energy</h5>
-</td>
-<td style="width: 149.375px;">
-<h5 style="text-align: left;">Ulka Kelkar</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Agroforestry as a Climate Change Mitigation and Adaptation Strategy for Karnataka</h5>
-</td>
-<td style="width: 149.375px;">
-<h5 style="text-align: left;">Indu K Murthy &amp; Dr. M H Swaminath</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Urbanization and its Effects on Lizards A Study from a Climate Change Perspective</h5>
-</td>
-<td style="width: 149.375px;">
-<h5 style="text-align: left;">Dr.Maria Thaker</h5>
-<h5>&amp; Madhura Amdekar</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Butterflies as Indicators of Climate Change-A Baseline Study in Bangalore City</h5>
-</td>
-<td style="width: 149.375px;">
-<h5 style="text-align: left;">Dr O K Remadevi</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Impact of Climate Change on Incidence of Vector-Borne Diseases and Vulnerability Mapping for Karnataka</h5>
-</td>
-<td style="width: 149.375px;">
-<h5 style="text-align: left;">Smt. Chitra. P,</h5>
-</td>
-</tr>
-<tr style="text-align: left;">
-<td style="width: 652.312px;">
-<h5 style="text-align: left;">Estimation of GHG Emissions from Selected Municipal Solid Waste Landfills and Processing Units of Urban Bangalore</h5>
-</td>
-<td style="width: 149.375px;">
-<h5 style="text-align: left;">Dr.Papiya Roy</h5>
-</td>
-</tr>
-<tr>
-<td style="width: 652.312px; text-align: left;">
-<h5 style="text-align: left;">Establishing a Baseline for Monitoring Sea Turtle Nesting Sites on the Karnataka Coast through Coastline Mapping</h5>
-</td>
-<td style="width: 149.375px; text-align: left;">
-<h5 style="text-align: left;">Muralidharan. M, Naveen Namboothri, and Kartik Shanker</h5>
-</td>
-</tr>
-<tr>
-<td style="width: 652.312px; text-align: left;">
-<h5 style="text-align: left;">District wise Information Brief on climate change impacts, adaptation and mitigation strategies for Karnataka</h5>
-</td>
-<td style="width: 149.375px; text-align: left;">
-<h5 style="text-align: left;">&nbsp;Dr.Tejaswini M E</h5>
-</td>
-</tr>
-</tbody>
-</table>
-<div style="text-align: center;">&nbsp;</div>
-<div style="text-align: center;">&nbsp;</div>	</div>
-<div class="icon-bar2">
-
-<ul id='cd-primary-nav' class='socialssam'><li class=' level_0'>
-					<a href='https://twitter.com/Emprigok'>
-					<i class='fa fa-twitter'></i> twiiter</a></li><li class=' level_0'>
-					<a href='https://www.facebook.com/profile.php?id=61582524706490&sk=about'>
-					<i class='fa fa-facebook'></i> Facebook</a></li><li class=' level_0'>
-					<a href='https://www.youtube.com/watch?v=WLwRht9xFTc'>
-					<i class='fa fa-youtube'></i> Youtube</a></li><li class=' level_0'>
-					<a href='https://www.instagram.com/empri_gok/'>
-					<i class='fa fa-instagram'></i> instagram</a></li><li class=' level_0'>
-					<a href='https://www.linkedin.com/school/environmental-management-and-policy-research-institute/'>
-					<i class='fa fa-linkedin'></i> Linkedin</a></li></ul> 
-
-</div>
-
-
-
-
-
-
-
-<!-------------------------------------------------------- Footer1 -------------------------------------------->
-
-
-
-
-
-<!--------------------------------------------------- Footer2--------------------------------------->
-
-<footer> 
-<div class="container-fluid dept-owner">
-
-  CONTENT OWNED BY : <span class="footer2_span"> ENVIRONMENTAL MANAGEMENT AND POLICY RESEARCH INSTITUTE, Government of Karnataka</span>
-
-</div>
-
-<!--------------------------------------------------- Footer3--------------------------------------->
-
-<div class="container-fluid footer3">
-
-   Designed, Developed & Hosted By : <span class="footer3_span"> CENTRE FOR e-GOVERNANCE, Government of Karnataka © 2026, All Rights Reserved.</span>
-
-</div>
- </footer>
-
-
-
-
-
-
-<!-- Single Modal - 2nd Forest & Farm Herbal Expo 2026 -->
-<div class="modal fade" id="eventModal" tabindex="-1" role="dialog" aria-labelledby="eventModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
-    <div class="modal-content">
-      <div class="modal-body text-center">
-    <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close" style="background: #949494; color: #fff; border: none; border-radius: 50%; width: 50px; height: 50px; font-size: 40px; line-height: inherit; float: right; margin-top: -10px; margin-right: -10px; cursor: pointer;">
-          <span aria-hidden="true">&times;</span>
-        </button>
-     
-      
-          <div class="col-12">
-            <img src="https://webportal.karnataka.gov.in/assets/front/popups/wcd_kn.jpg" class="img-fluid imgkampa" alt="2nd Forest & Farm Herbal Expo 2026">
-          </div>
-       
-     
-      </div>
-    </div>
-  </div>
-</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/fancybox/3.5.7/jquery.fancybox.min.js"></script>
 
 
 <script>
@@ -912,13 +780,10 @@ $(document).ready(function(){
 
   // Show only on homepage
   if (segments.length <= 1) {
-          $('#eventModal').modal('show');
-      setTimeout(function() {
-        $('#eventModal').modal('hide');
-      }, 20000); // Auto-close after 20 seconds
       }
 });
 </script>
+
 <style>
 
 .search-box {
@@ -1120,6 +985,7 @@ td,th{color:black !important;}
 
 
 
+
         <div class="lastUpdate">
             <div><p>Last Updated: </p></div>
             <div><p>Visitors Counter: </p></div>
@@ -1128,7 +994,7 @@ td,th{color:black !important;}
 
 
         <div class="contentOwner">
-            <p>  Content Owned and maintained by: ENVIRONMENTAL MANAGEMENT AND POLICY RESEARCH INSTITUTE, Government of Karnataka</p>
+            <p>  Content Owned and maintained by: ENVIRONMENTAL MANAGEMENT AND POLICY RESEARCH INSTITUTE., Department of Forest, Ecology and Environment | Karnataka Government</p>
             <p>Designed , Developed & Hosted by: Centre for e-governance - Webportal karnataka government © 2026, All Rights Reserved.</p>
         </div>
 
@@ -1839,205 +1705,154 @@ td,th{color:black !important;}
     }
 })();
 </script>
-<!--------------------------------------------------------- Script -------------------------------------------------->
 
- <script src="https://empri.karnataka.gov.in/assets/front/js/colorchange.js"></script>
- 
-  <script type="text/javascript">
-    $("#slideshow > div:gt(0)").hide();
-
-    setInterval(function() 
-    {
-      $('#slideshow > div:first')
-        .fadeOut(1000)
-        .next()
-        .fadeIn(1000)
-        .end()
-        .appendTo('#slideshow');
-    }, 5000);
-
-
-  </script>
- <!---------------------------------------------------- side menu ---------------------------------->
-  <script>
-    function openNav() 
-    {
-		
-      document.getElementById("mySidenav").style.display = "block";
-    }
-
-    function closeNav() 
-    {
-      document.getElementById("mySidenav").style.display = "none";
-    }
-  </script>
-  
-  <!--- side menu bar ------>
-  <div id="mySidenav" class="sidenav">
-   <a href="javascript:void(0)" class="closebtn" onclick="closeNav()">&times;</a>
-   <div style="text-align: center;">
-     <!-- <img src="images1/dult_logo.jpg" alt="BMTC_LOGO"  style="width: 100px;height: 100px;border-radius: 50%;" /> -->
-   </div>
-   <a href="#" style="padding-top: 20px;">ABOUT DULT</a>
-   <a href="#">ORGANISATIONAL STRUCTURE</a>
-   <a href="#">PROJECTS</a>
-   <a href="#"></a>
-  </div>
-<!-------------------------------------------------- Auto Slider ---------------------------------->
-
-
-
-<script type="text/javascript">
-  $(function () {
-    $('#homeCarousel').carousel({
-        interval:3000,
-        pause: "false"
-    });
-    $('#playButton').click(function () {
-        $('#homeCarousel').carousel('cycle');
-    });
-    $('#pauseButton').click(function () {
-        $('#homeCarousel').carousel('pause');
-    });
-});
-
-function openCity(evt, cityName) {
-  var i, tabcontent, tablinks;
-  tabcontent = document.getElementsByClassName("tabcontent");
-  for (i = 0; i < tabcontent.length; i++) {
-    tabcontent[i].style.display = "none";
-  }
-  tablinks = document.getElementsByClassName("tablinks");
-  for (i = 0; i < tablinks.length; i++) {
-    tablinks[i].className = tablinks[i].className.replace(" active", "");
-  }
-  document.getElementById(cityName).style.display = "block";
-  evt.currentTarget.className += " active";
-}
-
-$(".tablinks").click(function(e){
-		var target = $(this).data("target");
-		openCity(e, target);
-	});
-// Get the element with id="defaultOpen" and click on it
-document.getElementById("defaultOpen").click();
-</script>
-<!---------------------------------------------------- Gallery ------------------------------------------>
-<!---- Tab1 ----->
-
-<script>
-var gallery_obj;
-var slideIndex = 0;
-$(".gallery_buttons").click(function(){
-	var slideIndex = 0;
-	gallery_obj = this;
-	showSlides(slideIndex, this);
-});
-
-function plusSlides(n, obj) {
-  showSlides(slideIndex += n, gallery_obj);
-}
-
-function currentSlide(n, obj) {
-  showSlides(slideIndex = n, gallery_obj);
-}
-
-function showSlides(n, obj) {
-  var i;
-  var slider_id = $(obj).data("target");
-  var slides =  $("#"+slider_id).find(".mySlides");
-  var dots = $("#"+slider_id).find(".demo");
-  var captionText = $("#"+slider_id).find(".caption");
-  if (n >= slides.length) { slideIndex = 0; }
-  else if (n < 0) {slideIndex = slides.length-1; }
-  else { slideIndex = n; }
-  for (i = 0; i < slides.length; i++) {
-      slides[i].style.display = "none";
-  }
-  for (i = 0; i < dots.length; i++) {
-      dots[i].className = dots[i].className.replace(" active", "");
-  }
-  slides[slideIndex].style.display = "block";
-  dots[slideIndex].className += " active";
-  captionText.innerHTML = dots[slideIndex].alt;
-}
-$("#defaultOpen").click();
-</script>
-
-
-
-
-
-
-<!-------------------------------- Sticky Header -------------------------------->
-
-
-
-<script>
-window.onscroll = function() {myFunction()};
-
-var header = document.getElementById("myHeader");
-var sticky = header.offsetTop;
-
-function myFunction() {
-  if (window.pageYOffset > sticky) {
-    header.classList.add("sticky");
-  } else {
-    header.classList.remove("sticky");
-  }
-}
-</script>
-
-
-
-
-<script>
-//Get the button
-var mybutton = document.getElementById("myBtn");
-
-// When the user scrolls down 20px from the top of the document, show the button
-window.onscroll = function() {scrollFunction()};
-
-function scrollFunction() {
-  if (document.body.scrollTop > 20 || document.documentElement.scrollTop > 20) {
-    mybutton.style.display = "block";
-  } else {
-    mybutton.style.display = "none";
-  }
-}
-
-// When the user clicks on the button, scroll to the top of the document
-function topFunction() {
-  document.body.scrollTop = 0;
-  document.documentElement.scrollTop = 0;
-}
-</script>
-
-  
-
-
-<!----------------------------------------------- Owl JS ------------------------------------------>
-
-    <script type="text/javascript" src="https://empri.karnataka.gov.in/assets/front/owl/owl.carousel.js"></script>
-    <script type="text/javascript" src="https://empri.karnataka.gov.in/assets/front/js/aos.js"></script>  
+<script type="text/javascript" src="https://empri.karnataka.gov.in/assets/front/owl/owl.carousel.js"></script>
 <script type="text/javascript" src="https://empri.karnataka.gov.in/assets/front/js/acc_search.js"></script>  
 <script type="text/javascript" src="https://empri.karnataka.gov.in/assets/front/js/custom.js"></script>   
-<script type="text/javascript" src="https://empri.karnataka.gov.in/assets/front/map/main.js"></script>   
-   <script type="text/javascript" src="https://empri.karnataka.gov.in/assets/front/js/type.js"></script>   
-<script type="text/javascript" src="https://empri.karnataka.gov.in/assets/front/tabswipe/js/custom.js"></script>   
+<script type="text/javascript" src="https://empri.karnataka.gov.in/assets/front/js/aos.js"></script>  
+<script type="text/javascript" src="https://empri.karnataka.gov.in/assets/front/map/main.js"></script> 
+<script type="text/javascript" src="https://empri.karnataka.gov.in/assets/front/rti_datatables/dataTables.jqueryui.min.js"></script> 
+<script type="text/javascript" src="https://empri.karnataka.gov.in/assets/front/rti_datatables/jquery.dataTables.min.js"></script> 
 <script type="text/javascript" src="https://empri.karnataka.gov.in/assets/front/tabswipe/js/swipebundle.js"></script>   
-    <script type="text/javascript" src="https://empri.karnataka.gov.in/assets/front/js/custom_fancybox.js"></script>  
-        <script type="text/javascript" src="https://empri.karnataka.gov.in/assets/front/js/facncybox.js"></script>  
-
-        
-<script>
-		</script>
+<script type="text/javascript" src="https://empri.karnataka.gov.in/assets/front/js/custom_fancybox.js"></script>  
 
 <script>
-$(document).ready(function() {
-  $(".gallery a").fancybox();
+      
+   $('[data-fancybox="gallery"]').fancybox({
+  buttons: [
+    "slideShow",
+    "thumbs",
+    "zoom",
+    "fullScreen",
+    "share",
+    "close"
+  ],
+  loop: false,
+  protect: true
+});
+</script> 
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const toggle = document.getElementById('toggle');
+    const darkModeAreas = document.querySelectorAll('.dark-mode-area');
+
+    // Define the dark mode CSS for specific classes and elements
+    const darkModeCSS = `
+        .dark-mode-area.dark-mode h1,
+        .dark-mode-area.dark-mode header,
+        .dark-mode-area.dark-mode body,
+        .dark-mode-area.dark-mode div,
+        .dark-mode-area.dark-mode span,
+        .dark-mode-area.dark-mode h6,
+        .dark-mode-area.dark-mode li,
+        .dark-mode-area.dark-mode p,
+        .dark-mode-area.dark-mode .header,
+        .dark-mode-area.dark-mode .navbar-sec,
+        .dark-mode-area.dark-mode button,
+        .dark-mode-area.dark-mode section,
+        .dark-mode-area.dark-mode extramenudesk,
+        .dark-mode-area.dark-mode dropdown-menu,
+        .dark-mode-area.dark-mode dropdown,
+        .dark-mode-area.dark-mode nav-item,
+        .dark-mode-area.dark-mode nav-link,
+        .dark-mode-area.dark-mode .dropdown-menu.show,
+        .dark-mode-area.dark-mode .dropdown-menu a,
+        .dark-mode-area.dark-mode .closebtn,
+        .dark-mode-area.dark-mode .btn,
+        .dark-mode-area.dark-mode td,
+         .dark-mode-area.dark-mode th,
+         .dark-mode-area.dark-mode table,
+            .dark-mode-area.dark-mode .extramenudesk li a,
+         .dark-mode-area.dark-mode thead,
+        .dark-mode-area.dark-mode .subHeaderFontSize,
+            .dark-mode-area.dark-mode .nav-item.dropdown:hover > .dropdown-menu,
+        body.dark-mode-area.dark-mode {
+            background-color: #121212 !important;
+            color: #ffffff  !important;
+            background-image: none !important;
+        }
+        .dark-mode-area.dark-mode button {
+            border-color: #ffffff  !important;
+            background-color: #333333  !important;
+        }
+        .dark-mode-area.dark-mode .background {
+            background-color: #333333  !important;
+        }
+        .dark-mode-area.dark-mode .carousel-indicators {
+            display: none !important;
+        }
+    `;
+
+    // Create a style element
+    const styleElement = document.createElement('style');
+    styleElement.type = 'text/css';
+    styleElement.appendChild(document.createTextNode(darkModeCSS));
+    document.head.appendChild(styleElement);
+
+    // Load saved mode from localStorage
+    if (localStorage.getItem('darkMode') === 'enabled') {
+        darkModeAreas.forEach(area => area.classList.add('dark-mode'));
+        toggle.checked = true;
+    }
+
+    toggle.addEventListener('change', function() {
+        if (this.checked) {
+            darkModeAreas.forEach(area => area.classList.add('dark-mode'));
+            localStorage.setItem('darkMode', 'enabled');
+        } else {
+            darkModeAreas.forEach(area => area.classList.remove('dark-mode'));
+            localStorage.setItem('darkMode', 'disabled');
+        }
+    });
 });
 </script>
 
+     <script>
+        const minFontSize = 16;
+        const maxFontSize = 19;
+        const normalFontSize = 18; // Set this to your normal font size
+
+        const decreaseButton = document.getElementById('fontDecrease');
+        const increaseButton = document.getElementById('fontIncrease');
+        const resetButton = document.getElementById('fontReset');
+        const targetElements = document.querySelectorAll('p, h1, h2, a, li');
+
+        let currentFontSize = parseInt(window.getComputedStyle(targetElements[0]).fontSize, 10);
+
+        function updateFontSize(size) {
+            if (size >= minFontSize && size <= maxFontSize) {
+                targetElements.forEach(el => {
+                    el.style.fontSize = `${size}px`;
+                });
+                currentFontSize = size;
+            }
+        }
+
+        decreaseButton.addEventListener('click', () => {
+            updateFontSize(currentFontSize - 1);
+        });
+
+        increaseButton.addEventListener('click', () => {
+            updateFontSize(currentFontSize + 1);
+        });
+
+        resetButton.addEventListener('click', () => {
+            // Reload the page to reset font sizes to default
+            location.reload();
+        });
+
+$(document).ready(function() {
+
+
+    // Optional: If you want to ensure .hamburger doesn't get the active class
+    $('.hamburger').on('click', function(event) {
+       $(this).removeClass('active');
+    });
+});
+
+    </script>
+
+<div id="cms-toast-stack" class="toast-container position-fixed top-0 end-0 p-3" style="z-index:10900;" aria-live="polite" aria-atomic="true"></div>	
 </body>
 </html>
+

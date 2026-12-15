@@ -1,0 +1,81 @@
+{
+  "run": {
+    "run_id": "20261208-180008-9746",
+    "city": "mumbai",
+    "city_name": "Mumbai",
+    "state_name": "Maharashtra",
+    "ulg": "",
+    "workspace": "/Users/janaagraha/code/Jana/asics/outputs/Parastatal/cities/Mumbai",
+    "output_dir": "/Users/janaagraha/code/Jana/asics/outputs/Parastatal/cities/Mumbai",
+    "cache_dir": "/Users/janaagraha/code/Jana/asics/outputs/Parastatal/cities/Mumbai/evidence"
+  },
+  "agent_setup_fingerprint": "28e83764f246",
+  "law_cutoff": "2026-08-31",
+  "undated_law_policy": "confirm",
+  "parastatals": [
+    {
+      "id": "BEST",
+      "name": "Brihanmumbai Electric Supply & Transport Undertaking",
+      "type": "public_bus_transport_operator",
+      "revenue_raising": true,
+      "capex_mandate": true,
+      "has_annual_budget": true,
+      "has_chief_executive": true,
+      "notes": "INSTRUMENTS: Act=located only as the PRS republication (https://prsindia.org/files/bills_acts/acts_states/maharashtra/1888/1888MH3.pdf, fetched this session; secondary source, no official .gov.in copy fetched); Rules=not located; Regs=not located (s.460 table of contents lists by-laws for the Undertaking, but no by-laws were fetched); Notifications=not located (no constitution, amendment or restructuring GO fetched); CrossLaws=not located (no Maharashtra service-guarantee, RTI-rules or procurement schedule checked). Other provisions seen in the table of contents only: ss.126A and 126B (annual estimates of income and expenditure and budget estimate for the Undertaking, prepared by the General Manager), s.460AA ff. (separate Brihan Mumbai Electric Supply and Transport Fund) and s.460MM (accounts). | EXEC: General Manager of the Brihan Mumbai Electric Supply and Transport Undertaking. Whole-time: s.60A(1)(a) says he must devote his whole time and attention to the duties of his office. He does not chair the board. The Brihan Mumbai Electric Supply and Transport Committee has its own Chairman (s.50C, seen in the table of contents only). Appointment: made by the Corporation with State Government approval, for up to 5 years at a time, renewable (s.60A(1)-(2)). Removal: on the votes of at least half of the total councillors (s.60A(1)(c)). Management of the Undertaking by the General Manager is s.460A (table of contents only; body not read). The Committee can give directions to the General Manager, and the Municipal Commissioner can also give directives (text around lines 11831-11847 of the extracted text, section number not confirmed). Executive powers are therefore shared with and supervised by the Committee and the Commissioner. The exact split of powers is not fully read, so the post is identified from s.60A only. | DOMAINS: No official website established. The web search budget ran out before the website search could be completed. The only BEST-related result I saw was a Facebook page, which is not eligible. No .gov.in page was fetched, so no domain proof exists. A person should look for the BEST site and for a link to it from the mcgm.gov.in or Maharashtra government pages. | CONFIRM: (1) Obtain the official consolidated text of the Act and the version in force on 31 Aug 2026. The PRS file lists amendments up to 44 of 2026, which may postdate the cut-off. (2) Read ss.126A-126B and 460A in full for the executive and budget provisions. (3) Check whether BEST publishes its annual budget (it has a separate budget under ss.126A-B; publication not verified; has_annual_budget left null). (4) Scope: BEST is a department-like undertaking of the ULG (BMC), not a separate legal entity. The team should decide whether it counts as a parastatal, per the scope notes. (5) Search for Rules, by-laws, GOs and a Maharashtra service-guarantee schedule.",
+      "aliases": [],
+      "include": true,
+      "team_notes": "",
+      "found_by": "Your team",
+      "governing_act": "The Mumbai Municipal Corporation Act, 1888 (Bombay Act III of 1888, Act 3 of 1888); form=undertaking of the municipal corporation (the Brihanmumbai Municipal Corporation, BMC). It is not a separate board, company or authority. Constituted under Chapter XVI-A (s.460A, management of the Undertaking by the General Manager) [unverified: the sections were seen only in the table of contents]. The Brihan Mumbai Electric Supply and Transport Committee is constituted under s.50, and the General Manager is appointed under s.60A. Text version=PRS-republished consolidated text whose cover page lists amendments up to Mah. 44 of 2026. The date each amendment took effect was not checked, so the version in force on 31 Aug 2026 is [unverified]. PRS is a secondary source.",
+      "current_status": "Active as an undertaking of the municipal corporation. The Act's current text still uses the name Brihan Mumbai Electric Supply and Transport Undertaking. No renaming, merger or replacement was seen in the Act text. Current operational status was not checked against an official or current source.",
+      "why_included": "",
+      "official_website": "",
+      "website_check": null,
+      "other_websites": []
+    },
+    {
+      "id": "MMRDA",
+      "name": "Mumbai Metropolitan Region Development Authority",
+      "type": "development_authority",
+      "revenue_raising": false,
+      "capex_mandate": false,
+      "has_annual_budget": true,
+      "has_chief_executive": true,
+      "notes": "No supporting link was returned by a search; please check.",
+      "aliases": [],
+      "include": false,
+      "team_notes": "",
+      "found_by": "Agent",
+      "governing_act": "",
+      "current_status": "",
+      "why_included": "NEEDS REVIEW (E1, E5, E6): MMRDA is a candidate planning and development authority for the Mumbai Metropolitan Region. The only page returned was Wikipedia, which is blocked and is a lead only. The search tool hit its usage limit before an official .gov.in copy of the MMRDA Act 1974 or a department page could be fetched. Category, constitution, current functioning and jurisdiction over the BMC area are all unverified.",
+      "official_website": "",
+      "website_check": null,
+      "other_websites": []
+    },
+    {
+      "id": "MMRCL",
+      "name": "Mumbai Metro Rail Corporation Limited",
+      "type": "public_bus_transport_operator",
+      "revenue_raising": false,
+      "capex_mandate": false,
+      "has_annual_budget": true,
+      "has_chief_executive": true,
+      "notes": "No supporting link was returned by a search; please check.",
+      "aliases": [],
+      "include": false,
+      "team_notes": "",
+      "found_by": "Agent",
+      "governing_act": "",
+      "current_status": "",
+      "why_included": "NEEDS REVIEW (E1, E5): Candidate metro body for Mumbai. No official source was fetched, so its mandate to operate, its ownership and its status are unverified. If it is mandated to operate, it would be classed under category 3, with a PRE-OPERATIONAL flag if the line is not yet open. NEEDS TEAM CONFIRMATION: legal form <company/corporation/other>.",
+      "official_website": "",
+      "website_check": null,
+      "other_websites": []
+    }
+  ],
+  "counts": {
+    "sources": 7,
+    "verified": 2
+  }
+}

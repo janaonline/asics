@@ -1,0 +1,70 @@
+{
+  "kind": "run",
+  "step": 1,
+  "category": "parastatal",
+  "category_title": "Parastatal",
+  "label": "Step 1: Sources \u00b7 Mumbai",
+  "cities": [
+    "Mumbai"
+  ],
+  "work": 1,
+  "unit": "agency",
+  "started": "2026-12-08T18:00:08",
+  "finished": "2026-12-08T18:16:16",
+  "group": null,
+  "total_usd": 0.9184,
+  "by_model": {
+    "claude-sonnet-5-5": {
+      "calls": 9,
+      "input": 90,
+      "cache_read": 501807,
+      "cache_write": 127734,
+      "output": 13851,
+      "searches": 36,
+      "fetches": 2,
+      "usd": 0.9183864
+    }
+  },
+  "by_agent": {
+    "parastatal-discovery \u00b7 claude-sonnet-5-5": {
+      "calls": 1,
+      "input": 14,
+      "cache_read": 68732,
+      "cache_write": 14491,
+      "output": 1994,
+      "searches": 8,
+      "fetches": 0,
+      "usd": 0.1499419
+    },
+    "website-profiler \u00b7 claude-sonnet-5-5": {
+      "calls": 1,
+      "input": 26,
+      "cache_read": 160876,
+      "cache_write": 20259,
+      "output": 3933,
+      "searches": 8,
+      "fetches": 1,
+      "usd": 0.20220470000000001
+    },
+    "citation-builder \u00b7 claude-sonnet-5-5": {
+      "calls": 2,
+      "input": 30,
+      "cache_read": 259830,
+      "cache_write": 51092,
+      "output": 5152,
+      "searches": 20,
+      "fetches": 1,
+      "usd": 0.431276
+    },
+    "source-assessor \u00b7 claude-sonnet-5-5": {
+      "calls": 5,
+      "input": 20,
+      "cache_read": 12369,
+      "cache_write": 41892,
+      "output": 2772,
+      "searches": 0,
+      "fetches": 0,
+      "usd": 0.1349638
+    }
+  }
+}

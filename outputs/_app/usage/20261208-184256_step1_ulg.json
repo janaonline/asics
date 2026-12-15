@@ -1,0 +1,61 @@
+{
+  "kind": "run",
+  "step": 1,
+  "category": "ulg",
+  "category_title": "ULG",
+  "label": "Step 1: Sources \u00b7 2 cities",
+  "cities": [
+    "Bengaluru",
+    "Mumbai"
+  ],
+  "work": 2,
+  "unit": "agency",
+  "started": "2026-12-08T18:18:31",
+  "finished": "2026-12-08T18:42:56",
+  "group": null,
+  "total_usd": 1.5875,
+  "by_model": {
+    "claude-sonnet-5-5": {
+      "calls": 28,
+      "input": 184,
+      "cache_read": 631421,
+      "cache_write": 247253,
+      "output": 27276,
+      "searches": 57,
+      "fetches": 3,
+      "usd": 1.5875447
+    }
+  },
+  "by_agent": {
+    "source-assessor \u00b7 claude-sonnet-5-5": {
+      "calls": 20,
+      "input": 80,
+      "cache_read": 52155,
+      "cache_write": 175759,
+      "output": 14196,
+      "searches": 0,
+      "fetches": 0,
+      "usd": 0.5919485
+    },
+    "city-profiler \u00b7 claude-sonnet-5-5": {
+      "calls": 2,
+      "input": 34,
+      "cache_read": 157735,
+      "cache_write": 30027,
+      "output": 5664,
+      "searches": 16,
+      "fetches": 2,
+      "usd": 0.3233225
+    },
+    "city-citation-builder \u00b7 claude-sonnet-5-5": {
+      "calls": 6,
+      "input": 70,
+      "cache_read": 421531,
+      "cache_write": 41467,
+      "output": 7416,
+      "searches": 41,
+      "fetches": 1,
+      "usd": 0.6722737000000001
+    }
+  }
+}
