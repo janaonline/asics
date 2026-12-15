@@ -295,6 +295,21 @@ address with the parastatal's own name is still treated as **Probably official**
 for you to open and confirm (many government sites are slow or don't open in the automatic
 check).
 
+**Website Status** (the last column of the Parastatals sheet) says whether the site is proven to be this
+agency's own. A score alone is not proof: every karnataka.gov.in site can reach 70. A website is
+**confirmed** only when all three hold: the score is 70 or more; the agency's name, an alias or its short
+name is in the page title, a heading or the footer (Bangalore and Bengaluru count as the same; a government
+email address does not count); and the address is gov.in / nic.in, or a fetched gov.in / nic.in page names
+the agency next to a link to it. Anything else is **proposed**: open the site and, if it is the agency's own,
+set the cell to *confirmed* (your choice is kept on the next run). A site on another domain is never
+confirmed without such a government page, and two different sites that both pass are left to you. A website
+the source search saved as a Citation Sheet row ("Official Parastatal Website") for an agency that has none
+is rated the same way and added to the sheet; the site crawl uses it from the next Step 1 run. An address no
+search returned (a lead) is only checked by our own code, and a page that merely mentions it, such as
+Wikipedia, is never cited. An older workbook without the column is read as *confirmed* where its check said
+Official, and *proposed* otherwise. The Technical Log also shows a web search or fetch that came back from the
+API as an error (for example `max_uses_exceeded`).
+
 ## How links are checked
 
 1. **Only links found by a web search, or added by your team, are used.** A link the AI writes from memory or pieces together is thrown away.

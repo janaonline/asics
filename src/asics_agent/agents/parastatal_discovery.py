@@ -30,7 +30,13 @@ from asics_agent.agents.common import (
 from asics_agent.agents.state import MasterState
 from asics_agent.categories import ULG_UNIT_ID, agent_for
 from asics_agent.links.fetch_chain import check_url_staged
-from asics_agent.links.trust import best_official, host_of, is_official_host, rate_website
+from asics_agent.links.trust import (
+    best_official,
+    host_of,
+    is_official_host,
+    rate_website,
+    website_status,
+)
 from asics_agent.llm import CallFailed, call_json
 from asics_agent.models import Issue, Parastatal, Question, RunContext
 from asics_agent.parastatal_types import FALLBACK_TYPE, TYPE_CODES, ULG_TYPE, canonical_type
@@ -320,13 +326,18 @@ def build_parastatal_discovery(services: Services):
             (u, t) for u, t in pages if is_official_host(u)
         ]
 
+        earlier_site, earlier_status = p.official_website, p.website_status
         checks = []
         seen = set()
         for url in reply.candidate_websites:
-            if url not in urls or host_of(url) in seen or len(checks) >= MAX_CANDIDATES:
+            if host_of(url) in seen or len(checks) >= MAX_CANDIDATES:
                 continue
             seen.add(host_of(url))
-            report(p.id, f"Checking candidate website {url}")
+            # An address no search or fetch returned is only a lead (for example one read in the text of
+            # a page that is not official). Our own check opens it; it is "confirmed" only if that
+            # check passes, and the page that mentioned it is never cited.
+            lead = url not in urls
+            report(p.id, f"Checking {'lead' if lead else 'candidate'} website {url}")
             access = check_url_staged(
                 url,
                 services.http,
@@ -334,12 +345,24 @@ def build_parastatal_discovery(services: Services):
                 services.settings.user_agent,
                 settings=services.settings,
             )
-            checks.append(rate_website(url, access, p.id, p.name, official_pages))
+            check = rate_website(
+                url, access, p.id, p.name, official_pages, aliases=p.aliases, city=run.city_name
+            )
+            if lead:
+                check.lead = True
+                check.reasons.append(
+                    "Found only as a lead (no search or fetch returned this address); our own check "
+                    "above is what counts"
+                )
+            checks.append(check)
         checks.sort(key=lambda c: c.score, reverse=True)
         best = best_official(checks)
         p.website_check = best or (checks[0] if checks else None)
         p.other_websites = [c for c in checks if c is not p.website_check]
         p.official_website = best.url if best else ""
+        p.website_status, status_reason = website_status(best, checks)
+        if best and earlier_status == "confirmed" and host_of(earlier_site) == host_of(best.url):
+            p.website_status, status_reason = "confirmed", ""  # a person confirmed this site before
 
         issues = [
             Issue(phase="parastatal_checks", severity="info", ref=p.id, message=m) for m in rejected
@@ -360,12 +383,13 @@ def build_parastatal_discovery(services: Services):
                 )
             )
         else:
-            if best.band == "Probably official":
+            if p.website_status == "proposed":
                 issues.append(
                     _team(
                         "warning",
-                        f"{p.name}: the website {best.url} is probably "
-                        f"official ({best.summary}). Please confirm it.",
+                        f"{p.name}: the website {best.url} is only proposed as the official "
+                        f"website ({status_reason}). Please confirm it: set 'Website Status' to "
+                        f"confirmed in the Parastatals sheet. Score: {best.summary}",
                         p.id,
                     )
                 )
@@ -380,7 +404,7 @@ def build_parastatal_discovery(services: Services):
                     useful_for="Official information published by the parastatal",
                 ),
                 provenance="web_search",
-                allowed_urls=urls,
+                allowed_urls=urls | ({best.url} if best.lead else set()),  # our own check decides
             )
             if site:
                 site.notes = f"Website check {best.summary}. {site.notes}"

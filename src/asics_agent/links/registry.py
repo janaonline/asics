@@ -84,3 +84,32 @@ def extract_fetched_pages(content_blocks: list) -> list[tuple[str, str]]:
             if url and text:
                 pages.append((url, text))
     return pages
+
+
+TOOL_RESULT_TYPES = {"web_search_tool_result": "web_search", "web_fetch_tool_result": "web_fetch"}
+
+
+def server_tool_errors(content_blocks: list) -> list[tuple[str, str]]:
+    """(tool, error_code) of every web search / web fetch that came back as an error, e.g.
+    ("web_search", "max_uses_exceeded") or ("web_fetch", "url_not_allowed"). The code is read from the
+    API's own error block; nothing is guessed."""
+    found = []
+    for block in content_blocks:
+        if not isinstance(block, dict) or block.get("type") not in TOOL_RESULT_TYPES:
+            continue
+        content = block.get("content")
+        for item in content if isinstance(content, list) else [content]:
+            if isinstance(item, dict) and item.get("error_code"):
+                found.append((TOOL_RESULT_TYPES[block["type"]], str(item["error_code"])))
+    return found
+
+
+def tool_error_note(tool: str, code: str) -> str:
+    """The plain-language Technical Log line for one (tool, error code)."""
+    extra = (
+        " The search limit for this call was used up, so later searches did not run and the "
+        "research may be incomplete."
+        if code in {"max_uses_exceeded", "too_many_requests"}
+        else ""
+    )
+    return f"Tool error from the API: {tool} returned '{code}'.{extra}"

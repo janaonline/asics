@@ -78,6 +78,7 @@ PARASTATAL_COLUMNS = [
     *[(label, []) for label in FLAGS],
     ("Notes", []),
     ("Your Notes", []),
+    ("Website Status", []),  # last, so older workbooks (without it) still load
 ]
 CITATION_COLUMNS = [
     ("Citation ID", []),
@@ -132,7 +133,10 @@ GUIDE = [
         "ticked (Include? = No) because the agent couldn't decide a test: set Include? to Yes "
         "to research one. To add one it missed, add a row with its ID, name and Type; leave Found "
         "By empty. The Website Check column explains how much the official website can be "
-        "trusted, point by point.",
+        "trusted, point by point. Website Status (the last column) is 'confirmed' when our check "
+        "found the agency's name on the site and the address is a government one (or a "
+        "government page links to it); otherwise it is 'proposed': open the site and, if it is "
+        "the agency's own, set the cell to confirmed.",
     ),
     (
         "2. Citation Sheet",
@@ -272,6 +276,20 @@ def _check(url: str, summary: str) -> WebsiteCheck | None:
     return WebsiteCheck(url=url, score=int(match.group(1)), band=match.group(2), reasons=reasons)
 
 
+def _read_status(url: str, cell: str, check_summary: str) -> str:
+    """The "Website Status" cell: proposed or confirmed ("yes" also means confirmed). An older workbook has
+    no such column: a website whose check said "Official" is read as confirmed, any other as proposed.
+    No website, no status."""
+    if not url:
+        return ""
+    word = (cell or "").strip().lower()
+    if word in ("confirmed", "yes"):
+        return "confirmed"
+    if word in ("proposed", "no"):
+        return "proposed"
+    return "confirmed" if "(Official)" in (check_summary or "") else "proposed"
+
+
 def read_sources_workbook(path: Path, cache_dir: Path):
     """Return (parastatals, citations, issues) as the research team left them."""
     issues: list[Issue] = []
@@ -321,6 +339,9 @@ def read_sources_workbook(path: Path, cache_dir: Path):
                 why_included=get("Why Included"),
                 official_website=url("Official Website"),
                 website_check=_check(url("Official Website"), get("Website Check")),
+                website_status=_read_status(
+                    url("Official Website"), get("Website Status"), get("Website Check")
+                ),
                 other_websites=[
                     c
                     for line in get("Other Websites Checked").splitlines()
@@ -487,6 +508,7 @@ def write_sources_workbook(
             "Official Website": 35,
             "Website Check": 60,
             "Other Websites Checked": 45,
+            "Website Status": 16,
             "Governing Act": 30,
             "Notes": 50,
             "Your Notes": 30,
@@ -520,6 +542,7 @@ def write_sources_workbook(
                     },
                     "Notes": p.notes,
                     "Your Notes": p.team_notes,
+                    "Website Status": p.website_status,
                 },
             )
         )
@@ -531,6 +554,7 @@ def write_sources_workbook(
             )
             ws.cell(row=r, column=mapping["Website Check"]).fill = _FILLS[colour]
     _add_dropdown(ws, mapping["Include?"], ["Yes", "No"])
+    _add_dropdown(ws, mapping["Website Status"], ["proposed", "confirmed"])
     _add_dropdown(ws, mapping["Type"], [*TYPES, ULG_TYPE_LABEL])  # the ULG row has its own type
     for label in FLAGS:
         _add_dropdown(ws, mapping[label], ["Yes", "No"])

@@ -30,7 +30,12 @@ from asics_agent.agent_setup import (
     select_notes,
     system_prompt,
 )
-from asics_agent.links.registry import extract_fetched_pages, extract_tool_urls
+from asics_agent.links.registry import (
+    extract_fetched_pages,
+    extract_tool_urls,
+    server_tool_errors,
+    tool_error_note,
+)
 from asics_agent.links.text import pdf_to_text
 from asics_agent.run_options import current_options
 from asics_agent.services import Services
@@ -344,6 +349,7 @@ def call_json(
     ]
     urls: set[str] = set()
     notes: list[str] = []
+    seen_errors: set[tuple[str, str]] = set()
 
     def on_response(response: AIMessage) -> None:
         served = response.response_metadata.get("model_name") or response.response_metadata.get(
@@ -356,6 +362,10 @@ def call_json(
         urls.update(found)
         ctx.allowed_urls |= found  # check_link may now check these
         notes.extend(rejected)
+        for error in server_tool_errors(blocks):
+            if error not in seen_errors:  # one line per kind of error in a call
+                seen_errors.add(error)
+                notes.append(tool_error_note(*error))
         if pages is not None:
             pages.extend(extract_fetched_pages(blocks))
         if response.response_metadata.get("stop_reason") == "refusal":

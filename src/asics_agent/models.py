@@ -69,6 +69,15 @@ class WebsiteCheck(BaseModel):
     band: Literal["Official", "Probably official", "Not confirmed"] = "Not confirmed"
     reasons: list[str] = Field(default_factory=list)  # e.g. "gov.in domain (+40)"
     opens: bool = False
+    # Stage 2b: is the site proven to be THIS agency's? (links/trust.py, `website_proof`)
+    # the agency's name (or short name) is in the page title, a heading or the footer
+    name_proof: bool = False
+    # a fetched government page names the agency next to a link to this site
+    named_backlink: bool = False
+    status: Literal["proposed", "confirmed"] = "proposed"
+    status_reason: str = ""  # why it is only proposed ("" when confirmed)
+    # the address was not returned by a search or fetch: it came from a lead (e.g. page text)
+    lead: bool = False
 
     @property
     def summary(self) -> str:
@@ -95,6 +104,9 @@ class Parastatal(BaseModel):
     current_status: str = ""
     why_included: str = ""  # why the agent thinks it serves this city
     official_website: str = ""
+    # "confirmed" (proven by our own check, or confirmed by a person) or "proposed" (a person should
+    # confirm); "" when there is no official website. The Parastatals sheet's last column.
+    website_status: Literal["", "proposed", "confirmed"] = ""
     website_check: WebsiteCheck | None = None
     other_websites: list[WebsiteCheck] = Field(default_factory=list)
 

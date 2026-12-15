@@ -18,6 +18,17 @@ parastatal's own name is still rated "Probably official", for a person to confir
 
 Bands: 70+ "Official", 50-69 "Probably official" (used, but the team should confirm),
 below 50 "Not confirmed" (not used as the official website).
+
+Status (Stage 2b): a score alone does not prove the site is THIS agency's (every karnataka.gov.in
+site reaches 70). A website is "confirmed" only when all three hold, and "proposed" (a person
+should confirm) otherwise:
+  1. the score is 70 or more;
+  2. name proof: the agency's name, an alias or its short name is in the page title, a heading or the
+     footer (a government email address does not count; Bangalore and Bengaluru are the same);
+  3. a government address (gov.in / nic.in), or a fetched gov.in / nic.in page that names the agency
+     next to a link to the site.
+A site on another domain with no such government page is never confirmed. Two different sites that
+both pass leave the choice to a person.
 """
 
 import re
@@ -57,6 +68,12 @@ RTI = re.compile(r"right to information|\bRTI\b|public information officer", re.
 TITLE = re.compile(r"<title[^>]*>(.*?)</title>", re.I | re.S)
 
 OFFICIAL, PROBABLY = 70, 50
+GENERIC_NAME_WORDS = {"the", "of", "and", "limited", "ltd", "pvt", "private"}
+SPELLINGS = {"bengaluru": "bangalore", "bombay": "mumbai", "bhubaneshwar": "bhubaneswar"}
+H1 = re.compile(r"<h1[^>]*>(.*?)</h1>", re.I | re.S)
+FOOTER = re.compile(r"<footer[^>]*>(.*?)</footer>", re.I | re.S)
+TAGS = re.compile(r"<[^>]+>")
+BACKLINK_WINDOW = 300  # characters either side of the link in which the agency must be named
 
 
 def host_of(url: str) -> str:
@@ -66,6 +83,76 @@ def host_of(url: str) -> str:
 
 def is_official_host(url: str) -> bool:
     return host_of(url).endswith(OFFICIAL_SUFFIXES)
+
+
+def _words(text: str) -> list[str]:
+    """Lower-case words, one spelling for the same place (Bengaluru = Bangalore)."""
+    return [SPELLINGS.get(w, w) for w in re.findall(r"[a-z0-9]+", text.lower())]
+
+
+FORMERLY = re.compile(r"^(?:formerly|earlier|previously|now|also|known as|called)\s+", re.I)
+
+
+def _name_forms(name: str, aliases=()) -> tuple[list[list[str]], list[str]]:
+    """(full-name forms, short names). A bracket in a name, "X (formerly Y)" or "X (CRUT)", gives
+    Y as another name, or a short name when it is one word."""
+    forms, shorts = [], []
+    for text in (name, *aliases):
+        main = re.sub(r"\([^)]*\)", " ", text)
+        for inner in re.findall(r"\(([^)]*)\)", text):
+            inner = FORMERLY.sub("", inner.strip())
+            (forms if len(_words(inner)) >= 2 else shorts).append(inner)
+        forms.append(main)
+    cleaned = [[w for w in _words(f) if w not in GENERIC_NAME_WORDS] for f in forms]
+    return [f for f in cleaned if len(f) >= 2], [
+        w for x in shorts for w in _words(x) if len(w) >= 3
+    ]
+
+
+def names_agency(
+    text: str, name: str, short_id: str, aliases=(), city: str = "", host: str = ""
+) -> bool:
+    """Is the agency named in `text`? Its full name (or an alias) with every word present, or its short
+    name as a whole word. A short name alone (e.g. "BDA") is not enough on a page that does not say which
+    city, unless the web address carries it too: two cities have a BDA."""
+    have = set(_words(text))
+    forms, shorts = _name_forms(name, aliases)
+    if any(all(w in have for w in form) for form in forms):
+        return True
+    city_words = _words(city)
+    for short in {short_id.lower(), *shorts}:
+        if len(short) >= 3 and short in have:
+            if short in host or not city_words or all(w in have for w in city_words):
+                return True
+    return False
+
+
+def _proof_text(html: str, text: str) -> str:
+    """Where a site names itself: the page title, its headings and its footer."""
+    if not html:
+        return text[:2000]
+    parts = [m.group(1) for m in TITLE.finditer(html)][:1]
+    parts += [m.group(1) for m in H1.finditer(html)][:3]
+    parts += [m.group(1)[:3000] for m in FOOTER.finditer(html)][:2]
+    return " ".join(TAGS.sub(" ", p) for p in parts)
+
+
+def _named_backlink(host: str, official_pages, name, short_id, aliases, city) -> bool:
+    """A fetched gov.in / nic.in page that names the agency within a few hundred characters of the site's address."""
+    for page_url, page_text in official_pages:
+        if not is_official_host(page_url) or host_of(page_url) == host:
+            continue
+        lower = page_text.lower()
+        start = lower.find(host)
+        while start != -1:
+            window = page_text[
+                max(0, start - BACKLINK_WINDOW) : start + len(host) + BACKLINK_WINDOW
+            ]
+            window = window.replace(host, " ")  # the address itself must not count as the name
+            if names_agency(window, name, short_id, aliases, city):
+                return True
+            start = lower.find(host, start + len(host))
+    return False
 
 
 def _not_official(host: str) -> str | None:
@@ -97,9 +184,13 @@ def rate_website(
     parastatal_id: str,
     parastatal_name: str,
     official_pages: list[tuple[str, str]],
+    *,
+    aliases=(),
+    city: str = "",
 ) -> WebsiteCheck:
     """Score one candidate. `official_pages` are (url, text) of pages fetched during
-    research; only those on government domains count as backlinks."""
+    research; only those on government domains count as backlinks. `aliases` (other names of
+    the agency) and `city` help the name proof."""
     host = host_of(url)
     result = WebsiteCheck(url=url, opens=check.verification_status == "Verified")
     reasons = result.reasons
@@ -182,6 +273,12 @@ def rate_website(
     score = min(score, 100)
     if not result.opens:
         score = min(score, PROBABLY - 1)  # a site that doesn't open can't be confirmed
+    result.name_proof = result.opens and names_agency(
+        _proof_text(html, text), parastatal_name, parastatal_id, aliases, city, host
+    )
+    result.named_backlink = _named_backlink(
+        host, official_pages, parastatal_name, parastatal_id, aliases, city
+    )
     result.score = score
     result.band = (
         "Official"
@@ -199,7 +296,59 @@ def rate_website(
             "Government web address with its own name, but the automatic check "
             "couldn't open it: please open it in your browser to confirm"
         )
+    set_status(result)
     return result
+
+
+def set_status(result: WebsiteCheck) -> WebsiteCheck:
+    """Fill `status` and `status_reason` (see the module note), and say so in the reasons."""
+    host = host_of(result.url)
+    gov = host.endswith(OFFICIAL_SUFFIXES)
+    why = []
+    if _not_official(host):
+        why.append("a directory, encyclopedia or social media page is never the official website")
+    else:
+        if result.score < OFFICIAL:
+            why.append(f"the score is {result.score}, below {OFFICIAL}")
+        if not result.name_proof:
+            why.append(
+                "the agency's name is not in the page title, a heading or the footer"
+                if result.opens
+                else "the page did not open, so its name could not be checked"
+            )
+        if not gov and not result.named_backlink:
+            why.append(
+                "it is not on a gov.in / nic.in address and no government page that names "
+                "the agency links to it"
+            )
+    result.status = "proposed" if why else "confirmed"
+    result.status_reason = "; ".join(why)
+    result.reasons[:] = [r for r in result.reasons if not r.startswith("Website status: ")]
+    result.reasons.append(
+        "Website status: confirmed (the agency's name is on the page and the address is "
+        "government or linked from a government page that names it)"
+        if not why
+        else f"Website status: proposed, a person should confirm: {result.status_reason}"
+    )
+    return result
+
+
+def website_status(best: WebsiteCheck | None, checks: list[WebsiteCheck]) -> tuple[str, str]:
+    """(status, reason) of the website chosen as official. "" when there is none. Two different
+    sites that both pass the check are left to a person."""
+    if best is None:
+        return "", ""
+    others = [
+        c
+        for c in checks
+        if c is not best and c.status == "confirmed" and host_of(c.url) != host_of(best.url)
+    ]
+    if best.status == "confirmed" and others:
+        return (
+            "proposed",
+            f"{others[0].url} also passes the check: a person should choose between them",
+        )
+    return best.status, best.status_reason
 
 
 def best_official(checks: list[WebsiteCheck]) -> WebsiteCheck | None:

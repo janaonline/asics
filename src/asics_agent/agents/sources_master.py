@@ -38,6 +38,7 @@ from asics_agent.agents.links_builder import build_links_agent
 from asics_agent.agents.parastatal_discovery import build_parastatal_discovery
 from asics_agent.agents.scan_step import collect_scans
 from asics_agent.agents.state import MasterState
+from asics_agent.agents.websites import promote_finder_websites
 from asics_agent.bank_version import bank_version
 from asics_agent.categories import agent_for
 from asics_agent.links.database import write_links_db
@@ -279,10 +280,19 @@ def build_sources_graph(
             )
 
         sources = dedupe_sources(state.get("sources", []) + kept + shared)
+        site_parastatals = state.get("parastatals", [])
+        if not state.get("skip_research"):  # Stage 2b: a website the source search found
+            site_parastatals, issues = promote_finder_websites(
+                site_parastatals,
+                [s for s in sources if s.parastatal_id in researched],
+                state.get("discovery_pages", []),
+                run.city_name,
+                issues,
+            )
         if not state.get("skip_research"):
             # Scanned PDFs queued by the link check are read now, with every document of the run in
             # view (legal texts and required sources first), within the scan budget.
-            parastatals = {p.id: p for p in state.get("parastatals", [])}
+            parastatals = {p.id: p for p in site_parastatals}
             parastatals[ALL_PARASTATALS] = everyone
             sources, scan_issues = collect_scans(services, run, sources, parastatals.get)
             issues += scan_issues
@@ -312,7 +322,7 @@ def build_sources_graph(
         path = write_sources_workbook(
             sources_path(workspace, run.city_name),
             run.city_name,
-            state.get("parastatals", []),
+            site_parastatals,
             sources,
             state["questions"],
             state.get("applicability", {}),
@@ -341,7 +351,7 @@ def build_sources_graph(
                 "agent_setup_fingerprint": fingerprint(services.settings.agent_setup_dir),
                 **run_info.fields_for_info(services.settings, bank),
                 "undated_law_policy": services.settings.undated_law_policy,
-                "parastatals": [p.model_dump() for p in state.get("parastatals", [])],
+                "parastatals": [p.model_dump() for p in site_parastatals],
                 "ignore_team_links": current_options().ignore_team_links,
                 "team_rows": team_row_count(sources),
                 "counts": {
@@ -351,6 +361,7 @@ def build_sources_graph(
             },
         )
         return {
+            "parastatals": site_parastatals,
             "output_workbook": str(path),
             "links_db": str(workspace / "links.db"),
             "final_issues": issues,
