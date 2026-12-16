@@ -11,7 +11,7 @@ from pathlib import Path
 import httpx
 
 from asics_agent.crawl import corroborate as corroborate_mod
-from asics_agent.crawl import coverage
+from asics_agent.crawl import coverage, decide
 from asics_agent.crawl import seeds as seeds_mod
 from asics_agent.crawl.crawler import CrawlConfig, Crawler, CrawlResult, Fetcher
 from asics_agent.crawl.state import CrawlState
@@ -130,6 +130,7 @@ def crawl_agency(
             db.set("sitemap_urls", sitemap_urls)
     sitemap_urls = sitemap_urls or db.get("sitemap_urls", []) or []
     seeds += seeds_mod.citation_seeds(citation_urls or [], all_hosts)
+    crawler_args.setdefault("decider", decide.make_decider(getattr(settings, "link_decider", "rules")))
     crawler = Crawler(db, home_url, hosts, fetch, cfg, seeds=seeds, **crawler_args)
     result = crawler.run()
     cov = result.coverage

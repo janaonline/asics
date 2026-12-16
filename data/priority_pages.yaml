@@ -115,3 +115,132 @@ unread_formats:
 english_alternate:
   text: [english, eng, en]
   path_segments: [en, english]
+
+# ---------------------------------------------------------------------------------------------------------
+# The link decision hook (src/asics_agent/crawl/decide.py, link_decider: rules). Version 1.
+# SOURCE: the target table and the "Never fetch" list of "ASICS 2027 - Efficient Search Framework (Parastatals
+# first, then ULGs)", Dec 2026. The link words below are the framework's words and nothing else; they are not
+# tuned on any city's pages. The sections above (types, skip, formats) are not used by the hook except that a
+# native-script link (Hindi, Kannada, Odia ...) is recognised through the page types listed in `types:`.
+#
+# For each target:
+#   family    the framework's question family (A legal mandate, B structure, C disclosure, D service channels,
+#             E practice, F facts over time)
+#   serves    the parastatal questions it serves (the framework's own column)
+#   tags      the question-bank "requires" tags this target can satisfy (data/question_source_requirements.yaml);
+#             the hook counts how many questions ask for these tags
+#   evidence_words  words that, found in a question's Evidence text, say the question needs this target
+#   words / phrases  matched as whole words in the link text (score 3). A generic word ("rules", "board") is
+#             in the framework's own list, so it counts; that is why the threshold below matters.
+#   url_words matched as whole words in the address only (score 2: weaker, lower confidence)
+#   types     existing page types (above) whose native-script words also count for this target
+# `never_fetch` links are ranked last and never dropped: a site is never skipped.
+targets:
+  acts_rules:
+    label: "Acts and rules"
+    family: A
+    serves: [DPG 5f]
+    tags: [ACT, RULES, LEGAL_BASE, CONSTITUTION, LEGAL_SET]
+    evidence_words: [act, rules, regulations, notification, government order, bye-laws]
+    words: [act, acts, rules, regulations, bye-laws, bye laws, bylaws, notifications, legislation]
+    url_words: [act, acts, rules, regulations, bye laws, bylaws, notifications, legislation]
+    types: [rules_acts]
+  organisation:
+    label: "Organisation"
+    family: B
+    serves: [DPG 2a, DPG 5g, SC 10, SC 11]
+    tags: [BOARD-LIST, CE-APPT]
+    evidence_words: [board, officer, chief executive, organogram, member, governing body]
+    words: [who's who, whos who, who is who, organisation, organization, organogram, officers, directory, board, members]
+    url_words: [whos who, organisation, organization, organogram, officers, directory, board, members]
+    types: [board_officers]
+  rti_disclosure:
+    label: "RTI disclosure"
+    family: C
+    serves: [DPG 5g]
+    tags: [WEBPAGE, WEB]
+    evidence_words: [rti, proactive disclosure, public information officer, section 4]
+    words: [rti, proactive disclosure, "4(1)(b)", public information officer]
+    url_words: [rti, proactive disclosure, public information officer]
+    types: [rti_s4]
+  finance:
+    label: "Finance"
+    family: C
+    serves: [DPG 5a, DPG 5b, SC 4b, SC 5b, SC 6b, SC 7b, SC 8b]
+    tags: [BUDGET, ACCOUNTS, TARIFF]
+    evidence_words: [budget, accounts, audit, balance sheet, financial statement, tariff]
+    words: [budget, accounts, finance, annual accounts, audit, balance sheet]
+    url_words: [budget, accounts, finance, annual accounts, audit, balance sheet]
+    types: [finance_budget]
+  annual_report:
+    label: "Annual report"
+    family: C
+    serves: [DPG 5c, DPG 5h]
+    tags: [AR]
+    evidence_words: [annual report, administration report, performance report]
+    words: [annual report, administration report, performance report]
+    url_words: [annual report, administration report, performance report]
+    types: [finance_budget]
+  board_proceedings:
+    label: "Board proceedings"
+    family: C
+    serves: [DPG 5e]
+    tags: [MINUTES]
+    evidence_words: [minutes, proceedings, resolutions, board meeting, agenda]
+    words: [minutes, proceedings, resolutions, board meetings, agenda]
+    url_words: [minutes, proceedings, resolutions, board meetings, agenda]
+    types: [board_officers]
+  projects:
+    label: "Projects"
+    family: E
+    serves: [DPG 5d, DPG 7c]
+    tags: [PROJECTS]
+    evidence_words: [project, works, scheme, programme, ongoing]
+    words: [projects, works, schemes, programmes, ongoing]
+    url_words: [projects, works, schemes, programmes, ongoing]
+    types: [plans_projects]
+  services_charter:
+    label: "Services and charter"
+    family: D
+    serves: [DPG 6, DPG 7b]
+    tags: [TARIFF]
+    evidence_words: [citizen charter, services, online services, apply, payment]
+    words: [citizen charter, services, online services, apply, payments]
+    url_words: [citizen charter, services, online services, apply, payments]
+    types: [services]
+  grievance:
+    label: "Grievance"
+    family: D
+    serves: [DPG 7a]
+    tags: []
+    evidence_words: [grievance, complaint, feedback, helpline, toll-free, redressal]
+    words: [grievance, complaint, feedback, helpline, toll-free, toll free, contact]
+    url_words: [grievance, complaint, feedback, helpline, toll free, contact]
+    types: [grievance]
+  plans_policies:
+    label: "Plans and policies"
+    family: E
+    serves: [DPG 8b]
+    tags: [PLANS, SECTORPLAN, TCP]
+    evidence_words: [plan, master plan, development plan, vision, policy, consultation, public notice]
+    words: [master plan, development plan, vision, policy, consultation, public notice]
+    url_words: [master plan, development plan, vision, policy, consultation, public notice]
+    types: [plans_projects]
+  notices_tenders:
+    label: "Notices and tenders"
+    family: C
+    serves: [DPG 3, SC 5b]
+    tags: []
+    evidence_words: [notice, tender, announcement]
+    words: [notices, tenders, what's new, whats new, announcements]
+    url_words: [notices, tenders, whats new, announcements]
+    types: [tenders]
+
+# Never fetch (the framework): news and events pages, photo and video galleries, press clippings, careers and
+# recruitment, tender documents (titles and dates on the listing are enough), archives. Matched as whole words
+# in the link text or the address. "tender documents" are tender files, so a tender LISTING page is not here.
+never_fetch:
+  words: [news, events, gallery, galleries, photo gallery, photo gallery, video gallery, videos, photos, press clippings, press clipping, press release, press releases, careers, career, recruitment, archive, archives, tender document, tender documents]
+
+decider:
+  threshold: 3.0   # a link scoring below this is "no matching link"; the fallback order then applies

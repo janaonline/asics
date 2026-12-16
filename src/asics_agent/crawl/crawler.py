@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from asics_agent.crawl import coverage, pages, state
+from asics_agent.crawl import coverage, decide, pages, state
 from asics_agent.crawl.state import CrawlState, Page
 from asics_agent.cutoff import all_dates
 from asics_agent.links import marks
@@ -223,6 +223,7 @@ class Crawler:
         rules: pages.Rules | None = None,
         today: Callable[[], str] = lambda: datetime.now(UTC).date().isoformat(),
         seeds: list | None = None,
+        decider: "decide.LinkDecider | None" = None,
     ):
         self.db = state_db
         self.home = home_url
@@ -245,11 +246,33 @@ class Crawler:
         self.breaker_until: dict[str, float] = {}  # host -> crawl clock time the pause ends
         self.breaker_hits: Counter = Counter()  # pages recorded as failed by the breaker, per host
         self._topic_codes = set(self.rules.topic_codes)
+        # The link decision hook (crawl/decide.py). None or an empty rule table = off: the order below is the old one.
+        self.decider = None if decider is None or getattr(decider, "empty", False) else decider
+        self.qctx = decide.QuestionContext.from_requirements() if self.decider else None
+        self.sctx = decide.SiteContext()
+        self.decided = 0
+        self.above = 0
 
     # -- queue --------------------------------------------------------------------------------------
-    def _rel(self, typed: pages.Typed, in_menu: bool, is_doc: bool) -> float:
+    def _decide(self, link: pages.PageLink) -> "decide.Decision | None":
+        if self.decider is None:
+            return None
+        d = self.decider.decide(link, self.qctx, self.sctx)
+        self.sctx.note(d)
+        self.decided += 1
+        self.above += d.score >= self.decider.threshold
+        return d
+
+    def _rel(
+        self, typed: pages.Typed, in_menu: bool, is_doc: bool, decision: "decide.Decision | None" = None
+    ) -> float:
         topic = typed.topic
         rel = 3.0 if topic else (1.0 if typed.types else 0.0)
+        if decision is not None:
+            if decision.score < 0:  # never fetch: last in line, never dropped
+                return 0.0
+            if decision.score > 0:
+                rel = decision.score
         if in_menu:
             rel += 0.5
         if is_doc and topic:
@@ -273,11 +296,18 @@ class Crawler:
         if depth > limit:
             return
         typed = link.typed
+        decision = self._decide(link)
+        never = decision is not None and decision.score < 0
         prio_types = {t.code for t in self.rules.types if t.priority}
-        in_priority = priority and (link.in_menu or bool(set(typed.types) & prio_types))
+        matched = decision is not None and decision.score >= self.decider.threshold
+        in_priority = (
+            priority
+            and not never
+            and (link.in_menu or bool(set(typed.types) & prio_types) or matched)
+        )
         on_topic = typed.topic or self._is_topic(parent_types)
-        # a document that is not on a topic is read last, after every page
-        phase = 0 if in_priority else (2 if is_doc and not on_topic else 1)
+        # a document that is not on a topic is read last, after every page (so is a never-fetch link)
+        phase = 0 if in_priority else (2 if (is_doc and not on_topic) or never else 1)
         page = Page(
             key=key,
             url=link.url,
@@ -290,7 +320,7 @@ class Crawler:
             kind="doc" if is_doc else "page",
             link_types=",".join(typed.types),
             parent_types=",".join(parent_types),
-            rel=self._rel(typed, link.in_menu, is_doc),
+            rel=self._rel(typed, link.in_menu, is_doc, decision),
             fmt=fmt,
             non_english=int(typed.non_english),
             via=typed.via,
@@ -687,6 +717,12 @@ class Crawler:
         breakdown["wall clock"] = round(seconds, 1)
         self.db.set("time_breakdown", breakdown)
         stop = self._stop or "queue exhausted"
+        if self.decider is not None:
+            fallback = [] if self.above else list(decide.FALLBACK_STEPS)
+            self.db.set(
+                "link_decider",
+                {"decided": self.decided, "above_threshold": self.above, "fallback": fallback},
+            )
         cov = coverage.evaluate(
             self.db,
             self.rules,

@@ -79,6 +79,9 @@ class Settings:
         30  # this many topic-free pages in a row = the topic pages are all found
     )
     site_crawl_host_requests: int = 1200  # requests to one host in one crawl, retries included
+    # Which link decider ranks the links of a site crawl (crawl/decide.py). Only "rules" exists now; "model"
+    # fails with a clear message. It changes nothing while site_crawl is off.
+    link_decider: str = "rules"
     outputs_root: Path | None = None  # the outputs folder before the category's subfolder
     # Searches/fetches per source-finding call (Step 1). None = the agent's own max_uses.
     find_sources_max_uses: int | None = None
