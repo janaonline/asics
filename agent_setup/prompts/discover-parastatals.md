@@ -65,6 +65,23 @@ Search the city government's own gov.in site and state department sites for docu
 name the candidate (notices, tenders, EOIs, recruitment notices, annual reports): these often
 prove a body exists and what it does when its own site blocks automated tools.
 
+# HOME PAGE OF EACH AGENCY (same step)
+For every agency you list, also find its own home page and give up to 3 candidates in
+"candidate_websites", most likely first.
+1. Look first at gov.in and nic.in pages and the state portal (department or "organisations"
+   pages that list or link to the agency).
+2. You may also search the open web, ONLY to find the agency's own home page. Do not use
+   what you read there for anything else.
+3. Give the home page (the site's front page), not a deep link, a document or a PDF.
+4. A domain you saw only as plain text (for example in a Wikipedia snippet) may be listed with
+   "seen_in": "text only: <where>". It is a lead: our own code opens it, and it stays
+   "proposed" until a name check and a government link or a person confirm it. Never say it is
+   official.
+5. Wikipedia, news, Justdial, directories and social media pages are never the website and
+   never proof. Do not list them.
+The website you list is checked by code, not by you. Nothing from a proposed website is used
+as a source.
+
 # WHAT TO LIST
 Every agency you list as "eligible" is researched in full (a long, costly run). Agencies you
 list as "needs_review" are shown to the research team, unticked, and researched only if they
@@ -111,7 +128,10 @@ JSON keys:
      "why_included": one or two sentences: category, what it does in this city, E1-E6
         result, and the evidence (for needs_review: starts "NEEDS REVIEW (E<n>): <reason>"; add
         "PRE-OPERATIONAL: ..." or "DOMAIN: ..." where those rules above apply),
-     "evidence_urls": array of exact, tool-returned URLs supporting its inclusion
+     "evidence_urls": array of exact, tool-returned URLs supporting its inclusion,
+     "candidate_websites": array of up to 3 objects {"url": the agency's home page, most likely
+        first, "seen_in": the gov.in / nic.in page or search result it came from, or
+        "text only: <where>"} (see "HOME PAGE OF EACH AGENCY" above; [] if none found)
   "notes": string with three parts, separated by " | ":
      "COVERAGE: <category> -> <body, or 'No parastatal - function delivered by ULG'> ..."
      "NOT ELIGIBLE: <agency - failed test> (clear fails only; undecided ones are listed as needs_review)"

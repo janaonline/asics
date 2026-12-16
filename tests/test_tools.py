@@ -172,32 +172,30 @@ def test_source_finder_keeps_its_own_limit_when_the_setting_is_not_set(services,
     assert _web_limits(unset, monkeypatch) == {"source finder": {5}, "other": {8}}
 
 
-def test_a_candidate_website_is_searched_only_when_none_is_confirmed():
-    from asics_agent.agents.links_builder import candidate_website, own_domain
+def test_the_finder_gets_only_a_confirmed_own_domain():
+    from asics_agent.agents.links_builder import finder_domains
     from asics_agent.models import Parastatal, WebsiteCheck
 
-    def agency(site="", check=None):
+    def agency(site="", status="", check=None):
         return Parastatal(
             id="WATCO",
             name="WATCO",
             type="water_supply_entity",
             official_website=site,
+            website_status=status,
             website_check=check,
         )
 
+    assert finder_domains(agency("https://watcoodisha.in/", "confirmed")) == {"watcoodisha.in"}
+    assert finder_domains(agency("https://watcoodisha.in/", "proposed")) == set()  # never
+    assert finder_domains(agency("https://watcoodisha.nic.in/", "confirmed")) == set()  # gov: allowed already
+    # a weak candidate (no website chosen) is not given to the finder either
     weak = WebsiteCheck(url="https://watcoodisha.in/", score=25)
-    assert candidate_website(agency(check=weak)) == "https://watcoodisha.in/"
-    assert own_domain(candidate_website(agency(check=weak))) == {"watcoodisha.in"}
-    assert candidate_website(agency("https://watcoodisha.nic.in/", weak)) == ""  # already confirmed
-    assert candidate_website(agency(check=WebsiteCheck(url="https://x.in/", score=5))) == ""
-    assert (
-        candidate_website(agency(check=WebsiteCheck(url="https://en.wikipedia.org/", score=0)))
-        == ""
-    )
-    assert candidate_website(agency()) == ""  # nothing was found
+    assert finder_domains(agency(check=weak)) == set()
+    assert finder_domains(agency()) == set()
 
 
-def test_sources_from_a_candidate_website_are_marked_confirm(services, monkeypatch):
+def test_a_weak_candidate_website_is_not_searched_or_opened_by_the_finder(services, monkeypatch):
     from asics_agent.agents import links_builder as lb
     from asics_agent.agents.common import CandidateList, CandidateSource
     from asics_agent.categories import load_bank
@@ -256,11 +254,9 @@ def test_sources_from_a_candidate_website_are_marked_confirm(services, monkeypat
             "shared_laws": [],
         }
     )
-    assert "watcoodisha.in" in seen["message"] and "NOT confirmed as official" in seen["message"]
-    assert seen["domains"] == {"watcoodisha.in"}
-    assert result["sources"] and all(
-        s.notes.startswith("CONFIRM: watcoodisha.in is only a candidate") for s in result["sources"]
-    )
+    assert "Candidate website" not in seen["message"] and "https://watcoodisha.in/\n" not in seen["message"]
+    assert not seen["domains"]  # no extra domain: the citation rule is unchanged
+    assert result["sources"]  # whatever gov.in / nic.in returned is still vetted as before
 
 
 def test_source_finder_gets_its_own_search_limit(services, monkeypatch):

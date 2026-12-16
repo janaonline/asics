@@ -217,6 +217,7 @@ def parastatals_tab(sources: Path) -> None:
             "Include?",
             "Found By",
             "Official Website",
+            "Website Status",
             "Website Check",
             "Governing Act",
             "Current Status",

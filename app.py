@@ -16,7 +16,7 @@ import pandas as pd
 import streamlit as st
 
 import ui
-from asics_agent import costs, cutoff
+from asics_agent import costs, cutoff, review_websites
 from asics_agent.applicability import applies_to
 from asics_agent.categories import category_settings, load_bank, load_categories
 from asics_agent.cities import load_register
@@ -963,6 +963,44 @@ FLAG_BADGE = {
 }
 
 
+def website_choices(slug: str, parastatals: list[dict], include_city: bool) -> dict:
+    """The "Check these websites" group of the review screen: agencies whose website is only proposed (or
+    missing), each with the reason, a "Website is correct" tick box and an address box. Returns
+    {agency id: {"website", "confirmed"}} for the ones a person changed (review_websites.py)."""
+    todo = [p for p in parastatals if review_websites.needs_check(p)]
+    if not todo:
+        return {}
+    chosen = {}
+    with st.container(border=True):
+        st.markdown("#### Check these websites")
+        st.caption(
+            "These websites are only proposed: nothing from them is used for answers until they "
+            "are confirmed. Tick **Website is correct** to confirm one (your tick is the proof), "
+            "or type the right address. It is saved in the Parastatals sheet and kept on the "
+            "next run."
+        )
+        for p in todo:
+            pid = p["id"]
+            left, right = st.columns([3, 2])
+            left.markdown(f"**{p['name']}** ({pid})  \n{review_websites.reason(p)}")
+            typed = right.text_input(
+                "Website address",
+                value=p.get("official_website") or "",
+                key=f"site-url-{slug}-{pid}",
+                disabled=not include_city,
+                placeholder="https://...",
+            )
+            ticked = right.checkbox(
+                "Website is correct",
+                value=False,
+                key=f"site-ok-{slug}-{pid}",
+                disabled=not include_city or not (typed or p.get("official_website")),
+            )
+            if one := review_websites.choice(p, typed, ticked):
+                chosen[pid] = one
+    return chosen
+
+
 def review_panel(batch: BatchRun):
     reviews = batch.reviews
     listed = [p for r in reviews.values() for p in r.get("parastatals", [])]
@@ -1024,6 +1062,8 @@ def review_panel(batch: BatchRun):
                         else:
                             st.caption(p["why_included"])
                     website = p.get("official_website") or "not confirmed"
+                    if p.get("official_website") and p.get("website_status"):
+                        website += f" ({p['website_status']})"
                     st.markdown(
                         f"Website: {website}  \n"
                         f"Law that created it: {p.get('governing_act') or 'not found'}  \n"
@@ -1041,8 +1081,9 @@ def review_panel(batch: BatchRun):
                                 st.markdown(f"- {reason}")
                     for message in messages.get(pid, []):
                         st.warning(message, icon=":material/help:")
+            websites = website_choices(slug, review.get("parastatals", []), include_city)
             decisions[slug] = (
-                {"action": "edit", "parastatals": keep}
+                {"action": "edit", "parastatals": keep, "websites": websites}
                 if include_city and keep
                 else {"action": "stop"}
             )

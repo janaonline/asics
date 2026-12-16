@@ -310,6 +310,18 @@ Wikipedia, is never cited. An older workbook without the column is read as *conf
 Official, and *proposed* otherwise. The Technical Log also shows a web search or fetch that came back from the
 API as an error (for example `max_uses_exceeded`).
 
+**Website discovery (Step 1).** The discovery step also finds each agency's own home page in the same step: it
+looks at gov.in, nic.in and the state portal first, and may search the open web only to find the home page.
+Our own code (no model) opens and rates each home page. A deep link or a PDF is cut back to the home page.
+**Nothing from a proposed website is used for answers.** A source on a proposed website that is not a gov.in /
+nic.in address is set to *Use for Answers = No* ("website not confirmed"); a source on a proposed gov.in / nic.in
+website keeps its Use for Answers but gets the note *CONFIRM: website not confirmed, check it is the right
+agency* and its answers are capped at Medium confidence. The source finder is not given a proposed website's
+domain, and a proposed website is not crawled. On the review screen, the proposed websites are grouped under
+**Check these websites**: tick *Website is correct* (your tick counts as confirmed) or type the right address;
+the choice is saved in the Parastatals sheet and kept on the next run. Confirmed sites free their rows on the next
+Step 1 run.
+
 ## How links are checked
 
 1. **Only links found by a web search, or added by your team, are used.** A link the AI writes from memory or pieces together is thrown away.

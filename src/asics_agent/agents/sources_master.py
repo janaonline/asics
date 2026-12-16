@@ -38,6 +38,8 @@ from asics_agent.agents.links_builder import build_links_agent
 from asics_agent.agents.parastatal_discovery import build_parastatal_discovery
 from asics_agent.agents.scan_step import collect_scans
 from asics_agent.agents.state import MasterState
+from asics_agent.agents.website_review import apply_website_choices
+from asics_agent.agents.website_rule import apply_website_rule
 from asics_agent.agents.websites import promote_finder_websites
 from asics_agent.bank_version import bank_version
 from asics_agent.categories import agent_for
@@ -121,11 +123,19 @@ def build_sources_graph(
         if action == "edit":
             keep = set(decision.get("parastatals") or [])
             # Unticked parastatals stay in the Sources workbook with Include? = No.
-            return {
-                "parastatals": [
-                    p.model_copy(update={"include": p.id in keep}) for p in state["parastatals"]
-                ]
-            }
+            parastatals = [
+                p.model_copy(update={"include": p.id in keep}) for p in state["parastatals"]
+            ]
+            # A person's website choices: "Website is correct" tick and a corrected address.
+            parastatals, website_issues = apply_website_choices(
+                services, state["run"], parastatals, (decision or {}).get("websites") or {}
+            )
+            return {"parastatals": parastatals, "issues": website_issues}
+        if (decision or {}).get("websites"):  # "approve" with website choices
+            parastatals, website_issues = apply_website_choices(
+                services, state["run"], list(state["parastatals"]), decision["websites"]
+            )
+            return {"parastatals": parastatals, "issues": website_issues}
         return {}
 
     def shared_laws(state: MasterState) -> dict:
@@ -296,6 +306,10 @@ def build_sources_graph(
             parastatals[ALL_PARASTATALS] = everyone
             sources, scan_issues = collect_scans(services, run, sources, parastatals.get)
             issues += scan_issues
+        if not state.get("skip_research"):
+            # Nothing from a proposed website is used as it stands (agents/website_rule.py)
+            sources, rule_issues, _ = apply_website_rule(site_parastatals, sources)
+            issues += rule_issues
         tool_urls = set(state.get("tool_urls", []))
         selected_ids = {q.id for q in selected_questions(state)}
         if not state.get("skip_research"):  # a checks-only run shows every bank problem

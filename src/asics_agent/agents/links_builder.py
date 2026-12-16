@@ -77,18 +77,12 @@ def own_domain(website: str | None) -> set[str]:
     return {host}
 
 
-CANDIDATE_MIN_SCORE = 20  # at least "linked from a government page" (see links/trust.py)
-
-
-def candidate_website(parastatal) -> str:
-    """The best candidate website to search when none could be confirmed as official (for
-    example the profile step could not open it because of a certificate error). "" when the
-    agency has a confirmed website, no candidate, or the candidate looks like a known
-    non-official site (those score 0). Its sources are marked CONFIRM."""
-    check = getattr(parastatal, "website_check", None)
-    if getattr(parastatal, "official_website", "") or check is None:
-        return ""
-    return check.url if check.url and check.score >= CANDIDATE_MIN_SCORE else ""
+def finder_domains(parastatal) -> set[str]:
+    """The extra domain the source finder may search and open: the agency's own website, and only a
+    CONFIRMED one. A proposed website, or a weak candidate, is never added (agents/website_rule.py)."""
+    if getattr(parastatal, "website_status", "") == "proposed":
+        return set()
+    return own_domain(getattr(parastatal, "official_website", ""))
 
 
 def use_after_retest(old, source) -> tuple[bool, str]:
@@ -396,7 +390,6 @@ def build_links_agent(services: Services):
         p, run = task["parastatal"], task["run"]
         required = services.settings.required_sources
         known = set(task.get("known_urls", []))
-        candidate_site = candidate_website(p)
         report(
             p.id,
             f"Searching the web for sources for {len(questions)} question(s) "
@@ -408,14 +401,13 @@ def build_links_agent(services: Services):
                 agent_for(services.settings, "sources"),
                 f"{services.settings.unit_label}: {p.name} ({p.id}), type {p.type}\n"
                 f"City: {run.city_name}, {run.state_name}. City government (ULG): {run.ulg}\n"
-                f"Official website: {p.official_website or 'not confirmed'}\n"
-                + (source_requirements.legal_base_line(p) if required else "")
                 + (
-                    "Candidate website (NOT confirmed as official; you may search and open it, "
-                    f"and every source from it is marked CONFIRM): {candidate_site}\n"
-                    if candidate_site
-                    else ""
+                    f"Official website: {p.official_website} (only proposed, NOT confirmed: do "
+                    "not use it as a source)\n"
+                    if p.official_website and p.website_status == "proposed"
+                    else f"Official website: {p.official_website or 'not confirmed'}\n"
                 )
+                + (source_requirements.legal_base_line(p) if required else "")
                 + (
                     "Shared state laws already in the Citation Sheet for every parastatal "
                     "(do not search for these again):\n" + "\n".join(task["shared_laws"]) + "\n"
@@ -438,7 +430,7 @@ def build_links_agent(services: Services):
                 known_urls=known,
                 tool_context=(tools := ToolContext(services=services, run=run, progress_key=p.id)),
                 web_max_uses=services.settings.find_sources_max_uses,
-                web_domains=own_domain(p.official_website) | own_domain(candidate_site),
+                web_domains=finder_domains(p),
             )
         except CallFailed as exc:
             report(p.id, f"Stopped this search: {exc}")
@@ -492,11 +484,6 @@ def build_links_agent(services: Services):
         ):
             issues += vet_issues
             if source:
-                if candidate_site and site_of(source.url) == site_of(candidate_site):
-                    source.notes = (
-                        f"CONFIRM: {site_of(candidate_site)} is only a candidate website for {p.id} "
-                        f"(not confirmed as official). {source.notes}"
-                    ).strip()
                 sources.append(source)
         return {"sources": sources, "tool_urls": sorted(urls), "issues": issues}
 
@@ -627,7 +614,8 @@ def build_links_agent(services: Services):
         complete crawl."""
         settings, p, run = services.settings, task["parastatal"], task["run"]
         cap = settings.crawl_max_pages
-        own = site_of(p.official_website)
+        proposed = bool(p.official_website) and p.website_status == "proposed"
+        own = "" if proposed else site_of(p.official_website)  # a proposed site is never crawled
         deep_note, deep_issues = "", []
         if settings.site_crawl and settings.unit == "parastatal" and own:
             deep_note, deep_issues = run_site_crawl(task)
@@ -643,6 +631,11 @@ def build_links_agent(services: Services):
             report(p.id, message)
             return {"issues": [Issue(phase="links", severity=severity, ref=p.id, message=message)]}
 
+        if proposed:
+            return info(
+                f"Site crawl: the website {p.official_website} is only proposed, not confirmed, so "
+                "it is not crawled. Confirm it (review screen or Parastatals sheet) and run again."
+            )
         if not own:
             return info("Site crawl: no confirmed official website, so there is nothing to crawl.")
         rows = task.get("sources", []) + task.get("known_sources", [])

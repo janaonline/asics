@@ -305,6 +305,9 @@ def test_the_crawl_keeps_the_flag_on_the_home_row_and_is_not_completed_by_a_flag
     from asics_agent import practice
     from asics_agent.agents import links_builder
 
+    monkeypatch.setattr(
+        "asics_agent.agents.parastatal_discovery.website_status", lambda best, checks: ("confirmed", "")
+    )  # these tests are about the crawl, which only starts from a confirmed website
     base = practice.SITE
     menu = "".join(f"<li><a href='/{n}'>{n}</a></li>" for n in ("about", "budget"))
     pages = dict(practice.PAGES)

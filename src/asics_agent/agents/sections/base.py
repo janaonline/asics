@@ -29,6 +29,7 @@ from asics_agent.agent_setup import (
     section_guidance,
     section_skill,
 )
+from asics_agent.agents import website_rule
 from asics_agent.agents.common import read_source_text
 from asics_agent.agents.state import AnswerTask, AnswerTaskOutput
 from asics_agent.benchmark import REASON as BENCHMARK_REASON
@@ -484,6 +485,9 @@ def build_section_agent(code: str, services: Services):
                     f"the answer's own period runs to {late.isoformat()}, after the "
                     f"{rule.label} cut-off for law in force"
                 )
+        if used is not None and website_rule.needs_confirm(used[0]):
+            # the cited source is on an agency website that is only proposed: CONFIRM, confidence at most Medium
+            confirm = f"{confirm} {website_rule.GOV_NOTE}".strip()
         if reply.sufficiency != "insufficient" and not zero_checked and not draft_zero:
             if used is None:
                 problems.append(

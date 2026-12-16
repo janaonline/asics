@@ -15,6 +15,9 @@ For one parastatal: finds the Act that created it, whether it is still active, w
 has a chief executive and an annual budget, and every candidate official website. It also
 fetches government pages that link to the agency, which the website trust check uses.
 
+Discovery already offers a home page for each agency. This agent is told when one is confirmed
+(then it does not look for the website) or only proposed (then it may add better candidates).
+
 Each candidate website is then scored in code (see the Website Check column): government
 address, links from government websites, government email, NIC hosting, RTI details, social
 media accounts linked from government pages, and its name in the address or title.

@@ -149,6 +149,9 @@ def site_with_menu(monkeypatch):
     """The practice agency's home page, with a three-link menu whose pages open."""
     from asics_agent import practice
 
+    monkeypatch.setattr(
+        "asics_agent.agents.parastatal_discovery.website_status", lambda best, checks: ("confirmed", "")
+    )  # these tests are about the crawl, which only starts from a confirmed website
     base = practice.SITE
     menu = "".join(
         f"<li><a href='/{name}'>{label}</a></li>"

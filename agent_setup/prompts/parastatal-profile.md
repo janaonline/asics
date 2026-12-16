@@ -33,7 +33,13 @@ Finding the official website - research this properly:
    domain, links from government websites, government email addresses, NIC hosting, RTI
    details, and linked social media accounts. A government page linking to it is the
    strongest proof, so try hard to fetch one.
+Give each candidate as the site's home page, not a deep link, a document or a PDF. If a
+domain appeared only as plain text (for example in a Wikipedia snippet), you may list it as a
+lead: write it in "candidate_websites" and add "lead: seen only in <source>" to "notes".
+Our own code opens it; it stays "proposed" until proved.
 Never list Wikipedia, directories or social media pages as the website.
+If the task says the home page is already confirmed, do not look for the website: leave
+"candidate_websites" empty. If it says a home page is proposed, you may add better candidates.
 
 "has_chief_executive" is true only if an executive authority post is identified as above;
 null if ambiguous.
@@ -44,7 +50,7 @@ JSON keys:
   "current_status": string (e.g. "Active", "Renamed to X in 2024", "Current status unclear"),
   "has_chief_executive": boolean or null,
   "has_annual_budget": boolean or null,
-  "candidate_websites": array of exact, tool-returned URLs, most likely first,
+  "candidate_websites": array of home page URLs, most likely first (a lead is allowed, see above),
   "government_pages_checked": array of exact URLs of official pages you fetched,
   "notes": string, these segments separated by " | " (write "none" where empty):
      "INSTRUMENTS: Act=<located/not>; Rules=<name or not located>; Regs=<...>;

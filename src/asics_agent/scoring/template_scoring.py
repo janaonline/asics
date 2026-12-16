@@ -27,6 +27,7 @@ from asics_agent import (
     source_requirements,
 )
 from asics_agent.agent_setup import fingerprint as setup_fingerprint
+from asics_agent.agents import website_rule
 from asics_agent.applicability import applies_to
 from asics_agent.bank_version import settings_version
 from asics_agent.categories import ULG_UNIT_ID, agent_for, load_bank
@@ -522,6 +523,11 @@ def score_template_one(
         notes.append(cutoff.confirm_note(source.citation_id, rule))
         if reply.confidence == "high":
             reply.confidence = "medium"
+    site_confirm = website_rule.needs_confirm(source)
+    if site_confirm:  # on an agency website that is only proposed: CONFIRM, confidence at most Medium
+        notes.append(website_rule.GOV_NOTE)
+        if reply.confidence == "high":
+            reply.confidence = "medium"
     band = reply.band.strip()
     if flag := methodology.band_problem(
         spec.details.get("Detailed Methodology", ""), spec.max_score, band
@@ -638,7 +644,7 @@ def score_template_one(
             evidence,
             reply,
             values,
-            source.citation_id in screen.unknown,
+            source.citation_id in screen.unknown or site_confirm,
             draft_zero or checked_zero,
         )
         level_word = f"confidence: {level}"
