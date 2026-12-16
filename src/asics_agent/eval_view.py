@@ -541,3 +541,352 @@ def step1_only(settings, rows: list[dict] | None = None) -> list[dict]:
             "step2": {},
         }
     return step1_report(rows, data)
+
+
+# =====================================================================================================================
+# The rebuilt Eval page: ONE city, ONE run (eval_runs.py), three sections. Free: reads files, no model, no network.
+# EVALUATION ONLY: this module reads data/eval_set.yaml and data/eval_expected_sites.yaml. Step 1 and the link hook
+# never import it (tests/test_eval_sections.py checks).
+# =====================================================================================================================
+SAME, DOC, SITE, NOT_FOUND = (
+    "Same address",
+    "Same document or close match",
+    "Same site, different page",
+    "Not found",
+)
+LINK_TYPES = (SAME, DOC, SITE, NOT_FOUND)
+COVERED = (SAME, DOC)  # what the headline "% of human citations covered" counts
+
+
+def eval_rows(city: str | None = None) -> list[dict]:
+    """The eval set rows (data/eval_set.yaml), of one city when `city` is given."""
+    import yaml
+
+    rows = yaml.safe_load((PROJECT_ROOT / "data" / "eval_set.yaml").read_text(encoding="utf-8"))["rows"]
+    return [r for r in rows if city is None or r["city"] == city]
+
+
+def is_team(c) -> bool:
+    """A Citation Sheet row the team supplied (Found By = Your team) or a person verified. The rest are the app's own."""
+    return bool(c.human_verified) or c.found_by == "Your team"
+
+
+def _kind(cits, unit: str, url: str) -> tuple[str, str]:
+    """(link type, citation id) of one cited link against the usable rows `cits`."""
+    hit = [c for c in _matches(cits, unit, url) if _usable(c)]
+    if hit:
+        return SAME, hit[0].citation_id
+    soft = soft_match(cits, unit, url)
+    if soft == "same document":
+        return DOC, ""
+    if soft:
+        return SITE, ""
+    return NOT_FOUND, ""
+
+
+def _pct(n: int, of: int) -> str:
+    return f"{100 * n / of:.0f}%" if of else "-"
+
+
+def citations_section(rows: list[dict], rd) -> dict:
+    """Section 1. {"headline", "table", "by_agency", "extras"}. Every link is judged twice: against ALL usable
+    Citation Sheet rows ("with the team's links") and against the app's own rows only ("by the AI alone"). On a
+    clean test run there are no team rows, so the two are equal."""
+    from asics_agent.scoring.compare import normalise_url
+
+    cits = rd.citations
+    own = [c for c in cits if not is_team(c)]
+    table, distinct = [], {}
+    for r in rows:
+        for url in r["human_sources"]:
+            with_team, cid = _kind(cits, r["parastatal"], url)
+            alone, _ = _kind(own, r["parastatal"], url)
+            table.append(
+                {
+                    "Agency": r["parastatal"],
+                    "Question": r["question"],
+                    "Section": r["section"],
+                    "Split (eval set)": r["split"],
+                    "Human link": url,
+                    "With the team's links": with_team,
+                    "By the AI alone": alone,
+                    "Citation ID": cid,
+                }
+            )
+            distinct.setdefault((r["parastatal"], normalise_url(url)), (with_team, alone))
+    n = len(distinct)
+
+    def count(side: int) -> dict:
+        out = {t: 0 for t in LINK_TYPES}
+        for v in distinct.values():
+            out[v[side]] += 1
+        return out
+
+    team_c, ai_c = count(0), count(1)
+    head = {
+        "links": n,
+        "with_team": sum(team_c[t] for t in COVERED),
+        "ai_alone": sum(ai_c[t] for t in COVERED),
+        "counts_with_team": team_c,
+        "counts_ai": ai_c,
+        "team_rows": sum(is_team(c) for c in cits),
+        "in_sheet_rows": len(cits),
+    }
+    by_agency = []
+    for agency in sorted({a for a, _ in distinct}):
+        mine = [v for (a, _), v in distinct.items() if a == agency]
+        by_agency.append(
+            {
+                "Agency": agency,
+                "Human links": len(mine),
+                "Covered, with the team's links": sum(v[0] in COVERED for v in mine),
+                "Covered, by the AI alone": sum(v[1] in COVERED for v in mine),
+                "Not found (AI alone)": sum(v[1] == NOT_FOUND for v in mine),
+            }
+        )
+    cited = {(a, k) for a, k in distinct}
+    extras = []
+    for c in own:
+        if _usable(c) and c.parastatal_id in {r["parastatal"] for r in rows}:
+            if (c.parastatal_id, normalise_url(c.url)) not in cited:
+                extras.append(
+                    {
+                        "Agency": c.parastatal_id,
+                        "Citation ID": c.citation_id,
+                        "Title": c.title,
+                        "Link": c.url,
+                        "Source type": c.source_type,
+                        "Found by": c.found_by,
+                    }
+                )
+    return {"headline": head, "table": table, "by_agency": by_agency, "extras": extras}
+
+
+def step1_advanced(rows: list[dict], rd, city: str, sites: dict | None = None) -> list[dict]:
+    """The earlier Step 1 report for this city (exact, soft match, not found, stages, home page), unchanged, so
+    the old soft-match total can be reconciled. It keeps its own group labels (see the DEV and TEST note)."""
+    from asics_agent import source_requirements as sr
+
+    step2 = {
+        (r["parastatal"], r["question"]): rd.step2.get((r["parastatal"], sr.code_key(r["question"])), {})
+        for r in rows
+    }
+    data = {"cities": {city: {"citations": rd.citations, "parastatals": rd.parastatals, "step2": step2}}}
+    return [g for g in step1_report(rows, data, sites) if g["rows"]]
+
+
+def band_levels(bank) -> dict:
+    """{code key: the question's own score levels, low to high} where its methodology lists them."""
+    from asics_agent import source_requirements as sr
+    from asics_agent.scoring.score_levels import score_levels
+
+    out = {}
+    for q in bank.values():
+        try:
+            rule = score_levels(q.methodology, q.max_score or 0, code=q.id)
+        except Exception:  # a question whose methodology cannot be read has no band
+            continue
+        if rule.kind in ("levels", "mismatch") and len(rule.levels) >= 2:
+            out[sr.code_key(q.id)] = tuple(sorted(rule.levels))
+    return out
+
+
+def _num(v):
+    try:
+        return None if v in (None, "") else float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def _band(levels, a: float, b: float) -> int | None:
+    """Steps between the levels nearest to a and b (None when the question lists no levels)."""
+    if not levels:
+        return None
+    near = lambda x: min(range(len(levels)), key=lambda i: abs(levels[i] - x))  # noqa: E731
+    return abs(near(a) - near(b))
+
+
+def step3_scores(settings) -> dict:
+    """{(city, agency, code): score} from the CURRENT AI scoring files (Step 3 is not saved per run). {} if none."""
+    from asics_agent.scoring import compare_run as cr
+    from asics_agent.scoring.template_import import normalise_code
+
+    try:
+        paths = cr.ai_files(settings) if settings.scoring_templates else []
+        reads = cr.read_human(list(paths), "AI") if paths else []
+    except Exception:
+        return {}
+    return {
+        (r.city.casefold(), r.parastatal.casefold(), normalise_code(r.code) or r.code): r.score
+        for read in reads
+        for r in read.rows
+    }
+
+
+def scores_section(rows: list[dict], rd, levels: dict, step3: dict | None = None) -> dict:
+    """Section 3. The run's own Step 2 proposed score against the person's score. `step3` (the current AI scoring
+    files) adds a second pair of numbers for the live run only."""
+    from asics_agent import source_requirements as sr
+    from asics_agent.scoring.tolerance import close
+
+    table = []
+    for r in rows:
+        key = sr.code_key(r["question"])
+        ai = _num(rd.step2.get((r["parastatal"], key), {}).get("score"))
+        human = float(r["human_score"])
+        s3 = None
+        if step3:
+            s3 = _num(step3.get((r["city"].casefold(), r["parastatal"].casefold(), r["question"])))
+        band = None if ai is None else _band(levels.get(key), ai, human)
+        s3band = None if s3 is None else _band(levels.get(key), s3, human)
+        table.append(
+            {
+                "Agency": r["parastatal"],
+                "Question": r["question"],
+                "Section": r["section"],
+                "Split (eval set)": r["split"],
+                "Human score": human,
+                "AI score (Step 2)": ai,
+                "Difference (AI - human)": None if ai is None else round(ai - human, 2),
+                "Result": "AI left it blank"
+                if ai is None
+                else "Exact"
+                if close(ai, human)
+                else "Within one band"
+                if band is not None and band <= 1
+                else "Further off",
+                "Step 3 score (current files)": s3,
+                "Step 3 result": ""
+                if s3 is None
+                else "Exact"
+                if close(s3, human)
+                else "Within one band"
+                if s3band is not None and s3band <= 1
+                else "Further off",
+                "Confidence": rd.step2.get((r["parastatal"], key), {}).get("confidence", ""),
+            }
+        )
+
+    def head(col: str) -> dict:
+        scored = [t for t in table if t[col] not in ("", "AI left it blank")]
+        exact = sum(t[col] == "Exact" for t in scored)
+        near = sum(t[col] in ("Exact", "Within one band") for t in scored)
+        return {
+            "questions": len(table),
+            "scored": len(scored),
+            "blank": len(table) - len(scored),
+            "exact": exact,
+            "within_one": near,
+            "exact_pct": _pct(exact, len(scored)),
+            "within_one_pct": _pct(near, len(scored)),
+        }
+
+    out = {"headline": head("Result"), "table": table}
+    out["step3"] = head("Step 3 result") if step3 and any(t["Step 3 result"] for t in table) else None
+    return out
+
+
+def answers_section(rows: list[dict], rd, humans: dict, min_share: float = 0.5) -> dict:
+    """Section 2. AI answer against the person's answer, with a free, rough fact comparison (eval_answers.py).
+    A section (DPG, SC, UPD) where fewer than `min_share` of the rows have a human answer on file is not compared:
+    its rows say "no human answer on file"."""
+    from asics_agent import eval_answers as ea
+    from asics_agent import source_requirements as sr
+
+    have = {}
+    for r in rows:
+        h = humans.get((r["city"].casefold(), r["parastatal"].casefold(), sr.code_key(r["question"])), {})
+        have[(r["parastatal"], r["question"])] = h
+    share: dict[str, list[int]] = {}
+    for r in rows:
+        s = share.setdefault(r["section"], [0, 0])
+        s[1] += 1
+        s[0] += bool(have[(r["parastatal"], r["question"])].get("text"))
+    thin = sorted(sec for sec, (n, tot) in share.items() if tot and n / tot < min_share)
+    table, flags = [], []
+    for r in rows:
+        h = have[(r["parastatal"], r["question"])]
+        a = rd.step2.get((r["parastatal"], sr.code_key(r["question"])), {})
+        human_text = "" if r["section"] in thin else h.get("text", "")
+        flag, why = ea.compare(human_text, a.get("answer", ""))
+        if r["section"] in thin:
+            why = "no human answer on file (too few for this section)"
+        flags.append(flag)
+        table.append(
+            {
+                "Agency": r["parastatal"],
+                "Question": r["question"],
+                "Section": r["section"],
+                "Split (eval set)": r["split"],
+                "Human answer": human_text,
+                "Human provision": h.get("refs", "") if human_text else "",
+                "AI answer": a.get("answer", ""),
+                "AI class": a.get("class", ""),
+                "Human score": float(r["human_score"]),
+                "AI score (Step 2)": _num(a.get("score")),
+                "Rough match": flag,
+                "Why": why,
+            }
+        )
+    counts = ea.tally(flags)
+    on_file = {sec: f"{n} of {tot}" for sec, (n, tot) in sorted(share.items())}
+    return {
+        "headline": {
+            "rough_match": counts[ea.MATCH],
+            "comparable": counts["comparable"],
+            "rough_match_pct": _pct(counts[ea.MATCH], counts["comparable"]),
+            "partly": counts[ea.PARTLY],
+            "differs": counts[ea.DIFFERS],
+            "cant_compare": counts[ea.CANT],
+            "questions": len(rows),
+        },
+        "table": table,
+        "human_on_file": on_file,
+        "no_human_answer_sections": thin,
+    }
+
+
+def side_by_side(a: list[dict], b: list[dict], keys: tuple, values: tuple) -> list[dict]:
+    """Two runs of the same table side by side: the key columns, then each value column for run A and run B,
+    and "Changed" (Yes when any value differs). Rows only in one run show blanks for the other."""
+    index = lambda rows: {tuple(r[k] for k in keys): r for r in rows}  # noqa: E731
+    ia, ib = index(a), index(b)
+    out = []
+    for key in list(ia) + [k for k in ib if k not in ia]:
+        ra, rb = ia.get(key), ib.get(key)
+        row = dict(zip(keys, key, strict=True))
+        differs = False
+        for v in values:
+            va, vb = (ra or {}).get(v), (rb or {}).get(v)
+            row[f"{v} (A)"], row[f"{v} (B)"] = va, vb
+            differs = differs or va != vb
+        row["Changed"] = "Yes" if differs else "No"
+        out.append(row)
+    return out
+
+
+def to_xlsx(sheets: dict[str, list[dict]]) -> bytes:
+    """An Excel file in memory, one sheet per table (the page's download; nothing is written to disk)."""
+    import io
+
+    from openpyxl import Workbook
+    from openpyxl.styles import Font
+
+    wb = Workbook()
+    wb.remove(wb.active)
+    for name, rows in sheets.items():
+        ws = wb.create_sheet(re.sub(r"[\[\]:*?/\\]", " ", name)[:31] or "Sheet")
+        cols = list(rows[0]) if rows else ["(no rows)"]
+        ws.append(cols)
+        for c in ws[1]:
+            c.font = Font(bold=True)
+        for r in rows:
+            ws.append(
+                [
+                    (str(r.get(c))[:32000] if isinstance(r.get(c), (list, dict, set)) else r.get(c))
+                    for c in cols
+                ]
+            )
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
