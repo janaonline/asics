@@ -62,7 +62,8 @@ def test_the_rule_table_has_the_eleven_framework_targets_and_their_families():
 def test_each_target_matches_its_own_first_link_word():
     d = decide.load_decider()
     for t in d.targets:
-        got = d.decide(link(t.words[0], "https://example.gov.in/p"), QCTX, decide.SiteContext())
+        word = next(w for w in t.words if w not in d.generic)  # a generic word alone no longer scores
+        got = d.decide(link(word, "https://example.gov.in/p"), QCTX, decide.SiteContext())
         assert got.target == t.code and got.score >= d.threshold, t.code
 
 

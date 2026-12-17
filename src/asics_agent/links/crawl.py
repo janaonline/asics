@@ -147,6 +147,8 @@ def extract_links(html: str, home_url: str) -> list[Link]:
 @dataclass
 class CrawlPlan:
     selected: list[Link] = field(default_factory=list)  # the menu links to open, best first
+    # url -> (rank, target code, score) from the link decision hook; empty when the hook is off
+    origin: dict = field(default_factory=dict)
     menu_links: int = 0  # menu links found (same site, after the filters)
     cap: int = 0
     reason: str = ""  # why it cannot be complete ("" when the cap and the links allow it)
@@ -157,12 +159,44 @@ class CrawlPlan:
         return not self.reason
 
 
-def plan_crawl(html: str, home_url: str, cap: int) -> CrawlPlan:
-    """Choose the pages to open. Only menu links count. Topic words rank first, then page order, so
-    a cut by the cap keeps the most relevant pages."""
+def origin_label(plan: CrawlPlan, url: str) -> str:
+    """"crawl: menu, rank 3, target finance" for a page the menu crawl chose ("" when the hook was off)."""
+    if url not in plan.origin:
+        return ""
+    rank, target, _ = plan.origin[url]
+    return f"crawl: menu, rank {rank}, target {target or 'none'}"
+
+
+def plan_crawl(
+    html: str,
+    home_url: str,
+    cap: int,
+    decider=None,
+    qctx=None,
+    agency_names: tuple = (),
+) -> CrawlPlan:
+    """Choose the pages to open. Only menu links count. Without a `decider` (link_decider: off) topic words
+    rank first, then page order, exactly as before. With the link decision hook (crawl/decide.py) the links
+    are ranked by its score (framework target words, never-fetch last, page order breaks ties), so a cut by
+    the cap keeps the most relevant pages. `agency_names` (from the run data) let a generic word such as
+    "Act" count when the agency's own name sits next to it."""
     menu = [link for link in extract_links(html, home_url) if link.in_menu]
     plan = CrawlPlan(menu_links=len(menu), cap=cap)
-    ranked = sorted(menu, key=lambda link: (not link.topic, link.order))
+    if decider is None:
+        ranked = sorted(menu, key=lambda link: (not link.topic, link.order))
+    else:
+        from asics_agent.crawl import decide, pages
+
+        qctx = qctx or decide.QuestionContext.from_requirements()
+        by_url = {link.url: link for link in menu}
+        page_links = [
+            pages.PageLink(l.url, l.text, True, l.order, pages.classify(l.text, l.url)) for l in menu
+        ]
+        picked = decide.rank(page_links, decider, qctx, decide.SiteContext(agency_names=tuple(agency_names)))
+        ranked = [by_url[pl.url] for pl, _ in picked]
+        plan.origin = {
+            pl.url: (i, d.target, d.score) for i, (pl, d) in enumerate(picked, start=1)
+        }
     plan.selected = ranked[: max(cap, 0)]
     if not menu:
         plan.reason = (

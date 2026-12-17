@@ -32,6 +32,8 @@ default, or `lenient`): strict makes any menu link that did not open an incomple
 ignores a dead link whose text and address name no topic word. To switch, edit the word in the
 category file, save, and restart the app.
 
+**`link_decider`** (`rules` by default, or `off`): `rules` ranks the menu links by the link decision hook (Efficient Search Framework words; a generic word such as Policy or Contact counts only next to a specific word, a year or the agency's name). `off` restores the old ranking (topic words, then page order) exactly. Each crawled row's Notes ends with `crawl: menu, rank N, target X`.
+
 **`staged_fetch`** (`on` or `off`, default `on`): a link the plain check cannot open is tried again
 (its http/https and www forms), then in a headless Chromium browser (pages drawn by JavaScript;
 a certificate that cannot be verified is bypassed only for the agency's own site and `.gov.in` /

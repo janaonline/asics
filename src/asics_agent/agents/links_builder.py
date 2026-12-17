@@ -28,6 +28,7 @@ from asics_agent.agents.common import (
 )
 from asics_agent.agents.state import ParastatalTask, ParastatalTaskOutput
 from asics_agent.categories import agent_for
+from asics_agent.crawl import decide
 from asics_agent.crawl import run as site_crawl
 from asics_agent.links import crawl, marks
 from asics_agent.links.accessibility import site_of
@@ -664,7 +665,15 @@ def build_links_agent(services: Services):
                 "does not count for a crawl), so its menu could not be read."
             )
         html = Path(home.snapshot_path).read_bytes().decode("utf-8", errors="replace")
-        plan = crawl.plan_crawl(html, home.url, cap)
+        # the link decision hook ranks the menu links (link_decider: rules); "off" keeps the old ranking exactly
+        hook = (
+            None
+            if getattr(settings, "link_decider", "rules") == "off"
+            else decide.make_decider(settings.link_decider)
+        )
+        plan = crawl.plan_crawl(
+            html, home.url, cap, hook, agency_names=(p.name, p.id) if hook else ()
+        )
         # A human-verified row never counts as a captured menu link: the crawl opens that page
         # itself (the two rows for one address are merged afterwards, keeping the flag)
         crawled = [s for s in rows if not s.human_verified]
@@ -705,6 +714,9 @@ def build_links_agent(services: Services):
             if source:
                 if not source_requirements.tags_of(source) & source_requirements.WEBPAGE_TAGS:
                     source.useful_for = f"[{crawl.CRAWL_PAGE_TAG}] {source.useful_for}".strip()
+                label = crawl.origin_label(plan, source.url)
+                if label and label not in (source.notes or ""):
+                    source.notes = f"{source.notes} {label}.".strip()
                 new_sources.append(source)
         now_verified = verified | {
             s.url

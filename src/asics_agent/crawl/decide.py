@@ -10,9 +10,11 @@ Efficient Search Framework. This module knows no agency and no city, and reads n
 evaluation file.
 """
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -33,6 +35,30 @@ DEMAND_BONUS = 1.0  # at most, for how many questions the target serves
 DEMAND_FULL = 10  # this many questions asking for a target = the full bonus
 REPEAT_STEP = 0.2  # taken off per link already taken for the same target
 NEVER_FETCH_SCORE = -1.0
+YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
+
+
+def _forms(needle: str, plural_ok: bool = True) -> list[str]:
+    """The needle and its simple plural or singular (s / es only): "tenders" also matches "tender"."""
+    n = _norm(needle)
+    if not plural_ok or len(n) < 4:
+        return [n]
+    out = [n]
+    if n.endswith("ies"):
+        out.append(n[:-3] + "y")
+    elif n.endswith("y"):
+        out.append(n[:-1] + "ies")
+    if n.endswith("es"):
+        out.append(n[:-2])
+    if n.endswith("s") and not n.endswith(("ss", "us")):
+        out.append(n[:-1])
+    if not n.endswith("s"):
+        out += [n + "s", n + "es"]
+    return out
+
+
+def _has_any(needle: str, haystack: str, plural_ok: bool = True) -> bool:
+    return any(_has(f, haystack) for f in _forms(needle, plural_ok))
 
 
 class LinkDeciderError(ValueError):
@@ -74,6 +100,7 @@ class SiteContext:
     the others) and the targets still without a link."""
 
     taken: dict = field(default_factory=dict)
+    agency_names: tuple = ()  # the agency's own name and short code, from the run data (never written in the rules)
 
     def note(self, decision: Decision) -> None:
         if decision.target and decision.score > 0:
@@ -104,8 +131,40 @@ class Target:
 class RulesDecider:
     source = "rules"
 
-    def __init__(self, targets: tuple[Target, ...], never: tuple[str, ...], threshold: float = 3.0):
+    def __init__(
+        self,
+        targets: tuple[Target, ...],
+        never: tuple[str, ...],
+        threshold: float = 3.0,
+        generic: tuple[str, ...] = (),
+        qualifiers: tuple[str, ...] = (),
+    ):
         self.targets, self.never, self.threshold = targets, never, threshold
+        self.generic = tuple(_norm(g) for g in generic)
+        # a generic word counts next to a qualifier: the listed ones and every non-generic target word
+        extra = {_norm(w) for t in targets for w in (*t.words, *t.url_words)} - set(self.generic)
+        self.qualifiers = tuple(sorted({_norm(q) for q in qualifiers} | extra))
+
+    def qualified(self, text: str, slug: str, raw_text: str, url: str, sctx: SiteContext) -> bool:
+        """May a generic word ("policy", "act", "rules", "contact") score on this link? Only when it sits next to
+        a specific word, another generic word ("rules and regulations"), a four-digit year, or the agency's own
+        name (from the run data)."""
+        hay = f"{text} {slug}"
+        if any(_has_any(q, hay) for q in self.qualifiers):
+            return True
+        found = {min(_forms(g), key=len) for g in self.generic if _has_any(g, hay)}  # "act" and "acts" are one word
+        if len(found) >= 2:
+            return True
+        parts = urlsplit(url or "")  # the path and query only: the host name is the agency's name on every link
+        if YEAR.search(raw_text or "") or YEAR.search(f"{parts.path}?{parts.query}"):
+            return True
+        names = [_norm(n) for n in sctx.agency_names if _norm(n)]
+        return any(_has(n, hay) for n in names)
+
+    def _hit(self, words, hay: str, qualified: bool) -> bool:
+        return any(
+            _has_any(w, hay) for w in words if qualified or _norm(w) not in self.generic
+        )
 
     @property
     def empty(self) -> bool:
@@ -125,13 +184,14 @@ class RulesDecider:
         if any(_has(w, text) or _has(w, slug) for w in self.never):
             return Decision(NEVER_FETCH_SCORE, 0.9, "never-fetch list (news, gallery, careers, archive ...)", "rules")
         best: Decision | None = None
+        ok = not self.generic or self.qualified(text, slug, link.text, link.url, site_context)
         for t in self.targets:
             via = ""
-            if any(_has(w, text) for w in t.words):
+            if self._hit(t.words, text, ok):
                 via = "text"
             elif link.typed.via == "native" and set(link.typed.types) & set(t.types):
                 via = "native"
-            elif any(_has(w, slug) for w in t.url_words):
+            elif self._hit(t.url_words, slug, ok):
                 via = "url"
             if not via:
                 continue
@@ -167,8 +227,9 @@ def load_decider(rules_path: Path | str | None = None) -> RulesDecider:
         for code, spec in (data.get("targets") or {}).items()
     )
     never = low((data.get("never_fetch") or {}).get("words"))
-    threshold = float((data.get("decider") or {}).get("threshold", 3.0))
-    return RulesDecider(targets, never, threshold)
+    dec = data.get("decider") or {}
+    threshold = float(dec.get("threshold", 3.0))
+    return RulesDecider(targets, never, threshold, low(dec.get("generic_words")), low(dec.get("qualifier_words")))
 
 
 def make_decider(name: str, rules_path: Path | str | None = None) -> RulesDecider:

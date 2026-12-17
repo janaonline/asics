@@ -178,8 +178,9 @@ targets:
     serves: [DPG 5c, DPG 5h]
     tags: [AR]
     evidence_words: [annual report, administration report, performance report]
-    words: [annual report, administration report, performance report]
-    url_words: [annual report, administration report, performance report]
+    # "administrative report" is a recorded wording variant of the framework's "administration report" (not a tuning)
+    words: [annual report, administration report, administrative report, performance report]
+    url_words: [annual report, administration report, administrative report, performance report]
     types: [finance_budget]
   board_proceedings:
     label: "Board proceedings"
@@ -244,3 +245,10 @@ never_fetch:
 
 decider:
   threshold: 3.0   # a link scoring below this is "no matching link"; the fallback order then applies
+  # Generic words (they are on every site: "Copyright Policy", "Contact Us") score only when the same link text or
+  # address also holds (1) a specific word: one of qualifier_words or any non-generic word of the target table,
+  # (2) another generic word ("Rules and Regulations"), (3) a four-digit year, or (4) the agency's own name, which
+  # the crawl takes from the run data (never written here). Words come from the Efficient Search Framework and
+  # general sense; none is tuned on a city's pages or any evaluation file. Plural/singular (s, es) always match.
+  generic_words: [policy, policies, act, acts, rules, regulations, contact, vision]
+  qualifier_words: [water, tariff, tender, procurement, sewerage, transport, fare, service]

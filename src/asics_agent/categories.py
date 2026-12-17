@@ -78,6 +78,8 @@ class Category:
     # whose text and address name no topic word is ignored (links/crawl.py).
     crawl_incomplete_on_dead_link: str = "strict"
     # The site crawl and its safety limits (crawl/crawler.py); see config.Settings.
+    # Which link decider ranks links ("rules", or "off" = the old ranking); see crawl/decide.py.
+    link_decider: str = "rules"
     site_crawl: bool = False
     site_crawl_pages: int = 250
     site_crawl_minutes: float = 15.0
@@ -138,6 +140,13 @@ def _answer_mode(value) -> str:
     return "draft" if str(value).strip().lower() == "draft" else "strict"
 
 
+def _decider(value) -> str:
+    """link_decider: "rules" (default) or "off". YAML reads a bare `off` as False, so that counts as off."""
+    if value is False:
+        return "off"
+    return str(value or "rules").strip().lower()
+
+
 def _count(value) -> int:
     """A whole number setting, 0 when missing or not a number."""
     try:
@@ -183,6 +192,7 @@ def _parse(path: Path) -> Category:
         crawl_incomplete_on_dead_link=str(meta.get("crawl_incomplete_on_dead_link") or "strict")
         .strip()
         .lower(),
+        link_decider=_decider(meta.get("link_decider")),
         site_crawl=_switch(meta.get("site_crawl", "off")),
         site_crawl_pages=int(_number(meta.get("site_crawl_pages"), 250)),
         site_crawl_minutes=_number(meta.get("site_crawl_minutes"), 15.0),
@@ -310,6 +320,7 @@ def category_settings(settings, name: str):
         crawl_incomplete_on_dead_link=v.crawl_incomplete_on_dead_link
         if v.crawl_incomplete_on_dead_link in ("strict", "lenient")
         else "strict",
+        link_decider=v.link_decider if v.link_decider in ("rules", "off") else "rules",
         site_crawl=v.site_crawl,
         site_crawl_pages=v.site_crawl_pages,
         site_crawl_minutes=v.site_crawl_minutes,

@@ -317,6 +317,9 @@ def focus_on_selected(issues: list[Issue], questions: dict, selected: set[str]) 
     return result
 
 
+_ORIGIN_LABEL = re.compile(r"crawl: menu, rank \d+, target [\w-]+\.")
+
+
 def dedupe_sources(sources: list[Source]) -> list[Source]:
     """One row per (parastatal, URL): the best-verified one, keeping the research team's
     Citation ID, decisions and notes from any duplicate."""
@@ -334,6 +337,12 @@ def dedupe_sources(sources: list[Source]) -> list[Source]:
         notes = best.notes
         if crawl_note and crawl_note not in notes:
             notes = f"{_CRAWL_NOTE.sub('', notes).strip()} {crawl_note}".strip()
+        # the menu crawl's origin label ("crawl: menu, rank N, target X.") survives the merge of duplicates
+        origin = next(
+            (m.group(0) for s in reversed(group) if (m := _ORIGIN_LABEL.search(s.notes or ""))), ""
+        )
+        if origin and origin not in notes:
+            notes = f"{notes} {origin}".strip()
         result.append(
             best.model_copy(
                 update={

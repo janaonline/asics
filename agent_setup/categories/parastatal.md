@@ -46,6 +46,10 @@ crawl_incomplete_on_dead_link: strict
 # crawled pages can be promoted into the Citation Sheet (Stage 2c): a website question needs both a complete
 # crawl and a [WEB] row, and the older menu-link crawl above still supplies the rows.
 site_crawl: off
+# Which link decider ranks the menu links the crawl opens first (and the deep crawl's queue): rules = the
+# link decision hook (src/asics_agent/crawl/decide.py, words from the Efficient Search Framework), off = the
+# old ranking (topic words, then page order), exactly as before. Change the word, save, restart the app.
+link_decider: rules
 site_crawl_pages: 250
 site_crawl_minutes: 15
 site_crawl_attempts: 600
