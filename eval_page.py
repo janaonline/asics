@@ -291,8 +291,11 @@ def _run_label(run) -> None:
     st.markdown(
         f":gray-badge[{run.mode_name}] :gray-badge[{eval_runs.clean_name(run.clean)}]"
         + ("" if run.has_step2 else " :orange-badge[Step 1 only]")
+        + (" :red-badge[incomplete]" if getattr(run, "incomplete", False) else "")
     )
     st.caption(CLEAN_NOTE if run.clean else NORMAL_NOTE)
+    if run.kind == eval_runs.CLEAN:  # read from that run's own folder; nothing is written
+        st.caption(eval_runs.cost_and_time(run))
 
 
 def _advanced(runs: list) -> None:

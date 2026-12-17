@@ -17,6 +17,7 @@ from pathlib import Path
 
 from asics_agent.config import get_settings
 from asics_agent.crawl import pages
+from asics_agent.clean_run import is_eval_path
 from asics_agent.crawl.state import DONE, SCAN, CrawlState
 from asics_agent.links.fetch_chain import norm_key
 from asics_agent.links.shared_cache import folder_for
@@ -34,6 +35,8 @@ def cited_keys(outputs: Path) -> set[str]:
 
     keys: set[str] = set()
     for book in outputs.glob("**/ASICS_*_Sources.xlsx"):
+        if is_eval_path(book, outputs):  # a clean test run's workbook protects nothing in the real cache
+            continue
         try:
             _, sources, _ = read_sources_workbook(book, book.parent / "evidence")
         except Exception:

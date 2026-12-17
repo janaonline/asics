@@ -17,7 +17,7 @@ from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
-from asics_agent import run_info
+from asics_agent import clean_run, run_info
 from asics_agent import source_requirements as sr
 
 BASELINE = Path.home() / "asics_clean_run_baseline_15dec"
@@ -42,6 +42,8 @@ class EvalRun:
     mode: str  # draft | strict | unknown
     clean: bool | None  # True clean test run, False normal, None not recorded
     when: datetime | None
+    deep_crawl: bool | None = None  # clean test runs: was the deep site crawl on (None: not recorded)
+    incomplete: bool = False  # a clean test run that wrote eval_run.json but never finished Step 1
 
     @property
     def has_step2(self) -> bool:
@@ -68,6 +70,42 @@ def _json(path: Path) -> dict:
     return data if isinstance(data, dict) else {}
 
 
+def _run_root(city_dir: Path) -> Path:
+    """<_eval_runs>/<city>_<stamp> from its <...>/cities/<city> folder (where eval_run.json lives)."""
+    for parent in city_dir.parents:
+        if parent.parent.name == clean_run.EVAL_RUNS:
+            return parent
+    return city_dir
+
+
+def _iso(text) -> datetime | None:
+    try:
+        return datetime.fromisoformat(str(text)) if text else None
+    except ValueError:
+        return None
+
+
+def cost_and_time(run: "EvalRun") -> str:
+    """One plain line from the clean run's OWN cost records (<run folder>/_app/usage/*.json). Read only: it never
+    creates the folder. "not available" when there is no record (the run stopped early, or made no paid call)."""
+    usage = _run_root(run.city_dir) / "_app" / "usage"
+    total, seconds, found = 0.0, 0.0, 0
+    for path in sorted(usage.glob("*.json")) if usage.is_dir() else []:
+        data = _json(path)
+        try:
+            total += float(data["total_usd"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        found += 1
+        began, ended = _iso(data.get("started")), _iso(data.get("finished"))
+        if began and ended and ended >= began:
+            seconds += (ended - began).total_seconds()
+    if not found:
+        return "Cost and time of this run: not available"
+    took = f"{max(1, round(seconds / 60))} min" if seconds else "time not recorded"
+    return f"Cost and time of this run: US${total:,.2f}, {took}"
+
+
 def _stamp(text: str) -> datetime | None:
     m = _STAMP.search(text or "")
     if not m:
@@ -88,11 +126,24 @@ def clean_name(clean: bool | None) -> str:
     )
 
 
-def _label(kind: str, when: datetime | None, mode: str, clean: bool | None, has2: bool) -> str:
+def _label(
+    kind: str,
+    when: datetime | None,
+    mode: str,
+    clean: bool | None,
+    has2: bool,
+    deep: bool | None = None,
+    incomplete: bool = False,
+) -> str:
     stamp = f"{when:%d %b %Y %H:%M}" if when else "date not recorded"
     lead = "Saved baseline · " if kind == BASELINE_KIND else ""
+    crawl = "" if kind != CLEAN or deep is None else f" · deep crawl {'yes' if deep else 'no'}"
     tail = "" if has2 else " · Step 1 only"
-    return f"{lead}{stamp} · {MODE_NAMES.get(mode, MODE_NAMES[run_info.UNKNOWN])} · {clean_name(clean)}{tail}"
+    stopped = " · incomplete" if incomplete else ""
+    return (
+        f"{lead}{stamp} · {MODE_NAMES.get(mode, MODE_NAMES[run_info.UNKNOWN])} · "
+        f"{clean_name(clean)}{crawl}{tail}{stopped}"
+    )
 
 
 def _city_dirs(settings, city: str, baseline: Path | None) -> list[tuple[str, Path]]:
@@ -108,6 +159,9 @@ def _city_dirs(settings, city: str, baseline: Path | None) -> list[tuple[str, Pa
                 if (found := folder.joinpath(*rel)).exists():
                     out.append((CLEAN, found))
                     break
+            else:  # stopped before the city folder was made: eval_run.json still names the run
+                if (folder / clean_run.EVAL_RUN_FILE).exists():
+                    out.append((CLEAN, folder / "Parastatal" / "cities" / safe))
     if baseline is not None:
         for rel in (("Parastatal", "cities", safe), ("cities", safe)):
             if (found := Path(baseline).joinpath(*rel)).exists():
@@ -123,10 +177,15 @@ def list_runs(settings, city: str, baseline: Path | None | str = "default") -> l
     baseline = BASELINE if baseline == "default" else baseline
     for kind, folder in _city_dirs(settings, city, baseline):
         summary = _json(folder / "sources_summary.json")
+        info = clean_run.read_eval_run(_run_root(folder)) if kind == CLEAN else {}
         ignore = summary.get("ignore_team_links")
         clean = bool(ignore) if isinstance(ignore, bool) else (True if kind == CLEAN else None)
+        deep = summary.get("deep_crawl", info.get("deep_crawl")) if kind == CLEAN else None
+        deep = deep if isinstance(deep, bool) else None
+        incomplete = bool(info) and not summary
         run_id = str((summary.get("run") or {}).get("run_id") or "")
-        step1_when = _stamp(run_id) or (
+        started = _iso(info.get("started_at"))
+        step1_when = _stamp(run_id) or started or (
             datetime.fromtimestamp(folder.stat().st_mtime) if folder.exists() else None
         )
         books = []
@@ -136,11 +195,11 @@ def list_runs(settings, city: str, baseline: Path | None | str = "default") -> l
             if found:
                 books.append((d, found[0]))
         if not books:
-            mode = run_info.norm_mode(summary.get("answer_mode"))
+            mode = run_info.norm_mode(summary.get("answer_mode") or info.get("answer_mode"))
             runs.append(
                 EvalRun(
                     f"{kind}:{folder}",
-                    _label(kind, step1_when, mode, clean, False),
+                    _label(kind, step1_when, mode, clean, False, deep, incomplete),
                     city,
                     kind,
                     folder,
@@ -148,6 +207,8 @@ def list_runs(settings, city: str, baseline: Path | None | str = "default") -> l
                     mode,
                     clean,
                     step1_when,
+                    deep,
+                    incomplete,
                 )
             )
         for d, book in books:
@@ -156,7 +217,7 @@ def list_runs(settings, city: str, baseline: Path | None | str = "default") -> l
             runs.append(
                 EvalRun(
                     f"{kind}:{book}",
-                    _label(kind, when, mode, clean, True),
+                    _label(kind, when, mode, clean, True, deep, incomplete),
                     city,
                     kind,
                     folder,
@@ -164,6 +225,8 @@ def list_runs(settings, city: str, baseline: Path | None | str = "default") -> l
                     mode,
                     clean,
                     when,
+                    deep,
+                    incomplete,
                 )
             )
     return sorted(runs, key=lambda r: r.when or datetime.min, reverse=True)

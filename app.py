@@ -23,6 +23,7 @@ from asics_agent.cities import load_register
 from asics_agent.config import get_settings
 from asics_agent.legacy_names import OLD_OUTPUT_FOLDER, canonical_category, read_app_file
 from asics_agent.links.accessibility import make_http_client
+from asics_agent import clean_run
 from asics_agent.outputs_index import app_dir, refresh_index
 from asics_agent.plan import PlanRun
 from asics_agent.practice import PRACTICE_NOTE, fake_http, practice_services
@@ -597,23 +598,27 @@ def start_page(action: str):
                 placeholder="e.g. UPD 1, DPG 5a",
                 help="A main question (e.g. UPD 1) includes its sub-questions.",
             )
-            if len(chosen_cities) == 1:
+            one_city = len(chosen_cities) == 1
+            if step == "sources":
+                ignore_team = st.checkbox(
+                    "Clean test run: ignore the team's links and saved copies",
+                    disabled=not one_city,
+                    help="For measuring only. Step 1 does not read the city's existing Sources "
+                    "workbook (team rows, human-verified rows, shared laws) or evidence/manual, and "
+                    "starts with its own empty cache. One folder per city, so choose one city.",
+                ) and one_city
+                st.caption("saved separately in outputs/_eval_runs; your real workbooks are not touched.")
+            if one_city:
                 label = (
                     "Previous workbook whose Citation Sheet links to re-check (optional)"
                     if step == "sources"
                     else "Workbook to write the answers into (optional)"
                 )
-                upload = st.file_uploader(label, type=["xlsx"])
+                upload = st.file_uploader(label, type=["xlsx"], disabled=ignore_team)
+                if ignore_team:
+                    st.caption("Not used in a clean test run: it starts from nothing.")
             else:
                 st.caption("A previous workbook can only be added when one city is chosen.")
-            if step == "sources":
-                ignore_team = st.checkbox(
-                    "Clean test run: ignore the team's links and saved copies",
-                    help="For measuring only. Step 1 does not read the city's existing Sources "
-                    "workbook (team rows, human-verified rows, shared laws) or evidence/manual. "
-                    "It would replace the workbook, so use a scratch folder first: see "
-                    "'Clean test run' in the README.",
-                )
 
     options = RunOptions()
     if not practice and action != "checks":
@@ -664,6 +669,8 @@ def start_page(action: str):
                 ignore_team_links=ignore_team,
                 deep_crawl=True if deep else None,
             )
+    if ignore_team:
+        st.info(clean_run.combination_text(options), icon=":material/science:")
     wanted = {w.strip() for w in only.split(",") if w.strip()} if only else set()
     runnable = [c for c in chosen_cities if c not in blocked_cities]
     if action == "answers":
@@ -715,12 +722,22 @@ def start_page(action: str):
             action
         ]
         where = configs[runnable[0]].name if len(runnable) == 1 else f"{len(runnable)} cities"
+        run_services = services
+        if ignore_team:  # a clean test run: its own folder, never the real outputs
+            _, clean_settings = clean_run.prepare(run_settings, configs[runnable[0]].name, options)
+            run_services = default_services(clean_settings)
         run_store()["current"] = BatchRun(
-            services or default_services(settings),
+            run_services or default_services(settings),
             {c: configs[c].name for c in runnable},
             inputs,
-            {c: chosen.get(c) for c in runnable} if action == "answers" else None,
-            label=f"{'Practice · ' if practice else ''}{kind} · {where}",
+            {c: chosen.get(c) for c in runnable}
+            if action == "answers"
+            else {  # a clean run keeps to the register's agencies: the agency search adds no others
+                c: [p.id for p in configs[c].parastatals if p.include] or None for c in runnable
+            }
+            if ignore_team
+            else None,
+            label=f"{'Practice · ' if practice else ''}{'Clean test run · ' if ignore_team else ''}{kind} · {where}",
             step=step,
             options=options,
         ).start()
@@ -735,7 +752,9 @@ def start_page(action: str):
         if practice or action == "checks":  # free
             start()
         elif action == "sources":
-            units = sum(len(costs.city_units(run_settings, configs[c])) for c in runnable)
+            # A clean run starts from nothing: count the city as new (the rate still comes from past runs).
+            count_in = clean_run.estimate_settings(run_settings) if ignore_team else run_settings
+            units = sum(len(costs.city_units(count_in, configs[c])) for c in runnable)
             confirm_cost(
                 costs.estimate(run_settings, 1, units, True if deep else None), start, "Step 1"
             )
@@ -1376,12 +1395,7 @@ def city_folders() -> list[Path]:
 def city_workbooks() -> list[Path]:
     """Every Sources and answers workbook, newest first (practice ones included)."""
     root = settings.outputs_dir
-    found = [p for p in root.glob("**/cities/*/ASICS_*_Sources.xlsx")]
-    found += [
-        p
-        for pattern in answers_patterns(settings)
-        for p in root.glob(f"**/cities/*/answers/*/{pattern}")
-    ]
+    found = clean_run.find_workbooks(root, answers_patterns(settings))  # never a clean test run's files
     return sorted(
         (
             p
@@ -1477,7 +1491,7 @@ def recheck_page():
     import city_view_page
 
     done = sorted(
-        settings.outputs_dir.glob("**/*re-checked*.xlsx"),
+        clean_run.find_rechecked(settings.outputs_dir),
         key=lambda p: p.stat().st_mtime,
         reverse=True,
     )

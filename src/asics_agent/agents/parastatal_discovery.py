@@ -300,6 +300,8 @@ def build_parastatal_discovery(services: Services):
 
         parastatals = list(known)
         added = []
+        only = set(state.get("only_parastatals") or [])  # a clean test run: the register's agencies only
+        left_out: list[str] = []
         offered: dict[str, list[str]] = {}  # agency id -> the home pages discovery offered for it
         for item in reply.parastatals:
             kind = canonical_type(item.type or "")
@@ -327,13 +329,15 @@ def build_parastatal_discovery(services: Services):
                 match.why_included = match.why_included or candidate.why_included
                 offered[match.id] = [s.url for s in item.candidate_websites]
                 continue
+            if only and candidate.id not in only:  # the run was limited to named agencies: add no others
+                left_out.append(candidate.name)
+                continue
             while any(p.id == candidate.id for p in parastatals):
                 candidate.id += "2"
             parastatals.append(candidate)
             added.append(candidate)
             offered[candidate.id] = [s.url for s in item.candidate_websites]
 
-        only = set(state.get("only_parastatals") or [])
         to_research = [p for p in parastatals if p.include and (not only or p.id in only)]
         to_review = [p for p in parastatals if not p.include]
         issues = [
@@ -369,6 +373,15 @@ def build_parastatal_discovery(services: Services):
                         p.id,
                     )
                 )
+        if left_out:
+            issues.append(
+                _team(
+                    "info",
+                    f"{run.city_name}: this run is limited to the agencies listed in the city register; "
+                    f"the search also found {', '.join(left_out)}, which were not added.",
+                    run.city_name,
+                )
+            )
         names = ", ".join(f"{p.name} ({p.id})" for p in to_research) or "none"
         review = ", ".join(f"{p.name} ({p.id})" for p in to_review)
         issues.append(
