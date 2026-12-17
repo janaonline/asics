@@ -8,6 +8,7 @@
    authority review -> score caps. The results feed the links database.
 """
 
+import dataclasses
 import re
 from pathlib import Path
 from urllib.parse import urlparse
@@ -29,7 +30,11 @@ from asics_agent.agents.common import (
 from asics_agent.agents.state import ParastatalTask, ParastatalTaskOutput
 from asics_agent.categories import agent_for
 from asics_agent.crawl import decide
+from asics_agent.crawl import pages as crawl_pages
+from asics_agent.crawl import promote as site_promote
 from asics_agent.crawl import run as site_crawl
+from asics_agent.crawl.crawler import CrawlConfig
+from asics_agent.crawl.seeds import Seed
 from asics_agent.links import crawl, marks
 from asics_agent.links.accessibility import site_of
 from asics_agent.links.fetch_chain import NOT_RETRIED_NOTE
@@ -539,32 +544,105 @@ def build_links_agent(services: Services):
         )
         return result
 
-    def run_site_crawl(task: ParastatalTask) -> tuple[str, list[Issue]]:
+    def run_site_crawl(
+        task: ParastatalTask,
+        budget: "site_crawl.CrawlBudget",
+        menu_urls: tuple[str, ...] = (),
+        menu_rows: tuple[Source, ...] = (),
+        menu_count: int = 0,
+    ) -> tuple[str, list[Issue], list[Source]]:
         """The site crawl (crawl/): a priority pass, then breadth-first, through the fetch chain, resumable,
-        within its caps. Returns the SITE-CRAWL note for the home page row and the Needs Attention lines."""
+        within its caps and the shared budget. It starts from the pages the menu pass opened (`menu_urls`, read
+        again from the shared cache, never fetched twice). Then the pages worth a row are chosen by rules
+        (crawl/promote.py) and go through the same page check and source assessor as the menu rows.
+        Returns the SITE-CRAWL note for the home page row, the Needs Attention lines and the new rows.
+
+        Scanned PDFs are never sent for model reading from here: the chain gets scan_reading_budget_usd 0, so a
+        scan is recorded in Site Pages as "needs human read" and nothing is queued."""
         settings, p, run = services.settings, task["parastatal"], task["run"]
-        rows = task.get("sources", []) + task.get("known_sources", [])
+        rows = task.get("sources", []) + task.get("known_sources", []) + list(menu_rows)
         own = own_domains(p, rows)
+        own_site = site_of(p.official_website)
+        config = budget.deep_config(CrawlConfig.from_settings(settings))
+        if config is None:
+            note = "the time budget was used by the menu pass"
+            report(p.id, f"Site crawl: not started, {note}")
+            return "", [Issue(phase="links", severity="warning", ref=p.id, message=f"Site crawl: {note}")], []
+        no_scans = dataclasses.replace(settings, scan_reading_budget_usd=0.0)
         fetch = site_crawl.chain_fetcher(
-            settings, services.http, Path(run.cache_dir),
-            official_hosts={site_of(p.official_website)} - {""}, own_hosts=own,
+            no_scans, services.http, Path(run.cache_dir),
+            official_hosts={own_site} - {""}, own_hosts=own,
         )  # fmt: skip
         report(
             p.id,
-            f"Site crawl: starting at {p.official_website} (caps {settings.site_crawl_pages} pages, {settings.site_crawl_minutes:g} min)",
+            f"Site crawl: starting at {p.official_website} (caps {config.pages} pages, {config.minutes:.1f} min left)",
         )
         # only the home page's own site and its sub-domains: another domain an agency uses (a shared platform)
-        # is not crawled as its own until Stage 2b tags it
+        # is not crawled as its own until Stage 2b tags it. No Citation Sheet address is a seed: the team's rows
+        # are never used to steer the crawl; the menu pages are.
         result, db = site_crawl.crawl_agency(
-            settings, run.workspace, p.id, p.official_website, set(), fetch, client=services.http,
-            citation_urls=[s.url for s in rows if s.url],  # human-verified rows included
+            no_scans, run.workspace, p.id, p.official_website, set(), fetch, client=services.http,
+            config=config, citation_urls=[], seeds=[Seed(u, "menu") for u in menu_urls],
         )  # fmt: skip
-        db.close()
         cov = result.coverage
+        # which pages become rows: rules only (crawl/promote.py)
+        threshold = decide.load_decider().threshold
+        done = site_promote.promote(
+            db,
+            rows,
+            own_ok=lambda url: crawl_pages.same_site(url, frozenset({own_site})),
+            threshold=threshold,
+            topic_codes=set(crawl_pages.load_rules().topic_codes),
+            per_target=settings.site_crawl_promote_per_target,
+            per_agency=settings.site_crawl_promote_per_agency,
+        )
+        cov.apply_promotion(
+            menu_count,
+            len(done.promoted),
+            done.eligible,
+            [c.page.url for c in done.cut],
+            [c.page.url for c in done.cut_topic],
+        )
+        db.set("coverage", cov.to_dict())
+        db.close()
         note = cov.note()
         report(p.id, note)
         severity = "info" if cov.complete else "warning"
         issues = [Issue(phase="links", severity=severity, ref=p.id, message=f"Site crawl: {note}")]
+        candidates = [
+            CandidateSource(
+                title=e.page.title or e.page.anchor or urlparse(e.page.url).path.rsplit("/", 1)[-1] or e.page.url,
+                url=e.page.url,
+                source_type="Official Parastatal Website",
+                useful_for=f"[{crawl.CRAWL_PAGE_TAG}] {e.page.title or e.page.anchor or 'page'}: "
+                f"page or document found by the site crawl (depth {e.page.depth})",
+            )
+            for e in done.promoted
+        ]
+        labels = {e.page.url: e.label for e in done.promoted}
+        new_sources: list[Source] = []
+        for _, source, vet_issues in vet_many(
+            services, run, p, candidates,
+            provenance="fetched_page",
+            allowed_urls={c.url for c in candidates},
+            label="Opening the pages the site crawl chose",
+            own_hosts=own,
+        ):  # fmt: skip
+            issues += vet_issues
+            if source:
+                if not source_requirements.tags_of(source) & source_requirements.WEBPAGE_TAGS:
+                    source.useful_for = f"[{crawl.CRAWL_PAGE_TAG}] {source.useful_for}".strip()
+                label = labels.get(source.url, "")
+                if label and label not in (source.notes or ""):
+                    source.notes = f"{source.notes} {label}".strip()
+                new_sources.append(source)
+        if done.cut:
+            issues.append(
+                Issue(phase="links", severity="info", ref=p.id,
+                      message=f"Site crawl: {len(done.cut)} eligible page(s) were not added to the Citation Sheet "
+                              f"(cut by the caps of {settings.site_crawl_promote_per_target} per target and "
+                              f"{settings.site_crawl_promote_per_agency} per agency; see Site Pages, column Promotion)")
+            )  # fmt: skip
         if cov.with_gaps:
             from asics_agent.crawl import corroborate
 
@@ -578,7 +656,7 @@ def build_links_agent(services: Services):
             issues.append(
                 Issue(phase="links", severity="info", ref=p.id,
                       message=f"Site crawl seeds: {cov.seeded.get('queued', 0)} of {cov.seeded.get('offered', 0)} "
-                              f"sitemap and Citation Sheet addresses queued; {cov.routes_found} single-page-app route(s) found")
+                              f"sitemap and menu addresses queued; {cov.routes_found} single-page-app route(s) found")
             )  # fmt: skip
         if cov.failed:
             issues.append(
@@ -606,7 +684,27 @@ def build_links_agent(services: Services):
                     ),
                 )
             )
-        return note, issues
+        if cov.scans_blocking or cov.scans_not_read_low_relevance:
+            issues.append(
+                Issue(
+                    phase="links",
+                    severity="info",
+                    ref=p.id,
+                    message=(
+                        f"Site crawl: {cov.scans_blocking + cov.scans_not_read_low_relevance} scanned PDF(s) were "
+                        "not read (the site crawl never sends scans for model reading); a person must read them "
+                        "(listed in Site Pages)"
+                    ),
+                )
+            )
+        return note, issues, new_sources
+
+    def deep_on(task: ParastatalTask, own: str) -> bool:
+        """Does this run crawl the confirmed website deeply? The run's option first, then the category's
+        `site_crawl`. A proposed website (own == "") is never crawled."""
+        opt = current_options().deep_crawl
+        enabled = services.settings.site_crawl if opt is None else bool(opt)
+        return bool(enabled and services.settings.unit == "parastatal" and own)
 
     def crawl_site(task: ParastatalTask) -> dict:
         """Open the menu links of the agency's confirmed official home page, one level deep, so the
@@ -617,16 +715,18 @@ def build_links_agent(services: Services):
         cap = settings.crawl_max_pages
         proposed = bool(p.official_website) and p.website_status == "proposed"
         own = "" if proposed else site_of(p.official_website)  # a proposed site is never crawled
-        deep_note, deep_issues = "", []
-        if settings.site_crawl and settings.unit == "parastatal" and own:
-            deep_note, deep_issues = run_site_crawl(task)
+        budget = site_crawl.CrawlBudget(settings.site_crawl_pages, settings.site_crawl_minutes)
+        deep = deep_on(task, own)
         if not (settings.required_sources and cap > 0 and settings.unit == "parastatal"):
+            deep_note, deep_issues, deep_sources = "", [], []
+            if deep:  # no menu pass in this run: the site crawl starts from the home page alone
+                deep_note, deep_issues, deep_sources = run_site_crawl(task, budget)
             if not deep_note:
                 return {"issues": deep_issues} if deep_issues else {}
             home = _home_row(task.get("sources", []) + task.get("known_sources", []), own)
             if home is None:
-                return {"issues": deep_issues}
-            return {"sources": [_with_note(home, deep_note)], "issues": deep_issues}
+                return {"issues": deep_issues, "sources": deep_sources}
+            return {"sources": [*deep_sources, _with_note(home, deep_note)], "issues": deep_issues}
 
         def info(message: str, severity="info") -> dict:
             report(p.id, message)
@@ -731,16 +831,24 @@ def build_links_agent(services: Services):
         note = crawl.crawl_note(
             plan, captured=len(plan.selected) - len(dead), failed=failed, ignored=ignored
         )
-        note = (
-            deep_note or note
-        )  # the site crawl, when it ran, decides; the menu links above are its rows
-        home_row = _with_note(home, note)
-        issues += deep_issues
         issues.append(
             Issue(phase="links", severity="info", ref=p.id, message=f"Site crawl: {note}")
         )
+        deep_sources: list[Source] = []
+        if deep:  # after the menu pass: child links and documents, under the one shared budget
+            deep_note, deep_issues, deep_sources = run_site_crawl(
+                task,
+                budget,
+                menu_urls=tuple(link.url for link in plan.selected),
+                menu_rows=tuple(new_sources),
+                menu_count=len(plan.selected),
+            )
+            issues += deep_issues
+            # the site crawl, when it ran, decides; the menu pass's rows are part of what it reports
+            note = deep_note or note
+        home_row = _with_note(home, note)
         report(p.id, note)
-        return {"sources": [*new_sources, home_row], "issues": issues}
+        return {"sources": [*new_sources, *deep_sources, home_row], "issues": issues}
 
     def coverage_report(task: ParastatalTask) -> dict:
         """Needs Attention lines for what the questions still lack after both searches: one line

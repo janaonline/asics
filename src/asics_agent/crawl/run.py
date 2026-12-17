@@ -5,7 +5,11 @@ chain, opens (or resumes) the agency's crawl state in `<workspace>/crawl/<id>.db
 returns its result. Nothing here knows a city, a State, an agency or a domain.
 """
 
+import dataclasses
 import re
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import httpx
@@ -20,8 +24,41 @@ from asics_agent.links.fetch_chain import ChainTools, check_url_staged, norm_key
 
 SITE_PAGES_COLUMNS = (
     "URL", "Title", "Depth", "Page Type", "Format", "Machine-Readable?", "Publication Date", "Upload Date",
-    "Period Covered", "Retrieval Date", "Copy Type", "Tags", "Shared Platform?", "Status", "Note",
+    "Period Covered", "Retrieval Date", "Copy Type", "Tags", "Shared Platform?", "Status", "Note", "Promotion",
 )  # fmt: skip
+
+
+@dataclass
+class CrawlBudget:
+    """One page and time budget for an agency's whole Step 1 crawl: the menu pass and the site crawl share it.
+
+    The menu pages are handed to the site crawl as seeds and read again from the shared cache (no second
+    request), so they count once toward the page cap, which is therefore the total. The time the menu pass
+    used is taken off the minutes the site crawl may use."""
+
+    pages: int
+    minutes: float
+    clock: Callable[[], float] = time.monotonic
+    started: float = field(default=0.0)
+
+    def __post_init__(self) -> None:
+        self.started = self.clock()
+
+    @property
+    def elapsed_minutes(self) -> float:
+        return (self.clock() - self.started) / 60
+
+    @property
+    def minutes_left(self) -> float:
+        return max(0.0, self.minutes - self.elapsed_minutes)
+
+    def deep_config(self, base: CrawlConfig) -> CrawlConfig | None:
+        """The site crawl's caps, never above what is left of the budget; None when no time is left."""
+        if self.minutes_left < 0.1:
+            return None
+        return dataclasses.replace(
+            base, pages=min(base.pages, self.pages), minutes=min(base.minutes, self.minutes_left)
+        )
 
 
 def state_path(workspace: Path | str, parastatal_id: str) -> Path:
@@ -130,7 +167,8 @@ def crawl_agency(
             db.set("sitemap_urls", sitemap_urls)
     sitemap_urls = sitemap_urls or db.get("sitemap_urls", []) or []
     seeds += seeds_mod.citation_seeds(citation_urls or [], all_hosts)
-    crawler_args.setdefault("decider", decide.make_decider(getattr(settings, "link_decider", "rules")))
+    name = getattr(settings, "link_decider", "rules")
+    crawler_args.setdefault("decider", None if name == "off" else decide.make_decider(name))  # off = the old order
     crawler = Crawler(db, home_url, hosts, fetch, cfg, seeds=seeds, **crawler_args)
     result = crawler.run()
     cov = result.coverage
@@ -189,6 +227,6 @@ def site_page_rows(
         out.append([
             p.url, p.title or p.anchor, p.depth, types, p.fmt, p.machine_readable or ("yes" if p.fmt == "HTML" else ""),
             p.pub_date, p.upload_date, p.period, p.retrieved, p.copy_type, p.tags,
-            "yes" if p.host in shared_hosts else "", p.status, note,
+            "yes" if p.host in shared_hosts else "", p.status, note, p.promotion,
         ])  # fmt: skip
     return out

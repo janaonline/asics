@@ -10,7 +10,7 @@ Order of work. Every link is typed from its words and address (pages.py, data/pr
 home page goes first. The priority pass opens every menu link and every link typed as a priority page
 (RTI s.4 disclosures, finance and budget, services, grievance, board and officers, rules and Acts) up to its
 own page budget. Then everything else, most relevant first and shallowest first, down to the depth cap.
-Only readable pages count against the page cap. A scan is queued for scan reading and not counted; a
+Only readable pages count against the page cap. A scan is not counted and is listed as "needs human read" (Step 1 gives the crawl no scan-reading budget, so nothing is queued for a model); a
 failure is retried once after the rest of the queue. The crawl stops when the queue is empty, when the last
 `saturation` pages fetched (all less relevant than a topic link) added no topic page, or when a safety cap
 is hit. coverage.evaluate then says COMPLETE or INCOMPLETE and why.
@@ -297,6 +297,7 @@ class Crawler:
             return
         typed = link.typed
         decision = self._decide(link)
+        raw = self.decider.decide(link, self.qctx, decide.SiteContext()) if decision is not None else None
         never = decision is not None and decision.score < 0
         prio_types = {t.code for t in self.rules.types if t.priority}
         matched = decision is not None and decision.score >= self.decider.threshold
@@ -325,6 +326,10 @@ class Crawler:
             non_english=int(typed.non_english),
             via=typed.via,
             seq=self.db.next_seq(),
+            decision_score=decision.score if decision is not None else 0.0,
+            decision_raw=raw.score if raw is not None else 0.0,
+            decision_target=(raw.target or decision.target) if decision is not None else "",
+            decision_reason=raw.reason if raw is not None else "",
         )
         if unread:
             page.status = state.UNSUPPORTED
@@ -351,9 +356,9 @@ class Crawler:
                 page = self.db.page(norm_key(sd.url))
                 if page is not None:
                     fields = {"seed": sd.how}
-                    if sd.how == "citation sheet" and page.phase != 0:
+                    if sd.how in ("citation sheet", "menu") and page.phase != 0:
                         fields["phase"] = (
-                            0  # a page people already cited is read in the priority pass
+                            0  # a page already cited, or opened by the menu crawl, is read in the priority pass
                         )
                     self.db.update(page.key, **fields)
                     planted += 1
@@ -466,7 +471,7 @@ class Crawler:
                 status=state.SCAN,
                 fmt="scanned PDF",
                 machine_readable="no",
-                detail=f"scan not fully read ({copy})",
+                detail=f"not read: needs human read (a scan, not fully read: {copy})",
                 **updates,
             )
             return
@@ -504,7 +509,7 @@ class Crawler:
                 fmt="scanned PDF",
                 machine_readable="no",
                 fail="scan",
-                detail="a scanned PDF: queued for scan reading, not read yet",
+                detail="not read: needs human read (a scanned PDF; the site crawl does not send scans for reading)",
                 **updates,
             )
         elif fail == "too_short":

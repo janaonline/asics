@@ -79,6 +79,10 @@ class Settings:
         30  # this many topic-free pages in a row = the topic pages are all found
     )
     site_crawl_host_requests: int = 1200  # requests to one host in one crawl, retries included
+    # Which pages the site crawl read become Citation Sheet rows (crawl/promote.py): at most this many per target
+    # (rows already there for a target count) and this many per agency, on top of the menu rows.
+    site_crawl_promote_per_target: int = 5
+    site_crawl_promote_per_agency: int = 40
     # Which link decider ranks the links of a site crawl (crawl/decide.py). Only "rules" exists now; "model"
     # fails with a clear message. It changes nothing while site_crawl is off.
     link_decider: str = "rules"

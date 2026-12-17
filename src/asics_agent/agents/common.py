@@ -317,7 +317,7 @@ def focus_on_selected(issues: list[Issue], questions: dict, selected: set[str]) 
     return result
 
 
-_ORIGIN_LABEL = re.compile(r"crawl: menu, rank \d+, target [\w-]+\.")
+_ORIGIN_LABEL = re.compile(r"crawl: (?:menu|site), (?:depth \d+, )?rank \d+, target [\w:-]+\.")
 
 
 def dedupe_sources(sources: list[Source]) -> list[Source]:

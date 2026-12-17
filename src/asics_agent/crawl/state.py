@@ -17,7 +17,7 @@ from pathlib import Path
 QUEUED = "queued"
 DONE = "done"  # read: text saved
 FAILED = "failed"  # could not be opened (the reason is in `fail`)
-SCAN = "scan"  # a scanned PDF: queued for scan reading, not read yet
+SCAN = "scan"  # a scanned PDF: not read, "needs human read" (the site crawl never sends scans for model reading)
 UNSUPPORTED = "unsupported"  # old Excel/Word, archives ...: recorded, "not read: needs human read"
 GATED = "gated"  # a captcha or login page stands in front of it: a person must open it
 THIN = "thin"  # opened, but under the readable-text minimum (an index or image page)
@@ -29,6 +29,7 @@ COLUMNS = (
     "rel", "status", "fail", "detail", "title", "words", "fmt", "machine_readable", "copy_type",
     "content_path", "snapshot_path", "final_url", "page_types", "topic", "attempts", "seq",
     "pub_date", "upload_date", "period", "retrieved", "non_english", "via", "tags", "tag_source", "seconds", "stages", "parent_types", "seed",
+    "decision_score", "decision_raw", "decision_target", "decision_reason", "promoted_rank", "promotion",
 )  # fmt: skip
 
 SCHEMA = """
@@ -43,7 +44,9 @@ CREATE TABLE IF NOT EXISTS pages (
   pub_date TEXT DEFAULT '', upload_date TEXT DEFAULT '', period TEXT DEFAULT '',
   retrieved TEXT DEFAULT '', non_english INTEGER DEFAULT 0, via TEXT DEFAULT '',
   tags TEXT DEFAULT '', tag_source TEXT DEFAULT '', seconds REAL DEFAULT 0, stages TEXT DEFAULT '',
-  parent_types TEXT DEFAULT '', seed TEXT DEFAULT ''
+  parent_types TEXT DEFAULT '', seed TEXT DEFAULT '',
+  decision_score REAL DEFAULT 0, decision_raw REAL DEFAULT 0, decision_target TEXT DEFAULT '',
+  decision_reason TEXT DEFAULT '', promoted_rank INTEGER DEFAULT 0, promotion TEXT DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS pages_status ON pages(status);
 CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
@@ -89,7 +92,17 @@ class Page:
     seconds: float = 0.0  # time spent fetching it, retries and fallbacks included
     stages: str = ""  # what each stage of the fetch chain did
     parent_types: str = ""  # the page types of the page that linked to it
-    seed: str = ""  # how the page was first found: "" (a link), "sitemap", "robots", "citation sheet", "search"
+    seed: str = ""  # how the page was first found: "" (a link), "sitemap", "robots", "menu", "search"
+    # The link decision hook (crawl/decide.py), recorded when the link was queued. decision_score includes the
+    # repeat penalty (queue order); decision_raw is the same link scored with nothing taken yet; a score below 0 is
+    # a never-fetch link; decision_target "" = no target matched.
+    decision_score: float = 0.0
+    decision_raw: float = 0.0
+    decision_target: str = ""
+    decision_reason: str = ""
+    # Promotion to the Citation Sheet (crawl/promote.py): the rank when promoted (0 = not), and the outcome text
+    promoted_rank: int = 0
+    promotion: str = ""
 
     @property
     def types(self) -> list[str]:
@@ -112,6 +125,12 @@ class CrawlState:
                 ("stages", "TEXT DEFAULT ''"),
                 ("parent_types", "TEXT DEFAULT ''"),
                 ("seed", "TEXT DEFAULT ''"),
+                ("decision_score", "REAL DEFAULT 0"),
+                ("decision_raw", "REAL DEFAULT 0"),
+                ("decision_target", "TEXT DEFAULT ''"),
+                ("decision_reason", "TEXT DEFAULT ''"),
+                ("promoted_rank", "INTEGER DEFAULT 0"),
+                ("promotion", "TEXT DEFAULT ''"),
             ):  # a state file written by an earlier version gets the new columns
                 if column not in have:
                     self._db.execute(f"ALTER TABLE pages ADD COLUMN {column} {ddl}")

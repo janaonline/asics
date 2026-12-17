@@ -21,6 +21,10 @@ class RunOptions:
     # human-verified rows and shared-law rows) nor the pages saved by hand in evidence/manual. Step 1 then starts as
     # if the city were new, so the result shows what the app finds on its own.
     ignore_team_links: bool = False
+    # Step 1: crawl each CONFIRMED website deeply (crawl/, child links and documents) after the menu pass and add
+    # the best pages to the Citation Sheet. None = what the category's `site_crawl` setting says (off for Parastatal);
+    # True/False overrides it for this run, so one city can be tried without changing the category file.
+    deep_crawl: bool | None = None
 
 
 _DEFAULT = RunOptions()  # for work outside a graph run, e.g. Step 3 from the command line

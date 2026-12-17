@@ -25,7 +25,7 @@ MAX_SITEMAPS = 6
 @dataclass(frozen=True)
 class Seed:
     url: str
-    how: str  # "sitemap" | "robots" | "citation sheet"
+    how: str  # "sitemap" | "robots" | "citation sheet" | "menu" (a page the menu crawl opened)
 
 
 def _loc(xml: str) -> list[str]:

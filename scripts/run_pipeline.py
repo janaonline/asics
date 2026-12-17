@@ -168,6 +168,13 @@ def main() -> None:
         help="Step 1, for measuring only: do not read the city's Sources workbook or evidence/manual "
         "(set ASICS_OUTPUTS_DIR to a scratch folder first)",
     )
+    tuning.add_argument(
+        "--deep-crawl",
+        action="store_true",
+        help="Step 1: also crawl each confirmed official website deeply (child links, PDF, xlsx, docx) after "
+        "the menu pass and add the best pages to the Citation Sheet. Slower and costs more (one assessor "
+        "call per page added, at most the per-agency cap). Scans are never sent for model reading.",
+    )
     args = parser.parse_args()
 
     settings = get_settings()
@@ -223,6 +230,7 @@ def main() -> None:
             max_tool_calls=args.max_tool_calls,
             full_refresh=args.full_refresh,
             ignore_team_links=args.ignore_team_links,
+            deep_crawl=True if args.deep_crawl else None,
         ),
     )
     batch.start()

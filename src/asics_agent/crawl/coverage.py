@@ -76,6 +76,9 @@ class Coverage:
     corroboration: dict[str, dict] = field(default_factory=dict)
     seeded: dict[str, int] = field(default_factory=dict)  # {"offered": n, "queued": n}
     routes_found: int = 0  # single-page-app (#/) routes found after rendering
+    # promotion to the Citation Sheet (crawl/promote.py); None = promotion has not run
+    promoted: dict | None = None  # {"menu": rows from the menu crawl, "deep": rows promoted, "eligible": n, "cut": n}
+    cut_topic: list[str] = field(default_factory=list)  # topic-type pages read but not made a row (a cap cut them)
 
     @property
     def complete(self) -> bool:
@@ -98,6 +101,27 @@ class Coverage:
     def uncorroborated(self) -> list[str]:
         return [c for c in self.priority_missing if c not in self.corroborated]
 
+    def apply_promotion(self, menu_rows: int, deep_rows: int, eligible: int, cut: list[str], cut_topic: list[str]) -> None:
+        """Record what became a Citation Sheet row. A crawl is not complete while a topic page it read is not
+        a row: the zero gate trusts "complete" to mean the sheet holds what the site has."""
+        self.promoted = {"menu": menu_rows, "deep": deep_rows, "eligible": eligible, "cut": len(cut)}
+        self.cut_topic = list(cut_topic)
+        if cut_topic:
+            self.reasons.insert(0,
+                f"{len(cut_topic)} topic page(s) were read but not added to the Citation Sheet (cut by the "
+                f"promotion caps), for example {', '.join(cut_topic[:2])}"
+            )
+            self.status = INCOMPLETE
+
+    def _promo(self) -> str:
+        if not self.promoted:
+            return ""
+        p = self.promoted
+        return (
+            f", {p['menu'] + p['deep']} added to the Citation Sheet (menu {p['menu']} + site {p['deep']}; "
+            f"{p['cut']} eligible pages cut by a cap)"
+        )
+
     def to_dict(self) -> dict:
         return asdict(self)
 
@@ -115,7 +139,7 @@ class Coverage:
         if self.with_gaps:
             return (
                 f"SITE-CRAWL: complete with gaps, {self.readable} pages read in {self.seconds / 60:.1f} min "
-                f"({self.stop_reason}), every topic page resolved; not found: {', '.join(self.priority_missing)}; "
+                f"({self.stop_reason}){self._promo()}, every topic page resolved; not found: {', '.join(self.priority_missing)}; "
                 f"corroborated: {', '.join(self.corroborated) or 'none'}. "
                 f"Priority pages found: {found}. A question that needs a page type that is not corroborated "
                 f"stays held."
@@ -123,7 +147,7 @@ class Coverage:
         if self.complete:
             return (
                 f"SITE-CRAWL: complete, {self.readable} pages read in {self.seconds / 60:.1f} min "
-                f"({self.stop_reason}), every topic page resolved, {self.unvisited} low-relevance pages "
+                f"({self.stop_reason}){self._promo()}, every topic page resolved, {self.unvisited} low-relevance pages "
                 f"not visited, {len(self.failed)} failed or skipped (listed in Site Pages). "
                 f"Priority pages found: {found}{missing}."
             )
@@ -131,7 +155,7 @@ class Coverage:
         if self.gated:
             why += f"; {len(self.gated)} page(s) gated (captcha or login), a person must open them"
         return (
-            f"SITE-CRAWL: incomplete, {self.readable} pages read in {self.seconds / 60:.1f} min: {why}. "
+            f"SITE-CRAWL: incomplete, {self.readable} pages read in {self.seconds / 60:.1f} min{self._promo()}: {why}. "
             f"Priority pages found: {found}{missing}."
         )
 

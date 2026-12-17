@@ -32,7 +32,9 @@ default, or `lenient`): strict makes any menu link that did not open an incomple
 ignores a dead link whose text and address name no topic word. To switch, edit the word in the
 category file, save, and restart the app.
 
-**`link_decider`** (`rules` by default, or `off`): `rules` ranks the menu links by the link decision hook (Efficient Search Framework words; a generic word such as Policy or Contact counts only next to a specific word, a year or the agency's name). `off` restores the old ranking (topic words, then page order) exactly. Each crawled row's Notes ends with `crawl: menu, rank N, target X`.
+**`link_decider`** (`rules` by default, or `off`): `rules` ranks the menu links by the link decision hook (Efficient Search Framework words; a generic word such as Policy or Contact counts only next to a specific word, a year or the agency's name). `off` restores the old ranking (topic words, then page order) exactly. Each crawled row's Notes ends with `crawl: menu, rank N, target X.`
+
+**Deep site crawl** (`site_crawl`, off here; switch it on for one run with the Step 1 checkbox "Also crawl each confirmed website deeply" or `--deep-crawl`): after the menu pass the crawler follows child links and documents (PDF, Excel, Word), and the best pages (rules only, no model) become Citation Sheet rows labelled `crawl: site, depth N, rank N, target X.` The caps are settings: `site_crawl_pages` 150 and `site_crawl_minutes` 12 (shared with the menu pass), `site_crawl_promote_per_target` 5, `site_crawl_promote_per_agency` 40. Each added row costs one source-assessor call (about $0.03). Only a confirmed website is crawled. Scanned PDFs are never sent for model reading; the Site Pages sheet lists them as "needs human read", and its Promotion column says "cut by cap" with target, raw score and rank for an eligible page that did not fit.
 
 **`staged_fetch`** (`on` or `off`, default `on`): a link the plain check cannot open is tried again
 (its http/https and www forms), then in a headless Chromium browser (pages drawn by JavaScript;

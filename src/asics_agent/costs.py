@@ -215,14 +215,43 @@ def plural(n: int, unit: str) -> str:
     return f"{n} {unit if n == 1 else ('agencies' if unit == 'agency' else unit + 's')}"
 
 
-def estimate(settings, step: int, work: int) -> Estimate:
+def estimate(settings, step: int, work: int, deep_crawl: bool | None = None) -> Estimate:
+    """`deep_crawl`: this run's option (None = the category's `site_crawl` setting)."""
     usd, basis, first = rate(settings, step, getattr(settings, "category", ""))
     title = getattr(settings, "category_title", "") or getattr(settings, "category", "")
     line = (
         f"Step {step} · {title}: {plural(work, UNITS[step])} × ${usd:.3f} = "
         f"${usd * work:,.2f} ({basis})"
     )
-    return Estimate(usd * work, [line], first, scan_allowance(settings, step, title))
+    extra = deep_crawl_lines(settings, step, work, deep_crawl, title) or scan_allowance(settings, step, title)
+    return Estimate(usd * work, [line], first, extra)
+
+
+# What one source-assessor call cost in the 15 Dec 2026 baseline Step 1 run (14 calls, US$0.3806 in all)
+ASSESSOR_USD_PER_PAGE = 0.027
+
+
+def deep_crawl_lines(settings, step: int, work: int, deep: bool | None, title: str = "") -> list[str]:
+    """The lines about the deep site crawl of Step 1 (ceiling, not in the total) and the scan rule. [] when it is off.
+    Every page the site crawl adds to the Citation Sheet is one source-assessor call, so the per-agency cap is the
+    ceiling; only confirmed websites are crawled, so the real figure is usually lower."""
+    on = getattr(settings, "site_crawl", False) if deep is None else deep
+    if step != 1 or not on:
+        return []
+    cap = int(getattr(settings, "site_crawl_promote_per_agency", 40))
+    ceiling = work * cap * ASSESSOR_USD_PER_PAGE
+    lines = [
+        f"Step 1 · {title}: plus up to {cap} deep pages per agency × ${ASSESSOR_USD_PER_PAGE:.3f} per page "
+        f"(one source-assessor call each) = up to ${ceiling:,.2f} for {plural(work, UNITS[1])}, only confirmed "
+        "websites are crawled. Not included in the total above."
+    ]
+    menu_scans = scan_allowance(settings, step, title)
+    lines.append(
+        "The deep site crawl never sends scanned PDFs for Claude to read: they stay in Site Pages as "
+        "'needs human read'."
+        + (" The scan reading budget below applies to the menu pass only." if menu_scans else "")
+    )
+    return lines + menu_scans
 
 
 def scan_allowance(settings, step: int, title: str = "") -> list[str]:

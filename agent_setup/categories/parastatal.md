@@ -50,13 +50,23 @@ site_crawl: off
 # link decision hook (src/asics_agent/crawl/decide.py, words from the Efficient Search Framework), off = the
 # old ranking (topic words, then page order), exactly as before. Change the word, save, restart the app.
 link_decider: rules
-site_crawl_pages: 250
-site_crawl_minutes: 15
-site_crawl_attempts: 600
+site_crawl_pages: 150
+site_crawl_minutes: 12
+site_crawl_attempts: 400
 site_crawl_depth: 3
 site_crawl_priority_pages: 40
 site_crawl_saturation: 30
 site_crawl_host_requests: 1200
+# Which pages the site crawl read become Citation Sheet rows (crawl/promote.py, rules only, no model): at most
+# this many per target (rows already there for a target count against it, so 15 RTI pages cannot push out
+# Finance) and this many per agency, on top of the menu rows. Every row costs one source-assessor call. The
+# Site Pages sheet says "cut by cap" for an eligible page that did not fit. The site crawl never sends scanned
+# PDFs for model reading: scans and old Office files stay on Site Pages as "needs human read".
+# site_crawl_pages and site_crawl_minutes are shared with the menu pass (the menu pages count once; the time the
+# menu pass used is taken off). To crawl one city only, tick "Also crawl each confirmed website deeply" in the
+# Step 1 run controls (or --deep-crawl); site_crawl itself stays off here.
+site_crawl_promote_per_target: 5
+site_crawl_promote_per_agency: 40
 # The staged fetch for a link the plain check cannot open: retries and the http/https/www forms, then a
 # headless Chromium render (JavaScript pages, certificate errors on official hosts), then the Wayback
 # Machine for a 404, a 5xx or a site that cannot be reached. Every copy is marked in the Citation Sheet's

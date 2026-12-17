@@ -381,6 +381,14 @@ def plan_page():
             "websites and verified sources, and only questions with no verified source are "
             "searched. On: search again for agencies and every question.",
         )
+        deep_crawl = st.toggle(
+            "In Step 1, also crawl each confirmed website deeply",
+            value=False,
+            help="Slower and costs more: after the menu pass, the site crawl reads child links and "
+            "documents (PDF, Excel, Word) and the best pages become Citation Sheet rows (up to 40 "
+            "per agency, one source-assessor call each, about $0.03 per page). Only a confirmed "
+            "website is crawled. Scanned PDFs are never sent for model reading.",
+        )
     stage_count = len(categories) * len(steps)
     gaps = []
     if 2 in steps and 1 not in steps:
@@ -419,7 +427,7 @@ def plan_page():
             practice=practice,
             review_parastatals=review_parastatals,
             pause_after_sources=pause,
-            options=RunOptions(full_refresh=full_refresh),
+            options=RunOptions(full_refresh=full_refresh, deep_crawl=True if deep_crawl else None),
         ).start()
         st.switch_page(PAGES["run"])
 
@@ -427,10 +435,12 @@ def plan_page():
         if practice:
             start()
         else:
-            confirm_cost(plan_estimate(categories, [configs[c] for c in cities], steps), start)
+            confirm_cost(
+                plan_estimate(categories, [configs[c] for c in cities], steps, deep_crawl), start
+            )
 
 
-def plan_estimate(categories: list[str], cities: list, steps) -> "costs.Estimate":
+def plan_estimate(categories: list[str], cities: list, steps, deep_crawl=None) -> "costs.Estimate":
     """What a Run steps run will probably cost: each category's steps for every city."""
     parts = []
     for name in categories:
@@ -439,7 +449,9 @@ def plan_estimate(categories: list[str], cities: list, steps) -> "costs.Estimate
         units = sum(len(costs.city_units(vs, city)) for city in cities)
         answers = sum(costs.planned_answers(vs, city, questions) for city in cities)
         for step in sorted(steps):
-            parts.append(costs.estimate(vs, step, units if step == 1 else answers))
+            parts.append(
+                costs.estimate(vs, step, units if step == 1 else answers, True if deep_crawl else None)
+            )
     return costs.combine(parts)
 
 
@@ -637,12 +649,20 @@ def start_page(action: str):
                 "questions that have no verified source. That costs much less. Tick this to "
                 "search again for everything.",
             )
+            deep = action == "sources" and st.checkbox(
+                "Also crawl each confirmed website deeply",
+                help="Slower and costs more: after the menu pass, the site crawl reads child links and "
+                "documents (PDF, Excel, Word) and the best pages become Citation Sheet rows (up to 40 "
+                "per agency, one source-assessor call each, about $0.03 per page). Only a confirmed "
+                "website is crawled. Scanned PDFs are never sent for model reading.",
+            )
             options = RunOptions(
                 model=None if model.startswith("(") else model,
                 effort=None if effort.startswith("(") else effort,
                 web_search_max_uses=int(searches) or None,
                 full_refresh=refresh,
                 ignore_team_links=ignore_team,
+                deep_crawl=True if deep else None,
             )
     wanted = {w.strip() for w in only.split(",") if w.strip()} if only else set()
     runnable = [c for c in chosen_cities if c not in blocked_cities]
@@ -716,7 +736,9 @@ def start_page(action: str):
             start()
         elif action == "sources":
             units = sum(len(costs.city_units(run_settings, configs[c])) for c in runnable)
-            confirm_cost(costs.estimate(run_settings, 1, units), start, "Step 1")
+            confirm_cost(
+                costs.estimate(run_settings, 1, units, True if deep else None), start, "Step 1"
+            )
         else:
             confirm_cost(costs.estimate(run_settings, 2, total), start, "Step 2")
 

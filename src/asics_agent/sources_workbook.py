@@ -447,7 +447,7 @@ def _write_site_pages(wb, workspace: Path) -> None:
     names = ["Parastatal", *crawl_run.SITE_PAGES_COLUMNS]
     columns = [(n, []) for n in names]
     ws = _new_sheet(
-        wb, SITE_PAGES_SHEET, columns, {"URL": 55, "Title": 40, "Page Type": 28, "Note": 50}
+        wb, SITE_PAGES_SHEET, columns, {"URL": 55, "Title": 40, "Page Type": 28, "Note": 50, "Promotion": 50}
     )
     _write_rows(
         ws,

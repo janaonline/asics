@@ -354,6 +354,12 @@ def build_sources_graph(
                     "Clean run (team links ignored)",
                     "Yes" if current_options().ignore_team_links else "No",
                 ),
+                (
+                    "Deep site crawl",
+                    "Yes (this run)" if current_options().deep_crawl else (
+                        "Yes (category setting)" if services.settings.site_crawl else "No"
+                    ),
+                ),
                 ("Team rows in the Citation Sheet", str(team_row_count(sources))),
             ],
         )
@@ -367,6 +373,11 @@ def build_sources_graph(
                 "undated_law_policy": services.settings.undated_law_policy,
                 "parastatals": [p.model_dump() for p in site_parastatals],
                 "ignore_team_links": current_options().ignore_team_links,
+                "deep_crawl": bool(
+                    services.settings.site_crawl
+                    if current_options().deep_crawl is None
+                    else current_options().deep_crawl
+                ),
                 "team_rows": team_row_count(sources),
                 "counts": {
                     "sources": len(sources),
