@@ -30,6 +30,7 @@ COLUMNS = (
     "content_path", "snapshot_path", "final_url", "page_types", "topic", "attempts", "seq",
     "pub_date", "upload_date", "period", "retrieved", "non_english", "via", "tags", "tag_source", "seconds", "stages", "parent_types", "seed",
     "decision_score", "decision_raw", "decision_target", "decision_reason", "promoted_rank", "promotion",
+    "pager", "pager_root", "pager_open", "pager_cut",
 )  # fmt: skip
 
 SCHEMA = """
@@ -46,7 +47,8 @@ CREATE TABLE IF NOT EXISTS pages (
   tags TEXT DEFAULT '', tag_source TEXT DEFAULT '', seconds REAL DEFAULT 0, stages TEXT DEFAULT '',
   parent_types TEXT DEFAULT '', seed TEXT DEFAULT '',
   decision_score REAL DEFAULT 0, decision_raw REAL DEFAULT 0, decision_target TEXT DEFAULT '',
-  decision_reason TEXT DEFAULT '', promoted_rank INTEGER DEFAULT 0, promotion TEXT DEFAULT ''
+  decision_reason TEXT DEFAULT '', promoted_rank INTEGER DEFAULT 0, promotion TEXT DEFAULT '',
+  pager TEXT DEFAULT '', pager_root TEXT DEFAULT '', pager_open INTEGER DEFAULT 0, pager_cut INTEGER DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS pages_status ON pages(status);
 CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
@@ -103,6 +105,14 @@ class Page:
     # Promotion to the Citation Sheet (crawl/promote.py): the rank when promoted (0 = not), and the outcome text
     promoted_rank: int = 0
     promotion: str = ""
+    # Pagination (crawl/pages.py find_pagers): the kinds of pager the page's HTML showed ("next", "numbered",
+    # "load-more", "view-all-js", "client-side"); pager_root = the key of the first page of the list when this
+    # page was reached along a pager chain ("" for any other page); pager_open = 1 when something seen was not
+    # (or could not be) followed; pager_cut = pager links left out by the per-list or per-agency cap.
+    pager: str = ""
+    pager_root: str = ""
+    pager_open: int = 0
+    pager_cut: int = 0
 
     @property
     def types(self) -> list[str]:
@@ -131,6 +141,10 @@ class CrawlState:
                 ("decision_reason", "TEXT DEFAULT ''"),
                 ("promoted_rank", "INTEGER DEFAULT 0"),
                 ("promotion", "TEXT DEFAULT ''"),
+                ("pager", "TEXT DEFAULT ''"),
+                ("pager_root", "TEXT DEFAULT ''"),
+                ("pager_open", "INTEGER DEFAULT 0"),
+                ("pager_cut", "INTEGER DEFAULT 0"),
             ):  # a state file written by an earlier version gets the new columns
                 if column not in have:
                     self._db.execute(f"ALTER TABLE pages ADD COLUMN {column} {ddl}")

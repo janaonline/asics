@@ -57,6 +57,14 @@ site_crawl_depth: 3
 site_crawl_priority_pages: 40
 site_crawl_saturation: 30
 site_crawl_host_requests: 1200
+# Pagination on a list page (Next, numbered pages, ?page=N, /page/N, PageIndex=N): the site crawl follows the
+# pager's links up to this many pages per list and this many per agency (they count in the page and time
+# budget above; the depth does not grow along a pager chain). A Load More button is seen but not clicked, and a
+# pager cut by a cap is not fully followed: either one on a topic page makes the crawl INCOMPLETE and names the
+# list in the SITE-CRAWL note and in Site Pages, column Pagination. A table paged on screen (DataTables, all
+# rows already in the page) is not a pager.
+site_crawl_pager_per_list: 10
+site_crawl_pager_per_agency: 30
 # Which pages the site crawl read become Citation Sheet rows (crawl/promote.py, rules only, no model): at most
 # this many per target (rows already there for a target count against it, so 15 RTI pages cannot push out
 # Finance) and this many per agency, on top of the menu rows. Every row costs one source-assessor call. The

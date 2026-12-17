@@ -658,6 +658,14 @@ def build_links_agent(services: Services):
                       message=f"Site crawl seeds: {cov.seeded.get('queued', 0)} of {cov.seeded.get('offered', 0)} "
                               f"sitemap and menu addresses queued; {cov.routes_found} single-page-app route(s) found")
             )  # fmt: skip
+        if cov.pager_open or cov.pager_listed:
+            issues.append(
+                Issue(phase="links", severity="warning" if cov.pager_open else "info", ref=p.id,
+                      message=f"Site crawl: {cov.pagers.get('open', 0)} list page(s) show pagination or a Load More that "
+                              f"was not fully followed ({cov.pagers.get('blocking', 0)} on a topic, which keeps the crawl "
+                              f"incomplete): {', '.join([*cov.pager_open, *cov.pager_listed][:4])}. Open the list in a "
+                              f"browser and add the missing documents by hand (Site Pages, column Pagination).")
+            )  # fmt: skip
         if cov.failed:
             issues.append(
                 Issue(phase="links", severity="info", ref=p.id,

@@ -79,6 +79,9 @@ class Settings:
         30  # this many topic-free pages in a row = the topic pages are all found
     )
     site_crawl_host_requests: int = 1200  # requests to one host in one crawl, retries included
+    # Pagination (crawl/pages.py find_pagers): pages followed along one list's pager, and in all per agency.
+    site_crawl_pager_per_list: int = 10
+    site_crawl_pager_per_agency: int = 30
     # Which pages the site crawl read become Citation Sheet rows (crawl/promote.py): at most this many per target
     # (rows already there for a target count) and this many per agency, on top of the menu rows.
     site_crawl_promote_per_target: int = 5

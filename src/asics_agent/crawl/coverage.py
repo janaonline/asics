@@ -78,6 +78,12 @@ class Coverage:
     routes_found: int = 0  # single-page-app (#/) routes found after rendering
     # promotion to the Citation Sheet (crawl/promote.py); None = promotion has not run
     promoted: dict | None = None  # {"menu": rows from the menu crawl, "deep": rows promoted, "eligible": n, "cut": n}
+    # pagination (crawl/pages.py find_pagers): {"lists": pages showing a pager, "followed": pager pages read,
+    # "open": lists with something seen and not fully followed, "blocking": of those, on a topic page,
+    # "client_side": tables paged on screen (all rows already in the page)}
+    pagers: dict[str, int] = field(default_factory=dict)
+    pager_open: list[str] = field(default_factory=list)  # "url (why)": blocks when on a topic page
+    pager_listed: list[str] = field(default_factory=list)  # open, but not on a topic page: listed, no block
     cut_topic: list[str] = field(default_factory=list)  # topic-type pages read but not made a row (a cap cut them)
 
     @property
@@ -122,6 +128,12 @@ class Coverage:
             f"{p['cut']} eligible pages cut by a cap)"
         )
 
+    def _pager_text(self) -> str:
+        p = self.pagers or {}
+        if not p.get("followed") and not p.get("open"):
+            return ""
+        return f", pagination: {p.get('followed', 0)} extra list page(s) read, {p.get('open', 0)} list(s) not fully followed"
+
     def to_dict(self) -> dict:
         return asdict(self)
 
@@ -147,7 +159,7 @@ class Coverage:
         if self.complete:
             return (
                 f"SITE-CRAWL: complete, {self.readable} pages read in {self.seconds / 60:.1f} min "
-                f"({self.stop_reason}){self._promo()}, every topic page resolved, {self.unvisited} low-relevance pages "
+                f"({self.stop_reason}){self._promo()}{self._pager_text()}, every topic page resolved, {self.unvisited} low-relevance pages "
                 f"not visited, {len(self.failed)} failed or skipped (listed in Site Pages). "
                 f"Priority pages found: {found}{missing}."
             )
@@ -155,7 +167,7 @@ class Coverage:
         if self.gated:
             why += f"; {len(self.gated)} page(s) gated (captcha or login), a person must open them"
         return (
-            f"SITE-CRAWL: incomplete, {self.readable} pages read in {self.seconds / 60:.1f} min{self._promo()}: {why}. "
+            f"SITE-CRAWL: incomplete, {self.readable} pages read in {self.seconds / 60:.1f} min{self._promo()}{self._pager_text()}: {why}. "
             f"Priority pages found: {found}{missing}."
         )
 
@@ -190,6 +202,38 @@ def _blocks(page: Page, topic_codes: set[str], lenient: bool) -> str:
     if s == state.QUEUED:
         return "not fetched yet" if topic else ""
     return ""
+
+
+def pager_why(p: Page) -> str:
+    """Why a page's pagination is open: what was seen and not followed."""
+    kinds = {k for k in p.pager.split(",") if k}
+    bits = []
+    if p.pager_cut:
+        bits.append(f"{p.pager_cut} more page link(s) beyond the pager cap")
+    if "load-more" in kinds:
+        bits.append("a Load More that was seen but not clicked")
+    if "view-all-js" in kinds:
+        bits.append("a View all button with no address")
+    if not bits:
+        bits.append("a pager with no link to follow")
+    return ", ".join(bits)
+
+
+def pagination_cell(p: Page, children: dict[str, int]) -> str:
+    """The Site Pages "Pagination" cell of one page."""
+    kinds = [k for k in p.pager.split(",") if k]
+    if p.pager_root and not kinds:
+        return "page of a list (reached by its pager)"
+    if not kinds:
+        return ""
+    followed = children.get(p.pager_root or p.key, 0)
+    head = ", ".join(kinds)
+    if kinds == ["client-side"]:
+        return "table paged on screen: all rows are in the page, nothing to follow"
+    if p.pager_open:
+        return f"{head}: OPEN, {pager_why(p)}; {followed} list page(s) followed"
+    tail = f"followed to its end ({followed} list page(s) read)" if followed else "nothing more to follow"
+    return f"{head}: {tail}"
 
 
 def evaluate(
@@ -258,6 +302,30 @@ def evaluate(
             else:
                 cov.non_english_unclassified += 1
 
+    lists = followed = client = 0
+    for p in allp:
+        if p.pager_root and p.status == state.DONE:
+            followed += 1
+        if p.status != state.DONE or not p.pager:
+            continue
+        kinds = {k for k in p.pager.split(",") if k}
+        if kinds == {"client-side"}:
+            client += 1
+            continue
+        lists += 1
+        if not p.pager_open:
+            continue
+        types = set(p.types) | {t for t in p.link_types.split(",") if t}
+        on_topic = bool(types & topic_codes) or bool(set(p.parent_types.split(",")) & topic_codes)
+        (cov.pager_open if on_topic else cov.pager_listed).append(f"{p.url} ({pager_why(p)})")
+    cov.pagers = {
+        "lists": lists,
+        "followed": followed,
+        "open": len(cov.pager_open) + len(cov.pager_listed),
+        "blocking": len(cov.pager_open),
+        "client_side": client,
+    }
+
     for t in rules.types:
         if t.priority:
             n = sum(p.status == state.DONE and t.code in p.types for p in allp)
@@ -271,6 +339,11 @@ def evaluate(
             + ", ".join(f"{n} {w}" for w, n in counts.most_common(4))
             + "): "
             + ", ".join(cov.topic_unresolved[:3])
+        )
+    if cov.pager_open:
+        reasons.append(
+            f"{len(cov.pager_open)} list page(s) on a topic show pagination or a Load More that was not fully "
+            f"followed, so documents may be missing: {', '.join(cov.pager_open[:2])}"
         )
     if stop_reason not in ("queue exhausted", "saturated"):
         reasons.append(stop_reason)

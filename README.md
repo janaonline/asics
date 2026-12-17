@@ -322,6 +322,10 @@ domain, and a proposed website is not crawled. On the review screen, the propose
 the choice is saved in the Parastatals sheet and kept on the next run. Confirmed sites free their rows on the next
 Step 1 run.
 
+## Lists with "Next", numbered pages or "Load more" (the deep site crawl)
+
+When a page of an agency's own website shows a list in several pages, the deep crawl follows the pager's own links (`rel="next"`, `?page=N`, `/page/N`, `PageIndex=N`, and the numbered links in a pager), up to **10 pages per list and 30 per agency** (`site_crawl_pager_per_list` and `site_crawl_pager_per_agency` in `agent_setup/categories/parastatal.md`). These pages count in the shared page and time budget, and following a pager does not use up the crawl's depth. A chain stops when a page adds no new link. The crawl never clicks anything. A **Load more** or **View all** button with no address, a pager whose links are drawn by script, and a pager cut by a cap are marked *open*. An open pager on a topic page (or a page below one) makes the crawl note say `SITE-CRAWL: incomplete` and name the list, so the zero gate stays closed; on a gallery or news list it only shows in the Needs Attention list. A table paged on screen (DataTables, all rows already in the page) is not a pager. Site Pages has a **Pagination** column for each list page.
+
 ## How links are checked
 
 1. **Only links found by a web search, or added by your team, are used.** A link the AI writes from memory or pieces together is thrown away.

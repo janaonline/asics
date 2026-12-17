@@ -88,6 +88,8 @@ class Category:
     site_crawl_priority_pages: int = 40
     site_crawl_saturation: int = 30
     site_crawl_host_requests: int = 1200
+    site_crawl_pager_per_list: int = 10
+    site_crawl_pager_per_agency: int = 30
     site_crawl_promote_per_target: int = 5
     site_crawl_promote_per_agency: int = 40
     # The staged fetch (links/fetch_chain.py) and its limits; see config.Settings.
@@ -203,6 +205,8 @@ def _parse(path: Path) -> Category:
         site_crawl_priority_pages=int(_number(meta.get("site_crawl_priority_pages"), 40)),
         site_crawl_saturation=int(_number(meta.get("site_crawl_saturation"), 30)),
         site_crawl_host_requests=int(_number(meta.get("site_crawl_host_requests"), 1200)),
+        site_crawl_pager_per_list=int(_number(meta.get("site_crawl_pager_per_list"), 10)),
+        site_crawl_pager_per_agency=int(_number(meta.get("site_crawl_pager_per_agency"), 30)),
         site_crawl_promote_per_target=int(_number(meta.get("site_crawl_promote_per_target"), 5)),
         site_crawl_promote_per_agency=int(_number(meta.get("site_crawl_promote_per_agency"), 40)),
         staged_fetch=_switch(meta.get("staged_fetch", "on")),
@@ -333,6 +337,8 @@ def category_settings(settings, name: str):
         site_crawl_priority_pages=v.site_crawl_priority_pages,
         site_crawl_saturation=v.site_crawl_saturation,
         site_crawl_host_requests=v.site_crawl_host_requests,
+        site_crawl_pager_per_list=v.site_crawl_pager_per_list,
+        site_crawl_pager_per_agency=v.site_crawl_pager_per_agency,
         site_crawl_promote_per_target=v.site_crawl_promote_per_target,
         site_crawl_promote_per_agency=v.site_crawl_promote_per_agency,
         staged_fetch=v.staged_fetch,

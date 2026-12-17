@@ -62,7 +62,7 @@ def serve(site: Site) -> Iterator[Site]:
             pass
 
         def do_HEAD(self):
-            reply = site.pages.get(self.path.split("?")[0]) or Reply("", 404)
+            reply = site.pages.get(self.path) or site.pages.get(self.path.split("?")[0]) or Reply("", 404)
             body = reply.body.encode() if isinstance(reply.body, str) else reply.body
             site.heads.append(self.path)
             self.send_response(reply.status)
@@ -87,7 +87,11 @@ def serve(site: Site) -> Iterator[Site]:
             site.log.append(path)
             site.counts[path] = site.counts.get(path, 0) + 1
             queue = site.script.get(path)
-            reply = queue.pop(0) if queue else site.pages.get(path.split("?")[0]) or Reply("", 404)
+            reply = (
+                queue.pop(0)
+                if queue
+                else site.pages.get(path) or site.pages.get(path.split("?")[0]) or Reply("", 404)
+            )  # a path with its query first (a paged list), then the path alone
             body = reply.body.encode() if isinstance(reply.body, str) else reply.body
             self.send_response(reply.status)
             self.send_header("content-type", reply.ctype)

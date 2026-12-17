@@ -327,6 +327,185 @@ def extract(
     return out
 
 
+# -- pagers: "Next", numbered pages, "Load more" (found on the plain HTML; nothing is clicked) ----------------
+_PAGE_URL = re.compile(
+    r"[?&;](?:page|pageno|page_no|paged|pageindex|pagenumber|pagenum|pg)=\d+|/page/\d+", re.I
+)
+_PAGE_ONE = re.compile(
+    r"(?:[?&;](?:page|pageno|page_no|paged|pageindex|pagenumber|pagenum|pg)=|/page/)0*1(?:\D|$)", re.I
+)
+_PAGER_CLASS = re.compile(r"pagina|pager|page-numbers|pagenav|page-nav|paging", re.I)
+_CLIENT_CLASS = re.compile(r"datatables?_|paginate_button|dt-paging|dt-container|dataTables_wrapper", re.I)
+_LOAD_CLASS = re.compile(r"load-?more|show-?more|view-?more|more-?results|infinite", re.I)
+_LOAD_TEXT = re.compile(r"^(?:load|show|view|see)\s+more\b.{0,20}$|^more results$", re.I)
+_ALL_TEXT = re.compile(r"^(?:view|show|see)\s+all\b.{0,20}$", re.I)
+_NEXT_TEXT = re.compile(r"^(?:next(?:\s+page)?|older(?:\s+\w+)?|[»›>]+|\u2192)$", re.I)
+_STEP_TEXT = re.compile(r"^(?:previous|prev|first|last|newer|[«‹<]+|\u2190)$", re.I)
+
+NEXT, NUMBERED, LOAD_MORE, VIEW_ALL_JS, CLIENT_SIDE = (
+    "next", "numbered", "load-more", "view-all-js", "client-side",
+)  # fmt: skip
+
+
+@dataclass
+class Pagers:
+    """What a page's HTML shows of pagination. `follow` are the same-site list pages it links to (never clicked
+    controls); `kinds` what was seen; `open` is True when something was seen that the crawl cannot follow
+    (a Load More or View all without an address, a pager with no link in it)."""
+
+    kinds: list[str] = field(default_factory=list)
+    follow: list[tuple[str, str]] = field(default_factory=list)  # (url, link text)
+    open: bool = False
+
+    @property
+    def any(self) -> bool:
+        return bool(self.kinds)
+
+
+class _PagerParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.stack: list[tuple[str, bool, bool, bool]] = []  # tag, pager, client, load
+        self.items: list[dict] = []  # anchors and buttons
+        self.link_next: list[str] = []
+        self.cur: dict | None = None
+        self.client = False  # a client-side (DataTables) pager is on the page
+        self.pager_elements = 0
+
+    def _flags(self, attrs) -> tuple[bool, bool, bool]:
+        label = f"{attrs.get('class') or ''} {attrs.get('id') or ''}"
+        client = bool(_CLIENT_CLASS.search(label))
+        pager = bool(_PAGER_CLASS.search(label)) and not client
+        return pager, client, bool(_LOAD_CLASS.search(label))
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "link":
+            if "next" in (a.get("rel") or "").lower().split() and a.get("href"):
+                self.link_next.append(a["href"])
+            return
+        if tag in VOID_TAGS:
+            return
+        pager, client, load = self._flags(a)
+        self.stack.append((tag, pager, client, load))
+        if pager:
+            self.pager_elements += 1
+        if client:
+            self.client = True
+        if tag in ("a", "button"):
+            self.cur = {
+                "tag": tag,
+                "href": (a.get("href") or "").strip() if tag == "a" else "",
+                "rel": (a.get("rel") or "").lower(),
+                "in_pager": any(f[1] for f in self.stack),
+                "in_client": any(f[2] for f in self.stack),
+                "load_class": any(f[3] for f in self.stack),
+                "text": "",
+            }
+
+    def handle_data(self, data):
+        if self.cur is not None:
+            self.cur["text"] += data
+
+    def handle_endtag(self, tag):
+        if tag in ("a", "button") and self.cur is not None and self.cur["tag"] == tag:
+            self.cur["text"] = re.sub(r"\s+", " ", self.cur["text"]).strip()
+            self.items.append(self.cur)
+            self.cur = None
+        for i in range(len(self.stack) - 1, -1, -1):
+            if self.stack[i][0] == tag:
+                del self.stack[i:]
+                break
+
+
+VOID_TAGS = {"br", "img", "input", "meta", "hr", "area", "base", "col", "embed", "source", "wbr"}
+
+
+def _usable(href: str) -> bool:
+    """An address a plain request can open: not empty, "#", "javascript:" or a page-internal anchor."""
+    h = (href or "").strip().lower()
+    return bool(h) and not h.startswith(("javascript:", "mailto:", "tel:", "data:")) and (
+        not h.startswith("#") or h.startswith("#/")
+    )
+
+
+def find_pagers(
+    html: str, page_url: str, hosts: frozenset[str], rules: Rules | None = None
+) -> Pagers:
+    """The pagination a page's plain HTML shows: rel=next (link or anchor), numbered links and Next in a pager
+    element, links whose address has ?page=N, /page/N or PageIndex=N, "Load more" and "View all" controls that
+    have no address, and a client-side table pager (DataTables), which is recognised and ignored because the
+    rows are already in the page. A carousel's Next/Previous, a phone number and a plain "View more" link to
+    another page are not pagers."""
+    rules = rules or load_rules()
+    parser = _PagerParser()
+    try:
+        parser.feed(html or "")
+        parser.close()
+    except Exception:
+        pass
+    out = Pagers()
+    kinds: set[str] = set()
+    seen: set[str] = set()
+    here = norm_key(page_url)
+
+    def follow(href: str, text: str) -> bool:
+        url = urldefrag(urljoin(page_url, href))[0] if not href.startswith("#/") else None
+        if url is None or not same_site(url, hosts):
+            return False
+        parts = urlsplit(url)
+        if parts.scheme not in ("http", "https") or parts.path.lower().endswith(rules.skip_ext):
+            return False
+        if {k.lower() for k, _ in parse_qsl(parts.query)} & rules.skip_params:
+            return False
+        key = norm_key(url)
+        if key != here and key not in seen:
+            seen.add(key)
+            out.follow.append((url, text[:60]))
+        return True
+
+    for href in parser.link_next:
+        if follow(href, "next"):
+            kinds.add(NEXT)
+    unusable_pager = False
+    for it in parser.items:
+        text, href, in_pager = it["text"], it["href"], it["in_pager"]
+        usable = it["tag"] == "a" and _usable(href)
+        if it["in_client"]:
+            continue
+        is_next = "next" in it["rel"].split() or bool(_NEXT_TEXT.match(text))
+        is_num = text.isdigit() and len(text) <= 4
+        page_like = bool(_PAGE_URL.search(href))
+        if usable and is_num and text == "1" and _PAGE_ONE.search(href):
+            kinds.add(NUMBERED)  # the link to the list's first page ("1"): the page being read or the root
+            continue
+        if usable and (
+            "next" in it["rel"].split()
+            or (in_pager and (is_next or is_num or bool(_STEP_TEXT.match(text)) or page_like))
+            or (page_like and (is_next or is_num or bool(_STEP_TEXT.match(text))))
+        ):
+            if follow(href, text or "page"):
+                kinds.add(NEXT if is_next else NUMBERED)
+            continue
+        if not usable and in_pager and (is_next or is_num):
+            kinds.add(NEXT if is_next else NUMBERED)
+            unusable_pager = True
+            continue
+        if not usable and (_LOAD_TEXT.match(text) or it["load_class"] and not text.isdigit() and text):
+            kinds.add(LOAD_MORE)
+            out.open = True
+        elif not usable and _ALL_TEXT.match(text):
+            kinds.add(VIEW_ALL_JS)
+            out.open = True
+    if unusable_pager and not out.follow:
+        out.open = True  # a pager with no link in it (script-driven): nothing here can follow it
+    if parser.client:
+        kinds.add(CLIENT_SIDE)
+    order = [NEXT, NUMBERED, LOAD_MORE, VIEW_ALL_JS, CLIENT_SIDE]
+    out.kinds = [k for k in order if k in kinds]
+    return out
+
+
 # -- dates -------------------------------------------------------------------------------------------------
 _PERIOD = re.compile(
     r"\b(?:fy|f\.y\.|financial year|year|annual report|budget|accounts)?\s*"

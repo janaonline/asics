@@ -404,7 +404,7 @@ def test_site_pages_has_a_promotion_column_and_it_is_filled(services, deep_site)
     db = CrawlState(crawl_dbs(services)[0])
     rows = run.site_page_rows(db)
     col = run.SITE_PAGES_COLUMNS.index("Promotion")
-    assert run.SITE_PAGES_COLUMNS[-1] == "Promotion" and all(len(r) == len(run.SITE_PAGES_COLUMNS) for r in rows)
+    assert run.SITE_PAGES_COLUMNS[-2:] == ("Promotion", "Pagination") and all(len(r) == len(run.SITE_PAGES_COLUMNS) for r in rows)
     assert any(str(r[col]).startswith("promoted: crawl: site") for r in rows)
 
 

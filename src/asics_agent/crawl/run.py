@@ -25,6 +25,7 @@ from asics_agent.links.fetch_chain import ChainTools, check_url_staged, norm_key
 SITE_PAGES_COLUMNS = (
     "URL", "Title", "Depth", "Page Type", "Format", "Machine-Readable?", "Publication Date", "Upload Date",
     "Period Covered", "Retrieval Date", "Copy Type", "Tags", "Shared Platform?", "Status", "Note", "Promotion",
+    "Pagination",
 )  # fmt: skip
 
 
@@ -217,6 +218,10 @@ def site_page_rows(
 
     rules = rules or pages.load_rules()
     out = []
+    children: dict[str, int] = {}
+    for p in db.pages():
+        if p.pager_root:
+            children[p.pager_root] = children.get(p.pager_root, 0) + 1
     for p in db.pages():
         types = ", ".join(rules.label(t) for t in p.types) or ", ".join(
             rules.label(t) for t in p.link_types.split(",") if t
@@ -224,9 +229,12 @@ def site_page_rows(
         note = p.detail
         if p.non_english:
             note = f"non-English link ({p.via or 'unclassified'}); {note}".strip("; ")
+        if p.pager_root:
+            note = f"via pager; {note}".strip("; ")
         out.append([
             p.url, p.title or p.anchor, p.depth, types, p.fmt, p.machine_readable or ("yes" if p.fmt == "HTML" else ""),
             p.pub_date, p.upload_date, p.period, p.retrieved, p.copy_type, p.tags,
             "yes" if p.host in shared_hosts else "", p.status, note, p.promotion,
+            coverage.pagination_cell(p, children),
         ])  # fmt: skip
     return out

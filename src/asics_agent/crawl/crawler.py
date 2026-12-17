@@ -73,6 +73,8 @@ class CrawlConfig:
     min_delay: float = (
         0.0  # seconds between requests to one host (robots.txt Crawl-delay can only raise it)
     )
+    pager_per_list: int = 10  # pages followed along one list's pagination (rel=next, ?page=N, numbered links)
+    pager_per_agency: int = 30  # ... and in all for one agency
 
     @classmethod
     def from_settings(cls, settings) -> "CrawlConfig":
@@ -86,6 +88,8 @@ class CrawlConfig:
             saturation=int(g("site_crawl_saturation", 30)),
             host_requests=int(g("site_crawl_host_requests", 1200)),
             lenient=g("crawl_incomplete_on_dead_link", "strict") == "lenient",
+            pager_per_list=int(g("site_crawl_pager_per_list", 10)),
+            pager_per_agency=int(g("site_crawl_pager_per_agency", 30)),
         )
 
 
@@ -618,10 +622,59 @@ class Crawler:
             self._follow(page, html, types)
 
     def _follow(self, page: Page, html: str, types: list[str]) -> None:
-        links = pages.extract(html, page.final_url or page.url, self.hosts, self.rules)
+        base = page.final_url or page.url
+        links = pages.extract(html, base, self.hosts, self.rules)
+        scan = pages.find_pagers(html, base, self.hosts, self.rules)
+        pager_keys = {norm_key(u) for u, _ in scan.follow}  # a pager link is not an ordinary link: no depth
         prio = page.depth == 0 or page.phase == 0
+        before = self.db.count()
         for link in links:
+            if norm_key(link.url) in pager_keys:
+                continue
             self._enqueue(link, page, types, priority=prio or bool(link.typed.types))
+        if scan.any:
+            self._pagers(page, scan, types, self.db.count() - before)
+
+    def _pagers(self, page: Page, scan: "pages.Pagers", types: list[str], new_links: int) -> None:
+        """Record the pagination a page shows and queue its pager links: at the page's own depth, up to the caps
+        per list and per agency. A page reached along a pager chain that added no new link ends the chain. What
+        was seen and not followed (a Load More, a pager with no link, a link cut by a cap) is marked open."""
+        root = page.pager_root or page.key
+        cut = 0
+        if not (page.pager_root and new_links == 0):
+            inherit = [t for t in dict.fromkeys([*types, *page.link_types.split(",")]) if t]
+            for url, text in scan.follow:
+                key = norm_key(url)
+                if self.db.has(key):
+                    continue
+                if (
+                    self.db.count("pager_root=?", (root,)) >= self.cfg.pager_per_list
+                    or self.db.count("pager_root!=''") >= self.cfg.pager_per_agency
+                ):
+                    cut += 1
+                    continue
+                self.db.add(
+                    Page(
+                        key=key,
+                        url=url,
+                        host=site_of(url),
+                        depth=page.depth,  # the depth does not grow along a pager chain
+                        parent=page.url,
+                        anchor=f"pager: {text}",
+                        phase=page.phase if page.phase in (0, 1) else 1,
+                        link_types=",".join(inherit),
+                        parent_types=page.parent_types,
+                        rel=page.rel,
+                        seq=self.db.next_seq(),
+                        pager_root=root,
+                    )
+                )
+        self.db.update(
+            page.key,
+            pager=",".join(scan.kinds),
+            pager_open=int(scan.open or cut > 0),
+            pager_cut=cut,
+        )
 
     # -- the loop -----------------------------------------------------------------------------------
     def _caps(self) -> str:
