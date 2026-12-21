@@ -316,6 +316,21 @@ def citation_view(rows: list[dict], data: dict) -> list[dict]:
     return out
 
 
+def team_links(rows: list[dict]) -> dict:
+    """The distinct links people cited, with the key the headline counts them by: {(city, agency, normalised address):
+    {"url": the address as first written, "questions": [question codes that cite it]}}. `citation_coverage` counts
+    the same keys, so the number here is the Eval page's "links" number (Bengaluru: 64)."""
+    from asics_agent.scoring.compare import normalise_url
+
+    out: dict = {}
+    for r in rows:
+        for url in r["human_sources"]:
+            slot = out.setdefault((r["city"], r["parastatal"], normalise_url(url)), {"url": url, "questions": []})
+            if r["question"] not in slot["questions"]:
+                slot["questions"].append(r["question"])
+    return out
+
+
 def citation_coverage(rows: list[dict], data: dict) -> dict:
     """The headline: of the distinct links people cited (city, agency, address), how many are in the sheet and
     usable (Verified and marked for use): found by the app alone, with the team's links added, and not captured."""

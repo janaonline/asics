@@ -16,6 +16,7 @@ failure is retried once after the rest of the queue. The crawl stops when the qu
 is hit. coverage.evaluate then says COMPLETE or INCOMPLETE and why.
 """
 
+import dataclasses
 import re
 import threading
 import time
@@ -75,6 +76,7 @@ class CrawlConfig:
     )
     pager_per_list: int = 10  # pages followed along one list's pagination (rel=next, ?page=N, numbered links)
     pager_per_agency: int = 30  # ... and in all for one agency
+    link_map: bool = False  # the link map (crawl/link_map.py): documents are listed, not downloaded; no model, no promotion
 
     @classmethod
     def from_settings(cls, settings) -> "CrawlConfig":
@@ -228,6 +230,8 @@ class Crawler:
         today: Callable[[], str] = lambda: datetime.now(UTC).date().isoformat(),
         seeds: list | None = None,
         decider: "decide.LinkDecider | None" = None,
+        progress: Callable[[dict], None] | None = None,
+        progress_every: float = 60.0,
     ):
         self.db = state_db
         self.home = home_url
@@ -246,6 +250,8 @@ class Crawler:
         self._stop = ""
         self.time: Counter = Counter()  # worker-seconds by what they were spent on
         self.seeds = list(seeds or [])
+        self.progress, self.progress_every = progress, progress_every
+        self._last_report = 0.0
         self.slow_run: Counter = Counter()  # consecutive slow failures per host
         self.breaker_until: dict[str, float] = {}  # host -> crawl clock time the pause ends
         self.breaker_hits: Counter = Counter()  # pages recorded as failed by the breaker, per host
@@ -267,6 +273,21 @@ class Crawler:
         self.above += d.score >= self.decider.threshold
         return d
 
+    def _decide_page(self, links: list[pages.PageLink], parent: Page) -> dict:
+        """One ask per page: the decisions for every new link of `parent`, keyed by address. The link carries the
+        depth it would have and its language, so a decider can use them."""
+        if self.decider is None or not links:
+            return {}
+        depth = parent.depth + 1
+        marked = [
+            dataclasses.replace(lk, depth=depth, language=lk.language or pages.language_of(lk.text))
+            for lk in links
+        ]
+        out = decide.decide_many(self.decider, marked, self.qctx, self.sctx)
+        self.decided += len(out)
+        self.above += sum(d.score >= self.decider.threshold for d in out)
+        return {lk.url: d for lk, d in zip(links, out, strict=True)}
+
     def _rel(
         self, typed: pages.Typed, in_menu: bool, is_doc: bool, decision: "decide.Decision | None" = None
     ) -> float:
@@ -287,7 +308,13 @@ class Crawler:
         return bool(set(types) & self._topic_codes)
 
     def _enqueue(
-        self, link: pages.PageLink, parent: Page, parent_types: list[str], *, priority: bool
+        self,
+        link: pages.PageLink,
+        parent: Page,
+        parent_types: list[str],
+        *,
+        priority: bool,
+        decision: "decide.Decision | None" = None,
     ) -> None:
         key = norm_key(link.url)
         if self.db.has(key):
@@ -300,8 +327,10 @@ class Crawler:
         if depth > limit:
             return
         typed = link.typed
-        decision = self._decide(link)
-        raw = self.decider.decide(link, self.qctx, decide.SiteContext()) if decision is not None else None
+        decision = decision if decision is not None else self._decide(link)
+        raw = None
+        if decision is not None:  # the score without the repeat penalty; a model's decision has none
+            raw = decision if decision.source != "rules" else self.decider.decide(link, self.qctx, decide.SiteContext())
         never = decision is not None and decision.score < 0
         prio_types = {t.code for t in self.rules.types if t.priority}
         matched = decision is not None and decision.score >= self.decider.threshold
@@ -628,10 +657,17 @@ class Crawler:
         pager_keys = {norm_key(u) for u, _ in scan.follow}  # a pager link is not an ordinary link: no depth
         prio = page.depth == 0 or page.phase == 0
         before = self.db.count()
+        fresh = [
+            lk for lk in links if norm_key(lk.url) not in pager_keys and not self.db.has(norm_key(lk.url))
+            and page.depth + 1 <= self.cfg.depth + (self.cfg.doc_extra_depth if pages.format_of(lk.url) != "HTML" else 0)
+        ]  # fmt: skip
+        decisions = self._decide_page(fresh, page)
         for link in links:
             if norm_key(link.url) in pager_keys:
                 continue
-            self._enqueue(link, page, types, priority=prio or bool(link.typed.types))
+            self._enqueue(
+                link, page, types, priority=prio or bool(link.typed.types), decision=decisions.get(link.url)
+            )
         if scan.any:
             self._pagers(page, scan, types, self.db.count() - before)
 
@@ -729,6 +765,7 @@ class Crawler:
 
     def run(self) -> CrawlResult:
         self._t0 = self.clock()
+        self._last_report = self._t0
         self._stop = ""  # a second run (after corroboration found more pages) starts with its own stop reason
         self.no_topic_run = 0
         self.attempts = 0
@@ -760,6 +797,8 @@ class Crawler:
                 ):
                     self._stop = "saturated"
                     break
+                if self.cfg.link_map:
+                    batch = self._list_documents(batch)
                 batch = self._prune(batch)
                 if not batch:
                     if self._stop:
@@ -768,6 +807,7 @@ class Crawler:
                 results = list(pool.map(self._fetch_one, batch))
                 for page, (check, seconds, _waited) in zip(batch, results, strict=True):
                     self._record(page, check, seconds)
+                self._report()
         seconds = self.clock() - self._t0
         self.db.set("elapsed", prior + seconds)
         breakdown = {k: round(v, 1) for k, v in self.time.items()}
@@ -801,6 +841,35 @@ class Crawler:
             attempts=self.attempts,
             fetched=self.fetched,
         )
+
+    def _list_documents(self, batch: list[Page]) -> list[Page]:
+        """Link map: a document (PDF, Excel, Word) stays a listed link; it is not downloaded. The rest go on."""
+        keep = []
+        for p in batch:
+            if p.kind == "doc":
+                self.db.update(
+                    p.key,
+                    status=state.UNSUPPORTED,
+                    detail="listed in the link map; the document was not downloaded",
+                    seq=self.db.next_seq() if p.seq == 0 else p.seq,
+                )
+            else:
+                keep.append(p)
+        return keep
+
+    def stats(self) -> dict:
+        """What a progress line says: minutes so far, pages read, links seen, links still waiting."""
+        return {
+            "minutes": round((self.clock() - self._t0) / 60, 1),
+            "pages_read": self.db.count("status IN (?, ?)", (state.DONE, state.THIN)),
+            "links_seen": self.db.count(),
+            "waiting": self.db.count("status=?", (state.QUEUED,)),
+        }
+
+    def _report(self) -> None:
+        if self.progress is not None and self.clock() - self._last_report >= self.progress_every:
+            self._last_report = self.clock()
+            self.progress(self.stats())
 
     def _demote_priority(self) -> None:
         with self.db._lock:

@@ -10,6 +10,7 @@ Efficient Search Framework. This module knows no agency and no city, and reads n
 evaluation file.
 """
 
+import dataclasses
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -75,11 +76,49 @@ class Decision:
 
 
 @dataclass(frozen=True)
+class QuestionInfo:
+    """One question as a model decider reads it: its code, wording, methodology and the document check."""
+
+    code: str
+    text: str
+    methodology: str = ""
+    evidence: str = ""  # the bank's Evidence / Source Requirement
+    check: str = ""  # the Check sentence of data/question_source_requirements.yaml
+
+
+def questions_from_bank(bank: dict, table=None) -> tuple[QuestionInfo, ...]:
+    """The scored questions of the question bank ({code: Question}), with the requirement table's Check text.
+    A question that only rolls up its sub-questions is not researched, so it is left out. Read only."""
+    table = table or source_requirements.load()
+    out = []
+    for code, q in bank.items():
+        if getattr(q, "is_rollup", False):
+            continue
+        req = table.requirements.get(source_requirements.code_key(code))
+        out.append(
+            QuestionInfo(
+                code=code,
+                text=getattr(q, "text", ""),
+                methodology=getattr(q, "methodology", ""),
+                evidence=getattr(q, "evidence_requirement", "") or (req.evidence if req else ""),
+                check=req.check if req else "",
+            )
+        )
+    return tuple(out)
+
+
+@dataclass(frozen=True)
 class QuestionContext:
-    """What the questions ask for: how many need each requirement tag, and all the evidence text."""
+    """What the questions ask for: how many need each requirement tag, all the evidence text, and (for a model
+    decider) every scored question with its wording and methodology. `questions` is empty until the bank is
+    added (`with_questions`); the rules decider does not use it."""
 
     tag_counts: dict = field(default_factory=dict)
     evidence: str = ""
+    questions: tuple = ()
+
+    def with_questions(self, questions) -> "QuestionContext":
+        return dataclasses.replace(self, questions=tuple(questions))
 
     @classmethod
     def from_requirements(cls, table=None) -> "QuestionContext":
@@ -108,11 +147,36 @@ class SiteContext:
 
 
 class LinkDecider(Protocol):
+    """`decide` is required. A decider that is better asked about many links at once (a model) also has
+    `decide_many(links, question_context, site_context) -> list[Decision]`, one Decision per link in the same
+    order; the crawler then asks once per page (see `decide_many` below)."""
+
     threshold: float
 
     def decide(
         self, link: PageLink, question_context: QuestionContext, site_context: SiteContext
     ) -> Decision: ...
+
+
+def decide_many(
+    decider: LinkDecider, links: list[PageLink], qctx: QuestionContext, sctx: SiteContext
+) -> list[Decision]:
+    """One Decision per link, in order, each counted against its target in `sctx` (so one target does not crowd
+    out the others). Uses the decider's own `decide_many` when it has one; else asks `decide` link by link."""
+    many = getattr(decider, "decide_many", None)
+    if many is not None:
+        out = list(many(links, qctx, sctx))
+        if len(out) != len(links):
+            raise LinkDeciderError(f"decide_many returned {len(out)} decisions for {len(links)} links")
+        for d in out:
+            sctx.note(d)
+        return out
+    out = []
+    for lk in links:
+        d = decider.decide(lk, qctx, sctx)
+        sctx.note(d)
+        out.append(d)
+    return out
 
 
 @dataclass(frozen=True)

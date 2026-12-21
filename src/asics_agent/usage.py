@@ -24,6 +24,10 @@ PRICES = {  # model -> (input, output, cache read) per million tokens
     "claude-sonnet-5-5": (2.00, 10.00, 0.20),
     "claude-sonnet-5": (2.00, 10.00, 0.20),
     "claude-haiku-5-5": (0.10, 0.50, 0.01),
+    # Google Gemini, paid tier, standard (Google's model page, read 21 Dec 2026): US$ per million tokens; output
+    # includes thinking tokens. gemini-3.5-flash-lite is the newer Flash-Lite, listed for comparison.
+    "gemini-3.1-flash-lite": (0.25, 1.50, 0.025),
+    "gemini-3.5-flash-lite": (0.30, 2.50, 0.03),
 }
 CACHE_WRITE = 1.25
 SEARCH_PRICE = 10.00 / 1000  # US$ per web search

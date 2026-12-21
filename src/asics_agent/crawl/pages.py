@@ -106,6 +106,30 @@ def non_latin(text: str) -> bool:
     return bool(letters) and sum(ord(c) > 0x024F for c in letters) / len(letters) > 0.5
 
 
+_SCRIPT_NAMES = {"ORIYA": "odia", "LATIN": "english"}
+
+
+def language_of(text: str) -> str:
+    """A guess from the letters of a link text: the script most of them are in ("kannada", "devanagari", "odia",
+    "english" for Latin letters), "" when there are no letters. A script is not a language, but it is what the
+    page shows and it is free."""
+    import unicodedata
+    from collections import Counter
+
+    count: Counter = Counter()
+    for c in text or "":
+        if c.isalpha():
+            try:
+                name = unicodedata.name(c).split()[0]
+            except ValueError:
+                continue
+            count[name] += 1
+    if not count:
+        return ""
+    name = count.most_common(1)[0][0]
+    return _SCRIPT_NAMES.get(name, name.lower())
+
+
 def slug_of(url: str) -> str:
     """The words in the address: its path and file name, \"-\", \"_\" and \".\" as spaces, a CamelCase name split."""
     path = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", urlsplit(url).path)
@@ -229,6 +253,11 @@ class PageLink:
     order: int
     typed: Typed
     english_alternate: bool = False
+    # What a link decider may also use (filled by the crawler before it asks; empty when not known):
+    depth: int = 0  # the depth the page behind this link would have (the home page is 0)
+    title: str = ""  # the page's own title: only known once it is read, so empty for a link not yet opened
+    language: str = ""  # script of the link text, lower case ("kannada", "devanagari"), "english" for Latin, "" none
+
 
 
 class _Alternates(HTMLParser):

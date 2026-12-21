@@ -10,6 +10,7 @@ fetch chain, robots.txt and caps) and the crawl records how it was found. Plain 
 GET of sitemap.xml / robots.txt, which obey robots.txt and the host politeness of the crawler.
 """
 
+import gzip
 import re
 from dataclasses import dataclass
 from urllib.parse import urljoin, urlsplit
@@ -48,8 +49,17 @@ def robots_sitemaps(client: httpx.Client, home: str, user_agent: str) -> list[st
     ]
 
 
-def sitemap_seeds(client: httpx.Client, home: str, user_agent: str) -> list[Seed]:
-    """Pages listed by /sitemap.xml and by the Sitemap lines of robots.txt (index files followed one level)."""
+def sitemap_seeds(
+    client: httpx.Client,
+    home: str,
+    user_agent: str,
+    *,
+    max_urls: int = MAX_SITEMAP_URLS,
+    max_files: int = MAX_SITEMAPS,
+    read_gz: bool = False,
+) -> list[Seed]:
+    """Pages listed by /sitemap.xml and by the Sitemap lines of robots.txt (index files followed one level).
+    The two caps and `read_gz` (compressed .xml.gz sitemaps) are for the link map, which lifts them."""
     base = f"{urlsplit(home).scheme}://{urlsplit(home).netloc}"
     found = [(u, "robots") for u in robots_sitemaps(client, home, user_agent)]
     default = f"{base}/sitemap.xml"
@@ -58,9 +68,10 @@ def sitemap_seeds(client: httpx.Client, home: str, user_agent: str) -> list[Seed
     seeds: list[Seed] = []
     seen: set[str] = set()
     queue, fetched = list(found), 0
-    while queue and fetched < MAX_SITEMAPS and len(seeds) < MAX_SITEMAP_URLS:
+    while queue and fetched < max_files and len(seeds) < max_urls:
         url, how = queue.pop(0)
-        if url in seen or url.lower().endswith(".gz"):
+        zipped = url.lower().endswith(".gz")
+        if url in seen or (zipped and not read_gz):
             continue
         seen.add(url)
         try:
@@ -69,15 +80,23 @@ def sitemap_seeds(client: httpx.Client, home: str, user_agent: str) -> list[Seed
             r = client.get(url, follow_redirects=True, timeout=30)
         except httpx.HTTPError:
             continue
-        if r.status_code != 200 or "<" not in r.text[:200]:
+        if r.status_code != 200:
+            continue
+        text = r.text
+        if zipped:
+            try:
+                text = gzip.decompress(r.content).decode("utf-8", errors="replace")
+            except (OSError, EOFError):
+                continue
+        if "<" not in text[:200]:
             continue
         fetched += 1
-        locs = [urljoin(url, u) for u in _loc(r.text)]
-        if "<sitemapindex" in r.text[:2000].lower():
+        locs = [urljoin(url, u) for u in _loc(text)]
+        if "<sitemapindex" in text[:2000].lower():
             queue += [(u, how) for u in locs]
         else:
             seeds += [Seed(u, how) for u in locs]
-    return seeds[:MAX_SITEMAP_URLS]
+    return seeds[:max_urls]
 
 
 def citation_seeds(urls: list[str], hosts: set[str] | frozenset[str]) -> list[Seed]:
