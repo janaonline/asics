@@ -1,0 +1,10 @@
+{
+  "kind": "clean_test_run",
+  "city": "Bengaluru",
+  "started_at": "2026-12-21T10:05:32",
+  "answer_mode": "draft",
+  "ignore_team_links": true,
+  "deep_crawl": true,
+  "full_refresh": false,
+  "requested_by": "janaagraha"
+}

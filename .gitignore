@@ -10,6 +10,8 @@ __pycache__/
 
 # shared fetch cache (links/shared_cache.py) and failure cache: rebuilt by the app, never tracked
 outputs/_cache/
+# a clean test run's own page cache
+outputs/_eval_runs/*/_cache/
 
 # scoring: practice runs and LibreOffice working files
 scoring/*/practice/
