@@ -1,0 +1,214 @@
+{
+  "run": {
+    "run_id": "20261221-133529-c782",
+    "city": "bengaluru",
+    "city_name": "Bengaluru",
+    "state_name": "Karnataka",
+    "ulg": "Greater Bengaluru Authority and its city corporations",
+    "workspace": "/Users/janaagraha/code/Jana/asics/outputs/_eval_runs/bengaluru_20261221-133529/Parastatal/cities/Bengaluru",
+    "output_dir": "/Users/janaagraha/code/Jana/asics/outputs/_eval_runs/bengaluru_20261221-133529/Parastatal/cities/Bengaluru",
+    "cache_dir": "/Users/janaagraha/code/Jana/asics/outputs/_eval_runs/bengaluru_20261221-133529/Parastatal/cities/Bengaluru/evidence"
+  },
+  "agent_setup_fingerprint": "5732441d042b",
+  "answer_mode": "draft",
+  "law_cutoff": "2026-08-31",
+  "bank_version": {
+    "version": "Parastatal_Questions_Methodology_NC24112026@2026-12-01#4c69c2e0",
+    "content_hash": "4c69c2e0b297489c7eb196389fd32b645dff21bd6507c839cbffa76204f69e31",
+    "source_file": "Parastatal_Questions_Methodology_NC24112026.xlsx",
+    "source_sha256": "347aa3f541684bf7e4db21adc65fd36d9fa9b3d6536d5b636bb5312846ff008e",
+    "built_at": "2026-12-01",
+    "questions": 74
+  },
+  "undated_law_policy": "confirm",
+  "parastatals": [
+    {
+      "id": "BWSSB",
+      "name": "Bangalore Water Supply and Sewerage Board",
+      "type": "water_supply_entity",
+      "revenue_raising": true,
+      "capex_mandate": true,
+      "has_annual_budget": true,
+      "has_chief_executive": true,
+      "notes": "Confirm this row with the research team. INSTRUMENTS: Act=not verified. The only lead is the search result https://www.indiacode.nic.in/bitstream/123456789/7908/1/36_of_1964(e).pdf. Its snippet says the State Government appoints the Chairman of the Board and may remove the Chairman and members. When I fetched the PDF, web_fetch returned only about 72 characters, so no readable body was verified. Rules=not located (the Bangalore Water Supply and Sewerage Rules were not searched successfully); Regs=not located; Notifications=not located (no GO or GBA-era restructuring seen); CrossLaws=not located (Sakala, RTI rules and procurement-transparency laws not checked) | EXEC: Not established. The snippet confirms a Chairman appointed by the State Government under the Act. It does not show whether the Chairman is whole-time or part-time. It does not show whether a Managing Director or other executive head exists, or what section or rule applies. Ambiguous, so has_chief_executive=null. | DOMAINS: No official domain was identified or proved. No gov.in or nic.in page listing BWSSB was fetched. Candidate websites are left empty because no tool result gave a website URL. | CONFIRM: (1) The search/fetch tool limit was exhausted partway through the run, so website, rules, budget and status searches were not completed. The team should re-run them. (2) The India Code PDF needs a human to open it, to check the section numbers, the executive-authority provisions and the amendment date. (3) Check whether the GBA Act, 2024 or any GO changed BWSSB's powers or substituted a successor for BBMP in the 1964 Act. Era=Needs team confirmation. (4) Per the team note, BWSSB is already in the city register, and no scope question is raised here.",
+      "aliases": [],
+      "include": true,
+      "team_notes": "",
+      "found_by": "Your team",
+      "governing_act": "Bangalore Water Supply and Sewerage Act, 1964 (Karnataka Act 36 of 1964) [unverified: Act number and title come only from the file name and title of a search result]; form=Board [unverified]; constituted under the section on 'Constitution and composition of the Bangalore Water Supply and Sewerage Board' [section number not seen]; text version=not established. The search snippet shows the text has been amended (for example 'Substituted by Act 15 of 2010'), but no consolidated version as at 31 Aug 2026 was seen.",
+      "current_status": "Current status unclear. A search snippet suggests the Board exists under the 1964 Act, but no official page confirming it is active was fetched. Whether the GBA Act, 2024 changed anything is not checked.",
+      "why_included": "NEEDS REVIEW (E1/E5): Listed by the research team. This run fetched no official page and no Act for it, so E1-E6 are undecided. The tool-use limit was reached before I could check it.",
+      "official_website": "https://bwssb.karnataka.gov.in/en",
+      "website_status": "confirmed",
+      "website_check": {
+        "url": "https://bwssb.karnataka.gov.in/en",
+        "score": 70,
+        "band": "Official",
+        "reasons": [
+          "Government web address (gov.in / nic.in) (+40)",
+          "No other government website seen linking to it (0)",
+          "Opens properly and shows real content (+10)",
+          "Lists a government email address (pd.webportal@karnataka.gov.in) (+10)",
+          "Has Right to Information (RTI) details (+5)",
+          "Its name or short name is in the web address or page title (+5)",
+          "Name proof: the agency's name is in the title, a heading, the footer or the 'Content Owned and maintained by' line of the home page",
+          "Website status: confirmed (the agency's name is on the page and the address is government or linked from a government page that names it)",
+          "Confirmed by a person on the review screen"
+        ],
+        "opens": true,
+        "name_proof": true,
+        "name_proof_page": "https://bwssb.karnataka.gov.in/en",
+        "named_backlink": false,
+        "status": "confirmed",
+        "status_reason": "",
+        "lead": false
+      },
+      "other_websites": []
+    },
+    {
+      "id": "BMTC",
+      "name": "Bangalore Metropolitan Transport Corporation",
+      "type": "public_bus_transport_operator",
+      "revenue_raising": true,
+      "capex_mandate": true,
+      "has_annual_budget": true,
+      "has_chief_executive": true,
+      "notes": "Confirm this row with the research team. INSTRUMENTS: Act=not located in a fetched official text (the India Code PDF was returned by search but fetch was refused; Wikipedia and Indian Kanoon were seen only as leads, never cited); Rules=not located (Karnataka rules under the RTC Act not searched or found); Regs=not located (BMTC / KSRTC regulations not found); Notifications=not located (the 1997 constituting notification and any 2014 renaming notification were not found; no GBA-era GO touching BMTC was found); CrossLaws=not located (Sakala schedule, KTPP Act and RTI rules were not checked). | EXEC: not established from an official source. The search snippets say BMTC is headed by an IAS Managing Director, but the snippets disagree on the name. Post title, whole-time status, whether the MD also chairs the board, and the Section/Rule (the Act's general manager / Chairman provisions) are all unverified. Left as null (ambiguous). | DOMAINS: mybmtc.karnataka.gov.in is confirmed by the team and is a .gov.in subdomain. No other candidates were sought. | CONFIRM: (1) A human should open the India Code PDF of the RTC Act 1950 and record the version, the Karnataka adaptation or amendments in force on 31 Aug 2026, and Sections 3 and 4 and the executive provisions. (2) Locate the Karnataka Government notification constituting BMTC in 1997 and the 2014 renaming. (3) Check whether any state law or GO names BMTC in connection with the Greater Bengaluru Authority or City Corporations; the era is GBA-era vs BBMP-era, and no official source was fetched to verify the transition. (4) Find BMTC's annual budget or annual report on its own site, the DPAR / Transport Department site, or the legislature papers-laid pages; none was found. (5) The BMTC home page fetch returned only menu text, so 'Active' and the website content need a human check. (6) Wikipedia says the Bengaluru Metropolitan Land Transport Authority Bill, 2022 is a Bill only and not law; it was not verified here.",
+      "aliases": [],
+      "include": true,
+      "team_notes": "",
+      "found_by": "Your team",
+      "governing_act": "Road Transport Corporations Act, 1950 (Central Act 64 of 1950) [unverified]; form=statutory road transport corporation (state-owned); constituted under Section 3 of that Act [unverified]; text version=not seen (the India Code PDF fetch was refused with url_not_allowed). The only mention of Section 3 and the 1 Aug 1961 date came from a Wikipedia search snippet, which is a lead only. That snippet says KSRTC was constituted under Section 3 and BMTC was carved out of KSRTC on 15 Aug 1997. The BMTC constituting notification was not located, so BMTC's own constitution provision is [unverified].",
+      "current_status": "Active (weak evidence). The official home page mybmtc.karnataka.gov.in was fetched, but only Kannada menu text came back. A Wikipedia snippet says it was renamed from 'Bangalore' to 'Bengaluru' Metropolitan Transport Corporation on 1 Nov 2014; this is a lead only and needs official confirmation.",
+      "why_included": "NEEDS REVIEW (E1/E5): Listed by the research team. This run fetched no official page and no Act for it, so E1-E6 are undecided. Only a Wikipedia search result named it, and that is a lead and not a source.",
+      "official_website": "https://mybmtc.karnataka.gov.in",
+      "website_status": "confirmed",
+      "website_check": {
+        "url": "https://mybmtc.karnataka.gov.in",
+        "score": 70,
+        "band": "Official",
+        "reasons": [
+          "Government web address (gov.in / nic.in) (+40)",
+          "No other government website seen linking to it (0)",
+          "Opens properly and shows real content (+10)",
+          "Lists a government email address (spm.webportal@karnataka.gov.in) (+10)",
+          "Has Right to Information (RTI) details (+5)",
+          "Its name or short name is in the web address or page title (+5)",
+          "Name proof: the agency's name is in the title, a heading, the footer or the 'Content Owned and maintained by' line of https://mybmtc.karnataka.gov.in/en",
+          "Website status: confirmed (the agency's name is on the page and the address is government or linked from a government page that names it)",
+          "Found only as a lead (no search or fetch returned this address); our own check above is what counts"
+        ],
+        "opens": true,
+        "name_proof": true,
+        "name_proof_page": "https://mybmtc.karnataka.gov.in/en",
+        "named_backlink": false,
+        "status": "confirmed",
+        "status_reason": "",
+        "lead": true
+      },
+      "other_websites": []
+    },
+    {
+      "id": "BDA",
+      "name": "Bangalore Development Authority",
+      "type": "development_authority",
+      "revenue_raising": true,
+      "capex_mandate": true,
+      "has_annual_budget": true,
+      "has_chief_executive": true,
+      "notes": "Confirm this row with the research team. INSTRUMENTS: Act=located only in a PRS (prsindia.org, allowed source C, secondary) PDF of the Act as amended, https://prsindia.org/files/bills_acts/acts_states/karnataka/1976/1976Karnataka12.pdf. The India Code PDF returned by search (https://www.indiacode.nic.in/bitstream/123456789/7903/1/12_of_1976_(e).pdf) could not be fetched (url_not_allowed), so it is not verified. The PRS file has no stated 'as amended up to' date. Rules=not located (the BDA Rules were not searched for successfully). Regs=not located. Notifications=not located: no constitution, restructuring or GBA-related notification was fetched. CrossLaws=not located: Sakala, KTPP Act, RTI rules and the Greater Bengaluru Governance Act 2024 were not checked. Act location notes only: s.3 (constitution); s.3(5) (Chairman, engineer, finance and town planner members are whole-time; other members are part-time); s.3(3)(f) (ex-officio member 'Commissioner, Corporation of the City of Bangalore', the wording exactly as in the text, with no substitution by GBA or a City Corporation verified, so CONFIRM); ss.42-45 (annual estimate of income and expenditure: laying, approval by the Authority, submission to Government for sanction, supplementary estimates); s.47 (accounts and audit). | EXEC: Commissioner. Appointed by State Government, rank not below Divisional Commissioner (s.12). s.13(1) says the Commissioner shall be the Chief Executive and Administrative Officer of the Authority. The Commissioner is a government-appointed officer, not described as whole-time or part-time in the text I read, so full-time status is not stated, and the post is distinct from the Chairman. The Chairman is a whole-time member (s.3(5)). The Commissioner also exercises delegated powers, for example s.10 (sanction of estimates and contracts). The Commissioner is also responsible for accounts (per the Statement of Objects and Reasons). The division of power between Chairman and Commissioner is partly unclear from the sections I read, so a human should read ss.12-13, 10 and 50. | DOMAINS: Candidates: bdabangalore.org (the 'www.' form appeared in search results, but fetch was blocked, url_not_allowed), eng.bdabangalore.org (search result, fetch blocked), bdakarnataka.in (search result only, not fetched, no proof it is official). The NIC district page https://bengaluruurban.nic.in/en/department/bangalore-development-authority/ was fetched and lists BDA as a department, but I did not read whether it links to any BDA domain, because my tool budget ended before I could inspect the page text. So no candidate is proved official, and the first candidate given is only a lead from search results. 'bdabangalore.org' also appeared as plain text in Wikipedia, which is a lead only. | CONFIRM: (1) Fetch the India Code or Karnataka legislation portal text of the Act and confirm the version in force on 31 Aug 2026, since the PRS copy is not authoritative. (2) Find the BDA Rules, any Regulations, and the notifications. (3) Check how the Greater Bengaluru Governance Act 2024 treats BDA, and whether it substitutes GBA or a City Corporation for 'Commissioner, Corporation of the City of Bangalore' in s.3(3)(f). (4) Check which BDA website the Karnataka UDD or state portal links to. (5) Find the published BDA annual budget; has_annual_budget is null because only the statutory duty to prepare an estimate (ss.42-45) was seen, not a published budget. (6) Check E1, E3 and E5 screening, and confirm BDA's status in the city register. BDA is already in the city register according to the team note, but that note is not evidence. (7) The team notes list BMRDA, BMLTA, K-RIDE and DULT, but nothing was researched for them this session. BMRDA, BMLTA and K-RIDE remain needs_review (E1/E6, E1, E1/E5 respectively), and DULT stays notes-only (E3). The search tool limit was reached before step 2 of the website research was completed.",
+      "aliases": [],
+      "include": true,
+      "team_notes": "",
+      "found_by": "Your team",
+      "governing_act": "Bangalore Development Authority Act, 1976 (Karnataka Act 12 of 1976); form=statutory development authority, a body corporate with perpetual succession and a common seal; constituted under s.3(1)-(2) by Government notification for the Bangalore Metropolitan Area; text version=PRS republication of the Act, which carries amendment footnotes up to Act 27 of 2020 (the latest amending Act I could see in the text). The Act is deemed in force from 20 Dec 1975 (s.1(2)). Not verified against an official .gov.in or India Code text, and no check of the version in force on 31 Aug 2026 [unverified]. The notification that actually constituted the Authority was not seen [unverified].",
+      "current_status": "Active as far as the Act text shows. No official source fetched this session shows it renamed, merged or replaced. Its relationship to the Greater Bengaluru Authority (GBA) and the City Corporations was not checked, because the tool budget ran out.",
+      "why_included": "NEEDS REVIEW (E1/E5/E6): Listed by the research team. This run fetched no official source for it, so its status is undecided. Whether the Greater Bengaluru Governance Act, 2024 changed its planning role is unverified.",
+      "official_website": "https://bdakarnataka.in/",
+      "website_status": "confirmed",
+      "website_check": {
+        "url": "https://bdakarnataka.in/",
+        "score": 15,
+        "band": "Not confirmed",
+        "reasons": [
+          "No other government website seen linking to it (0)",
+          "Opens properly and shows real content (+10)",
+          "Its name or short name is in the web address or page title (+5)",
+          "Website status: proposed, a person should confirm: the score is 15, below 70; the agency's name is not in the page title, a heading or the footer; it is not on a gov.in / nic.in address and no government page that names the agency links to it",
+          "Confirmed by a person on the review screen"
+        ],
+        "opens": true,
+        "name_proof": false,
+        "name_proof_page": "",
+        "named_backlink": false,
+        "status": "confirmed",
+        "status_reason": "",
+        "lead": false
+      },
+      "other_websites": [
+        {
+          "url": "https://bdabangalore.org/",
+          "score": 25,
+          "band": "Not confirmed",
+          "reasons": [
+            "Linked from 1 other government website(s): bengaluruurban.nic.in (+20)",
+            "Did not open properly in the automatic check: Only an archived copy from 2025-06-26 exists, which is 543 days old (the limit is 365). It is not used: a person must open the live page. Tried: plain HTTP (no answer from the website); retries and address variants (time budget used; last: ConnectTimeout: timed out); browser render (Chromium): TimeoutError: Page.goto: Timeout 40000ms exceeded.; Wayback: only a stale archived copy (2025-06-26).",
+            "Its name or short name is in the web address or page title (+5)",
+            "Website status: proposed, a person should confirm: the score is 25, below 70; the page did not open, so its name could not be checked",
+            "Found only as a lead (no search or fetch returned this address); our own check above is what counts"
+          ],
+          "opens": false,
+          "name_proof": false,
+          "name_proof_page": "",
+          "named_backlink": true,
+          "status": "proposed",
+          "status_reason": "the score is 25, below 70; the page did not open, so its name could not be checked",
+          "lead": true
+        },
+        {
+          "url": "https://bdakarnataka.in/",
+          "score": 15,
+          "band": "Not confirmed",
+          "reasons": [
+            "No other government website seen linking to it (0)",
+            "Opens properly and shows real content (+10)",
+            "Its name or short name is in the web address or page title (+5)",
+            "Website status: proposed, a person should confirm: the score is 15, below 70; the agency's name is not in the page title, a heading or the footer; it is not on a gov.in / nic.in address and no government page that names the agency links to it"
+          ],
+          "opens": true,
+          "name_proof": false,
+          "name_proof_page": "",
+          "named_backlink": false,
+          "status": "proposed",
+          "status_reason": "the score is 15, below 70; the agency's name is not in the page title, a heading or the footer; it is not on a gov.in / nic.in address and no government page that names the agency links to it",
+          "lead": false
+        },
+        {
+          "url": "https://eng.bdabangalore.org/",
+          "score": 5,
+          "band": "Not confirmed",
+          "reasons": [
+            "No other government website seen linking to it (0)",
+            "Did not open properly in the automatic check: Only an archived copy from 2025-06-18 exists, which is 551 days old (the limit is 365). It is not used: a person must open the live page. Tried: plain HTTP (no answer from the website); retries and address variants (time budget used; last: ConnectTimeout: timed out); browser render (Chromium): TimeoutError: Page.goto: Timeout 40000ms exceeded.; Wayback: only a stale archived copy (2025-06-18).",
+            "Its name or short name is in the web address or page title (+5)",
+            "Website status: proposed, a person should confirm: the score is 5, below 70; the page did not open, so its name could not be checked; it is not on a gov.in / nic.in address and no government page that names the agency links to it"
+          ],
+          "opens": false,
+          "name_proof": false,
+          "name_proof_page": "",
+          "named_backlink": false,
+          "status": "proposed",
+          "status_reason": "the score is 5, below 70; the page did not open, so its name could not be checked; it is not on a gov.in / nic.in address and no government page that names the agency links to it",
+          "lead": false
+        }
+      ]
+    }
+  ],
+  "ignore_team_links": true,
+  "deep_crawl": true,
+  "team_rows": 0,
+  "counts": {
+    "sources": 24,
+    "verified": 5
+  }
+}
