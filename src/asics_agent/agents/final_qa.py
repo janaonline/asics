@@ -24,11 +24,32 @@ def _flag(issues: list[Issue], severity: str, message: str, ref: str | None = No
     )
 
 
-def qa_sources(sources: list[Source], tool_urls: set[str]) -> list[Issue]:
+_CRAWL_ORIGIN = re.compile(r"crawl: (?:menu|site)\b")
+
+
+def _is_confirmed_home(s: Source, confirmed_homes: dict[str, str]) -> bool:
+    """The row is the home page of an agency whose website is confirmed (a person, or the page itself
+    proved it): the address came from the register or our own check and was opened by our own chain."""
+    home = (confirmed_homes.get(s.parastatal_id) or "").strip().rstrip("/").lower()
+    return bool(home) and s.url.strip().rstrip("/").lower() == home
+
+
+def qa_sources(
+    sources: list[Source], tool_urls: set[str], confirmed_homes: dict[str, str] | None = None
+) -> list[Issue]:
+    """`confirmed_homes`: {agency id: its confirmed website address}. For that exact address the two
+    "not from a search" warnings are skipped: the website is confirmed, so there is nothing to confirm."""
     issues: list[Issue] = []
+    confirmed_homes = confirmed_homes or {}
     for s in sources:
         ref = s.citation_id or f"{s.parastatal_id}: {s.url}"
-        if s.provenance in {"web_search", "fetched_page"} and s.url not in tool_urls:
+        confirmed = _is_confirmed_home(s, confirmed_homes)
+        if (
+            s.provenance in {"web_search", "fetched_page"}
+            and s.url not in tool_urls
+            and not confirmed
+            and not _CRAWL_ORIGIN.search(s.notes or "")  # a crawl row was read from a site page
+        ):
             _flag(
                 issues,
                 "error",
@@ -36,7 +57,7 @@ def qa_sources(sources: list[Source], tool_urls: set[str]) -> list[Issue]:
                 "be made up. Remove it or check it by hand.",
                 ref,
             )
-        if s.provenance == "website_check" and s.url not in tool_urls:
+        if s.provenance == "website_check" and s.url not in tool_urls and not confirmed:
             _flag(
                 issues,
                 "warning",
@@ -121,8 +142,10 @@ def score_consistency(
             )
     else:
         # a draft zero (draft mode) keeps the status Insufficient Evidence and carries a confidence level
-        draft_zero = status == "Insufficient Evidence" and float(score) == 0 and confidence in (
-            draft_mode.LEVELS
+        draft_zero = (
+            status == "Insufficient Evidence"
+            and float(score) == 0
+            and confidence in (draft_mode.LEVELS)
         )
         if status in ("Insufficient Evidence", "Not Applicable") and not draft_zero:
             found.append(f"has the status {status} but a score of {float(score):g}")

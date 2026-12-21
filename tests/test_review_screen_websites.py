@@ -34,14 +34,20 @@ AGENCIES = [
 ]
 
 
-def screen(include_city: bool = True, agencies=None) -> AppTest:
+def screen(include_city: bool = True, agencies=None, opens=None) -> AppTest:
+    """`opens` maps an address to the fake home page check's answer (default "yes"): no network here."""
     script = (
         "import streamlit as st\n"
         "from asics_agent import review_websites\n\n"
         + _function_source("website_choices")
         + "\n\n"
         f"AGENCIES = {agencies if agencies is not None else AGENCIES!r}\n"
-        f"st.session_state['result'] = website_choices('x', AGENCIES, {include_city})\n"
+        f"OPENS = {opens or {}!r}\n"
+        "CALLS = st.session_state.setdefault('calls', [])\n"
+        "def probe(url):\n"
+        "    CALLS.append(url)\n"
+        "    return OPENS.get(url, 'yes')\n"
+        f"st.session_state['result'] = website_choices('x', AGENCIES, {include_city}, probe)\n"
     )
     return AppTest.from_string(script, default_timeout=30).run()
 
@@ -54,17 +60,64 @@ def test_the_group_renders_without_error_and_shows_the_reason():
     assert any(review_websites.NO_SITE in m.value for m in at.markdown)
 
 
-def test_the_boxes_appear_only_for_proposed_or_missing_websites():
+def test_every_agency_has_a_box_and_only_the_confirmed_one_starts_ticked():
     at = screen()
-    assert sorted(t.key for t in at.text_input) == ["site-url-x-BMTC", "site-url-x-CRUT"]
-    assert sorted(c.key for c in at.checkbox) == ["site-ok-x-BMTC", "site-ok-x-CRUT"]
+    keys = ["site-url-x-BMTC", "site-url-x-BWSSB", "site-url-x-CRUT"]
+    assert sorted(t.key for t in at.text_input) == keys
+    assert [c.value for c in at.checkbox if c.key != "site-ok-x-BWSSB"] == [False, False]
     assert at.text_input(key="site-url-x-CRUT").value == "https://crut.example.org/"
 
 
-def test_a_screen_with_only_confirmed_websites_shows_no_group():
+def test_a_confirmed_agency_keeps_its_line_and_has_an_editable_box_already_ticked():
     at = screen(agencies=[AGENCIES[0]])
-    assert not at.exception and not at.text_input and not at.checkbox
-    assert at.session_state["result"] == {}
+    assert not at.exception
+    box = at.text_input(key="site-url-x-BWSSB")
+    assert box.value == "https://bwssb.example.gov.in/" and not box.disabled
+    tick = at.checkbox(key="site-ok-x-BWSSB")
+    assert tick.value is True and not tick.disabled
+    assert at.session_state["result"] == {}  # untouched: nothing to save
+    assert "Home page opens: yes" in [c.value for c in at.caption]
+    text = " ".join(m.value for m in at.markdown)
+    assert "Water Board" in text and "Confirmed automatically, proof from page" in text
+
+
+def test_every_agency_is_listed_and_each_address_gets_one_home_page_check():
+    at = screen(opens={"https://crut.example.org/": "needs browser"})
+    assert not at.exception
+    text = " ".join(m.value for m in at.markdown)
+    assert all(name in text for name in ("Water Board", "Transport Trust", "Bus Corporation"))
+    captions = [c.value for c in at.caption]
+    assert "Home page opens: yes" in captions
+    assert "Home page opens: needs browser" in captions
+    assert at.session_state["calls"] == [
+        "https://bwssb.example.gov.in/",
+        "https://crut.example.org/",
+    ]  # no address, no request; one request per address
+    at.checkbox(key="site-ok-x-CRUT").check().run()  # a rerun does not ask the website again
+    assert at.session_state["calls"].count("https://crut.example.org/") == 1
+
+
+def test_a_warning_shows_when_the_crawl_could_not_start():
+    at = screen(opens={"https://bwssb.example.gov.in/": "no"})
+    warnings = [w.value for w in at.warning]
+    assert any("may not start" in w for w in warnings)  # the confirmed one that does not open
+    assert any("until this website is confirmed" in w for w in warnings)  # the proposed one
+    assert any("no website address" in w for w in warnings)  # the one with no address
+    at.checkbox(key="site-ok-x-CRUT").check().run()
+    assert not any(
+        "until this website is confirmed" in w.value for w in at.warning
+    )  # ticking confirms it, so the crawl can start
+
+
+def test_editing_a_confirmed_address_is_a_persons_confirmation_of_a_new_address():
+    at = screen(agencies=[AGENCIES[0]], opens={"https://bwssb.new.gov.in": "needs browser"})
+    at.text_input(key="site-url-x-BWSSB").set_value("https://bwssb.new.gov.in").run()
+    assert not at.exception
+    assert at.session_state["result"] == {
+        "BWSSB": {"website": "https://bwssb.new.gov.in", "confirmed": True}
+    }
+    assert "https://bwssb.new.gov.in" in at.session_state["calls"]  # home page check again
+    assert "Home page opens: needs browser" in [c.value for c in at.caption]
 
 
 def test_nothing_changed_gives_no_choice():

@@ -545,6 +545,7 @@ def build_parastatal_discovery(services: Services):
                     url=best.url,
                     source_type="Official website",
                     useful_for="Official information published by the parastatal",
+                    home_page=True,
                 ),
                 provenance="website_check",  # from the register or our own check, not a search
                 allowed_urls=urls | {best.url},  # our own check of the home page decides

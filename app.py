@@ -1004,26 +1004,53 @@ FLAG_BADGE = {
 }
 
 
-def website_choices(slug: str, parastatals: list[dict], include_city: bool) -> dict:
-    """The "Check these websites" group of the review screen: agencies whose website is only proposed (or
-    missing), each with the reason, a "Website is correct" tick box and an address box. Returns
-    {agency id: {"website", "confirmed"}} for the ones a person changed (review_websites.py)."""
-    todo = [p for p in parastatals if review_websites.needs_check(p)]
-    if not todo:
+def website_choices(slug: str, parastatals: list[dict], include_city: bool, probe=None) -> dict:
+    """The "Check these websites" group of the review screen: EVERY agency. A confirmed website is a
+    read-only line ("Confirmed automatically, proof from page X"); a proposed or missing one has the reason, a
+    "Website is correct" tick box and an address box. Each address with a website gets ONE free plain request
+    ("Home page opens: yes / needs browser / no", kept per address for the session) and a warning when the
+    site crawl could not start. Returns {agency id: {"website", "confirmed"}} for the ones a person changed
+    (review_websites.py). `probe` is the home page check (tests give a fake one)."""
+    if not parastatals:
         return {}
+    probe = probe or review_websites.home_opens
+    seen = st.session_state.setdefault("home_opens", {})
+
+    def opens(url: str) -> str | None:
+        url = (url or "").strip()
+        if not url:
+            return None
+        if url not in seen:
+            seen[url] = probe(url)
+        return seen[url]
+
+    def show(p: dict, address: str, confirmed: bool = False):
+        state = opens(address)
+        if state:
+            st.caption(review_websites.opens_text(state))
+        status = "confirmed" if confirmed else p.get("website_status")
+        if warn := review_websites.crawl_warning(
+            {**p, "official_website": address, "website_status": status}, state
+        ):
+            st.warning(warn, icon=":material/warning:")
+
     chosen = {}
     with st.container(border=True):
         st.markdown("#### Check these websites")
         st.caption(
-            "These websites are only proposed: nothing from them is used for answers until they "
-            "are confirmed. Tick **Website is correct** to confirm one (your tick is the proof), "
+            "Every agency is listed. A proposed website is not used for answers until it is "
+            "confirmed: tick **Website is correct** to confirm one (your tick is the proof), "
             "or type the right address. It is saved in the Parastatals sheet and kept on the "
-            "next run."
+            "next run. The home page check is one plain page request; it costs nothing."
         )
-        for p in todo:
+        for p in parastatals:
             pid = p["id"]
+            is_confirmed = not review_websites.needs_check(p)
             left, right = st.columns([3, 2])
-            left.markdown(f"**{p['name']}** ({pid})  \n{review_websites.reason(p)}")
+            left.markdown(
+                f"**{p['name']}** ({pid})  \n"
+                + (review_websites.confirmed_line(p) if is_confirmed else review_websites.reason(p))
+            )
             typed = right.text_input(
                 "Website address",
                 value=p.get("official_website") or "",
@@ -1033,10 +1060,12 @@ def website_choices(slug: str, parastatals: list[dict], include_city: bool) -> d
             )
             ticked = right.checkbox(
                 "Website is correct",
-                value=False,
+                value=is_confirmed,
                 key=f"site-ok-{slug}-{pid}",
                 disabled=not include_city or not (typed or p.get("official_website")),
             )
+            with right:
+                show(p, typed or p.get("official_website") or "", confirmed=ticked)
             if one := review_websites.choice(p, typed, ticked):
                 chosen[pid] = one
     return chosen

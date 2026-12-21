@@ -315,7 +315,14 @@ def build_sources_graph(
         if not state.get("skip_research"):  # a checks-only run shows every bank problem
             issues = focus_on_selected(issues, state["questions"], selected_ids)
         if not state.get("skip_research"):
-            issues += qa_sources([s for s in sources if s.parastatal_id in researched], tool_urls)
+            confirmed_homes = {
+                p.id: p.official_website
+                for p in site_parastatals
+                if p.website_status == "confirmed" and p.official_website
+            }
+            issues += qa_sources(
+                [s for s in sources if s.parastatal_id in researched], tool_urls, confirmed_homes
+            )
 
         workspace = Path(run.workspace)
         stopped_at_review = any(i.phase == "confirm_scope" for i in issues)
@@ -356,9 +363,9 @@ def build_sources_graph(
                 ),
                 (
                     "Deep site crawl",
-                    "Yes (this run)" if current_options().deep_crawl else (
-                        "Yes (category setting)" if services.settings.site_crawl else "No"
-                    ),
+                    "Yes (this run)"
+                    if current_options().deep_crawl
+                    else ("Yes (category setting)" if services.settings.site_crawl else "No"),
                 ),
                 ("Team rows in the Citation Sheet", str(team_row_count(sources))),
             ],

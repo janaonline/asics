@@ -328,7 +328,8 @@ def test_a_crawl_is_never_complete_when_the_home_page_was_only_an_archived_copy(
     urls = {s.url for s in result["final_sources"] if s.parastatal_id == "SWB"}
     assert not {f"{site_with_menu}{n}" for n in ("about", "gallery", "budget", "rti")} & urls
     assert any(
-        "an archived copy does not count for a crawl" in i.message for i in result["final_issues"]
+        "could not be used for the crawl" in i.message and "ARCHIVED 2026-05-01" in i.message
+        for i in result["final_issues"]
     )
     # the gate: a website question that needs the crawl is "missing the complete site crawl"
     gate = sr.check(

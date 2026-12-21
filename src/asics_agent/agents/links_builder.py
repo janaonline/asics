@@ -37,7 +37,7 @@ from asics_agent.crawl.crawler import CrawlConfig
 from asics_agent.crawl.seeds import Seed
 from asics_agent.links import crawl, marks
 from asics_agent.links.accessibility import site_of
-from asics_agent.links.fetch_chain import NOT_RETRIED_NOTE
+from asics_agent.links.fetch_chain import NOT_RETRIED_NOTE, tried_in
 from asics_agent.links.manual import team_check
 from asics_agent.llm import CallFailed, call_json
 from asics_agent.models import Issue, Source
@@ -567,7 +567,11 @@ def build_links_agent(services: Services):
         if config is None:
             note = "the time budget was used by the menu pass"
             report(p.id, f"Site crawl: not started, {note}")
-            return "", [Issue(phase="links", severity="warning", ref=p.id, message=f"Site crawl: {note}")], []
+            return (
+                "",
+                [Issue(phase="links", severity="warning", ref=p.id, message=f"Site crawl: {note}")],
+                [],
+            )
         no_scans = dataclasses.replace(settings, scan_reading_budget_usd=0.0)
         fetch = site_crawl.chain_fetcher(
             no_scans, services.http, Path(run.cache_dir),
@@ -611,7 +615,10 @@ def build_links_agent(services: Services):
         issues = [Issue(phase="links", severity=severity, ref=p.id, message=f"Site crawl: {note}")]
         candidates = [
             CandidateSource(
-                title=e.page.title or e.page.anchor or urlparse(e.page.url).path.rsplit("/", 1)[-1] or e.page.url,
+                title=e.page.title
+                or e.page.anchor
+                or urlparse(e.page.url).path.rsplit("/", 1)[-1]
+                or e.page.url,
                 url=e.page.url,
                 source_type="Official Parastatal Website",
                 useful_for=f"[{crawl.CRAWL_PAGE_TAG}] {e.page.title or e.page.anchor or 'page'}: "
@@ -714,6 +721,48 @@ def build_links_agent(services: Services):
         enabled = services.settings.site_crawl if opt is None else bool(opt)
         return bool(enabled and services.settings.unit == "parastatal" and own)
 
+    def open_home(p, run, own: str, rows: list[Source]) -> tuple[Source | None, str]:
+        """(the agency's home page row, "") or (None, the exact reason it could not be used). The same
+        vet_many call as the menu links; every rule of `_home_row` still applies to the result."""
+        url = (p.official_website or "").strip()
+        candidate = CandidateSource(
+            title=f"{p.name} — official website",
+            url=url,
+            source_type="Official website",
+            useful_for="[WEB] Home page of the agency's confirmed official website",
+            home_page=True,
+        )
+        results = vet_many(
+            services,
+            run,
+            p,
+            [candidate],
+            provenance="website_check",  # the address came from the register or our own check
+            allowed_urls={url},
+            label="Opening the home page",
+            own_hosts=own_domains(p, rows),
+        )
+        source = results[0][1] if results else None
+        if source is None:
+            return None, f"the home page {url} could not be tried (no address)."
+        if (usable := _home_row([source], own)) is not None:
+            return usable, ""
+        notes = source.notes or ""
+        tried = tried_in(notes)
+        first = notes.split(" Tried:")[0].strip()
+        if source.verification_status != "Verified":
+            what = f"{source.verification_status}: {first}"
+        elif marks.cannot_support_zero(source.copy_type):
+            what = f"only a copy that cannot be used for a crawl ({source.copy_type})"
+        elif not (source.snapshot_path or "").endswith(".html"):
+            what = f"the saved copy is not an HTML page ({source.snapshot_path or 'none saved'})"
+        else:
+            what = "the page is not on the agency's own site"
+        return None, (
+            f"the home page {url} could not be used for the crawl. Result: {what}"
+            + (f" Step that failed: {tried}" if tried else "")
+        )[:900]
+
     def crawl_site(task: ParastatalTask) -> dict:
         """Open the menu links of the agency's confirmed official home page, one level deep, so the
         Citation Sheet holds the pages of its own site (links/crawl.py). The result is written in the
@@ -748,30 +797,13 @@ def build_links_agent(services: Services):
         if not own:
             return info("Site crawl: no confirmed official website, so there is nothing to crawl.")
         rows = task.get("sources", []) + task.get("known_sources", [])
-        home = next(
-            (
-                s
-                for s in rows
-                if s.verification_status == "Verified"
-                and not marks.cannot_support_zero(
-                    s.copy_type
-                )  # an archived home page cannot show a menu is complete
-                and site_of(s.url) == own
-                and s.snapshot_path
-                and s.snapshot_path.endswith(".html")
-                and Path(s.snapshot_path).exists()
-                and (
-                    (s.source_type or "").strip().lower() == "official website"
-                    or urlparse(s.url).path in ("", "/")
-                )
-            ),
-            None,
-        )
+        home = _home_row(rows, own)
         if home is None:
-            return info(
-                "Site crawl: the home page of the official website did not open (an archived copy "
-                "does not count for a crawl), so its menu could not be read."
-            )
+            # No usable home page row yet (the source finder runs after this step): open the confirmed
+            # address through the normal chain. The shared cache reuses a fresh copy of it.
+            home, why = open_home(p, run, own, rows)
+            if home is None:
+                return info(f"Site crawl: {why}", severity="warning")
         html = Path(home.snapshot_path).read_bytes().decode("utf-8", errors="replace")
         # the link decision hook ranks the menu links (link_decider: rules); "off" keeps the old ranking exactly
         hook = (
@@ -790,7 +822,7 @@ def build_links_agent(services: Services):
             for s in crawled
             if s.verification_status == "Verified" and not marks.cannot_support_zero(s.copy_type)
         }
-        known = {s.url for s in crawled}
+        known = {s.url for s in crawled} | {home.url}
         to_open = [link for link in plan.selected if link.url not in known]
         report(
             p.id,

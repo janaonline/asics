@@ -22,6 +22,10 @@ from asics_agent.services import Services
 _CRAWL_NOTE = re.compile(rf"{source_requirements.SITE_CRAWL}:[^\n]*?(?:\.(?=\s|$)|$)")
 OFFICIAL_SUFFIXES = (".gov.in", ".nic.in", ".gov", ".kar.nic.in")
 HUMAN_DOUBT_NOTE = "Assessor doubts this source: please check."
+HOME_PAGE_NOTE = (
+    "The assessor saw little on this home page for the stated use; it opened and is kept Verified "
+    "because it is the agency's home page."
+)
 HUMAN_UNOPENED_NOTE = "Human-verified, but the app could not open it: save a copy by hand."
 UNVERIFIED_SCORE_CAP = 0  # "0 = unusable/unverified"
 NON_OFFICIAL_SCORE_CAP = 5  # "4-5 = secondary/indirect source"
@@ -36,6 +40,9 @@ class CandidateSource(BaseModel):
     # A person has already checked this source (Citation Sheet "Human-Verified?"). It is carried
     # onto the Source and never changed by a check or by the assessor.
     human_verified: bool = False
+    # The agency's confirmed home page, opened by our own chain (register, website check or the site
+    # crawl). A page the chain opened stays Verified: the assessor's doubt about its "use" is a note.
+    home_page: bool = False
 
 
 class CandidateList(BaseModel):
@@ -226,6 +233,8 @@ def vet_source(
             # A person checked this source: the assessor's doubt is a note, not a decision. The row
             # stays Verified and keeps its Use for Answers; Needs Attention asks for a look.
             notes.append(HUMAN_DOUBT_NOTE)
+        elif not assessment.useful and candidate.home_page:
+            notes.append(HOME_PAGE_NOTE)
         elif not assessment.useful:
             source.verification_status = "Not verified"
             source.use_for_answers = False
