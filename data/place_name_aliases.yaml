@@ -1,0 +1,14 @@
+# One spelling for the same place, used when an agency's name is looked for on a web page
+# (src/asics_agent/links/trust.py). Each line: the other spelling (lower case) -> the spelling we use.
+# Add a pair here when a city or state changed its English name.
+spellings:
+  bengaluru: bangalore
+  bombay: mumbai
+  bhubaneshwar: bhubaneswar
+  madras: chennai
+  calcutta: kolkata
+  poona: pune
+  baroda: vadodara
+  trivandrum: thiruvananthapuram
+  cochin: kochi
+  gurgaon: gurugram

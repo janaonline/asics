@@ -17,6 +17,7 @@ status is saved to the Parastatals sheet (Official Website, Website Status), whi
 from pathlib import Path
 from urllib.parse import urlparse
 
+from asics_agent.links.english_page import english_pages_for_run
 from asics_agent.links.fetch_chain import check_url_staged
 from asics_agent.links.trust import rate_website, website_status
 from asics_agent.models import Issue, Parastatal, RunContext
@@ -89,7 +90,14 @@ def apply_website_choices(
                     settings=services.settings,
                 )
                 check = rate_website(
-                    url, access, p.id, p.name, [], aliases=p.aliases, city=run.city_name
+                    url,
+                    access,
+                    p.id,
+                    p.name,
+                    [],
+                    aliases=p.aliases,
+                    city=run.city_name,
+                    english_pages=english_pages_for_run(url, access, services, run),
                 )
             except Exception as exc:  # the run must not stop for a bad address
                 check, access = None, None

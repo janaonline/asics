@@ -36,6 +36,13 @@ def qa_sources(sources: list[Source], tool_urls: set[str]) -> list[Issue]:
                 "be made up. Remove it or check it by hand.",
                 ref,
             )
+        if s.provenance == "website_check" and s.url not in tool_urls:
+            _flag(
+                issues,
+                "warning",
+                "This website came from the register or our own check, not a search. Confirm it.",
+                ref,
+            )
         if not s.checked_at:
             _flag(issues, "error", "This link was never opened to check it. Check it by hand.", ref)
         if s.verification_status != "Verified" and (

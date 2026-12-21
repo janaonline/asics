@@ -30,6 +30,7 @@ from asics_agent.agents.common import (
 )
 from asics_agent.agents.state import MasterState
 from asics_agent.categories import ULG_UNIT_ID, agent_for
+from asics_agent.links.english_page import english_pages_for_run
 from asics_agent.links.fetch_chain import check_url_staged
 from asics_agent.links.trust import (
     best_official,
@@ -194,7 +195,14 @@ def check_candidates(
             settings=services.settings,
         )
         check = rate_website(
-            url, access, p.id, p.name, official_pages, aliases=p.aliases, city=run.city_name
+            url,
+            access,
+            p.id,
+            p.name,
+            official_pages,
+            aliases=p.aliases,
+            city=run.city_name,
+            english_pages=english_pages_for_run(url, access, services, run),
         )
         if lead:
             check.lead = True
@@ -538,7 +546,7 @@ def build_parastatal_discovery(services: Services):
                     source_type="Official website",
                     useful_for="Official information published by the parastatal",
                 ),
-                provenance="web_search",
+                provenance="website_check",  # from the register or our own check, not a search
                 allowed_urls=urls | {best.url},  # our own check of the home page decides
             )
             if site:

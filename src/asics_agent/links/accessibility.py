@@ -24,6 +24,9 @@ from asics_agent.models import AccessCheck
 
 MIN_WORDS = 150
 INDIA_CODE_HOST = "indiacode.nic.in"
+# India Code moved from indiacode.nic.in to indiacode.gov.in: the two names are one site.
+INDIA_CODE_HOSTS = ("indiacode.nic.in", "indiacode.gov.in")
+INDIA_CODE_MOVED = "India Code moved; the Act path was not kept"
 GOVERNMENT_SUFFIXES = (".gov.in", ".nic.in")
 INDIA_CODE_MIN_WORDS = 800  # Handle pages with only metadata are much shorter than an Act.
 BLOCK_MARKERS = (
@@ -180,8 +183,8 @@ def crawl_delay(url: str, user_agent: str) -> float:
 
 
 def _site(url: str) -> str:
-    host = urlsplit(url).netloc.lower().split(":")[0]
-    return host.removeprefix("www.")
+    host = urlsplit(url).netloc.lower().split(":")[0].removeprefix("www.")
+    return INDIA_CODE_HOST if host in INDIA_CODE_HOSTS else host
 
 
 def site_of(url: str) -> str:
@@ -190,7 +193,18 @@ def site_of(url: str) -> str:
 
 
 def is_india_code(url: str) -> bool:
-    return urlsplit(url).netloc.lower().endswith(INDIA_CODE_HOST)
+    return urlsplit(url).netloc.lower().split(":")[0].endswith(INDIA_CODE_HOSTS)
+
+
+def india_code_path_lost(url: str, final_url: str) -> bool:
+    """An India Code address with an Act path that ended on the India Code home page: the redirect
+    did not keep the path, so the page that opened is not the Act."""
+    return (
+        is_india_code(url)
+        and is_india_code(final_url or "")
+        and urlsplit(url).path.strip("/") != ""
+        and urlsplit(final_url).path.strip("/") == ""
+    )
 
 
 def scanned_pdf(text: str) -> tuple[int, int] | None:
@@ -329,6 +343,11 @@ def evaluate_response(
             check.verification_status = "Human Verification Required"
             check.failure = "redirect"
             return check
+    if india_code_path_lost(url, check.final_url):
+        reasons.append(f"{INDIA_CODE_MOVED} ({check.final_url}).")
+        check.verification_status = "Human Verification Required"
+        check.failure = "redirect"
+        return check
     if any(t in check.content_type for t in METADATA_TYPES) and not office_kind(
         url, check.content_type, response.content[:4]
     ):

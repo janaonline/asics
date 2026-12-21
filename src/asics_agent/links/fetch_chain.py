@@ -40,6 +40,7 @@ import httpx
 from asics_agent.links import marks, scan_reading
 from asics_agent.links.accessibility import (
     GOVERNMENT_SUFFIXES,
+    INDIA_CODE_MOVED,
     FetchTooSlow,
     _robots_allows,
     _site,
@@ -47,6 +48,7 @@ from asics_agent.links.accessibility import (
     check_url,
     evaluate_response,
     fetch,
+    india_code_path_lost,
 )
 from asics_agent.links.browser import Renderer, default_renderer
 from asics_agent.links.shared_cache import SharedCache
@@ -582,6 +584,8 @@ def _stage_browser(
         return None, f"{name}: {result.error}", True
     if not result.ok:
         return None, f"{name}: {result.error or 'did not open'}", False
+    if india_code_path_lost(url, result.final_url or ""):
+        return None, f"{name}: {INDIA_CODE_MOVED} ({result.final_url})", False
     check = _fresh(url, _now())
     check.final_url = result.final_url
     check.status_code = result.status or 200

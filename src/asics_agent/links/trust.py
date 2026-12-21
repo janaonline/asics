@@ -24,7 +24,10 @@ site reaches 70). A website is "confirmed" only when all three hold, and "propos
 should confirm) otherwise:
   1. the score is 70 or more;
   2. name proof: the agency's name, an alias or its short name is in the page title, a heading or the
-     footer (a government email address does not count; Bangalore and Bengaluru are the same);
+     footer or its "Content Owned and maintained by:" line (a government email address does not count;
+     Bangalore and Bengaluru are the same, see data/place_name_aliases.yaml). When the home page is in
+     another language the site's own English pages (same host only) are tried too, and the reasons
+     say which page gave the proof;
   3. a government address (gov.in / nic.in), or a fetched gov.in / nic.in page that names the agency
      next to a link to the site.
 A site on another domain with no such government page is never confirmed. Two different sites that
@@ -32,8 +35,12 @@ both pass leave the choice to a person.
 """
 
 import re
+from collections.abc import Callable, Iterable
+from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlsplit
+
+import yaml
 
 from asics_agent.models import AccessCheck, WebsiteCheck
 
@@ -69,7 +76,25 @@ TITLE = re.compile(r"<title[^>]*>(.*?)</title>", re.I | re.S)
 
 OFFICIAL, PROBABLY = 70, 50
 GENERIC_NAME_WORDS = {"the", "of", "and", "limited", "ltd", "pvt", "private"}
-SPELLINGS = {"bengaluru": "bangalore", "bombay": "mumbai", "bhubaneshwar": "bhubaneswar"}
+ALIASES_FILE = Path(__file__).resolve().parents[3] / "data" / "place_name_aliases.yaml"
+# Used only if the data file is missing, so the name check still knows the old pairs.
+_DEFAULT_SPELLINGS = {"bengaluru": "bangalore", "bombay": "mumbai", "bhubaneshwar": "bhubaneswar"}
+
+
+@lru_cache(maxsize=1)
+def load_spellings(path: Path = ALIASES_FILE) -> dict[str, str]:
+    """other spelling -> the spelling we use (data/place_name_aliases.yaml)."""
+    try:
+        data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+        pairs = {str(k).lower(): str(v).lower() for k, v in (data.get("spellings") or {}).items()}
+    except (OSError, yaml.YAMLError, AttributeError):
+        pairs = {}
+    return pairs or dict(_DEFAULT_SPELLINGS)
+
+
+OWNER_LINE = re.compile(
+    r"(?:content\s+)?owned\s+(?:and|&)\s+maintained\s+by\s*:?\s*(.{0,200})", re.I | re.S
+)
 H1 = re.compile(r"<h1[^>]*>(.*?)</h1>", re.I | re.S)
 FOOTER = re.compile(r"<footer[^>]*>(.*?)</footer>", re.I | re.S)
 TAGS = re.compile(r"<[^>]+>")
@@ -87,7 +112,8 @@ def is_official_host(url: str) -> bool:
 
 def _words(text: str) -> list[str]:
     """Lower-case words, one spelling for the same place (Bengaluru = Bangalore)."""
-    return [SPELLINGS.get(w, w) for w in re.findall(r"[a-z0-9]+", text.lower())]
+    spellings = load_spellings()
+    return [spellings.get(w, w) for w in re.findall(r"[a-z0-9]+", text.lower())]
 
 
 FORMERLY = re.compile(r"^(?:formerly|earlier|previously|now|also|known as|called)\s+", re.I)
@@ -134,7 +160,10 @@ def _proof_text(html: str, text: str) -> str:
     parts = [m.group(1) for m in TITLE.finditer(html)][:1]
     parts += [m.group(1) for m in H1.finditer(html)][:3]
     parts += [m.group(1)[:3000] for m in FOOTER.finditer(html)][:2]
-    return " ".join(TAGS.sub(" ", p) for p in parts)
+    plain = TAGS.sub(" ", " ".join(parts))
+    # "Content Owned and maintained by: <agency>" often sits in a plain block, not in a <footer> tag
+    owner = OWNER_LINE.search(TAGS.sub(" ", html))
+    return plain + (" " + owner.group(1) if owner else "")
 
 
 def _named_backlink(host: str, official_pages, name, short_id, aliases, city) -> bool:
@@ -187,6 +216,7 @@ def rate_website(
     *,
     aliases=(),
     city: str = "",
+    english_pages: "Callable[[], Iterable[tuple[str, str]]] | None" = None,
 ) -> WebsiteCheck:
     """Score one candidate. `official_pages` are (url, text) of pages fetched during
     research; only those on government domains count as backlinks. `aliases` (other names of
@@ -276,6 +306,24 @@ def rate_website(
     result.name_proof = result.opens and names_agency(
         _proof_text(html, text), parastatal_name, parastatal_id, aliases, city, host
     )
+    if result.name_proof:
+        result.name_proof_page = url
+    elif result.opens and english_pages is not None:
+        # The home page may be in another language: try this site's own English pages (same host only)
+        for page_url, page_html in english_pages():
+            if host_of(page_url) != host or not page_html:
+                continue
+            if names_agency(
+                _proof_text(page_html, ""), parastatal_name, parastatal_id, aliases, city, host
+            ):
+                result.name_proof, result.name_proof_page = True, page_url
+                break
+    if result.name_proof:
+        where = "the home page" if result.name_proof_page == url else result.name_proof_page
+        reasons.append(
+            f"Name proof: the agency's name is in the title, a heading, the footer or the "
+            f"'Content Owned and maintained by' line of {where}"
+        )
     result.named_backlink = _named_backlink(
         host, official_pages, parastatal_name, parastatal_id, aliases, city
     )

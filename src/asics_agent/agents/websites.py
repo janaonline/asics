@@ -8,8 +8,11 @@ saved (plain code: no model, no network), and becomes the agency's website, "con
 the rules in links/trust.py. A website the profiler or a person already set is never replaced.
 """
 
+from pathlib import Path
+
 from asics_agent.links import marks
-from asics_agent.links.trust import best_official, rate_website, website_status
+from asics_agent.links.english_page import is_english_url
+from asics_agent.links.trust import best_official, host_of, rate_website, website_status
 from asics_agent.models import AccessCheck, Issue, Parastatal, Source
 
 WEBSITE_TYPES = {"official website", "official parastatal website"}
@@ -25,6 +28,24 @@ def _saved_check(source: Source) -> AccessCheck:
         snapshot_path=source.snapshot_path,
         copy_type=source.copy_type,
     )
+
+
+def _saved_english(p: Parastatal, sources: list[Source], url: str):
+    """The agency's own saved English pages on the same host (no network): for the name proof."""
+
+    def pages():
+        for s in sources:
+            if (
+                s.parastatal_id == p.id
+                and s.verification_status == "Verified"
+                and s.snapshot_path
+                and host_of(s.url) == host_of(url)
+                and is_english_url(s.url)
+                and Path(s.snapshot_path).is_file()
+            ):
+                yield s.url, Path(s.snapshot_path).read_text(encoding="utf-8", errors="ignore")
+
+    return pages
 
 
 def promote_finder_websites(
@@ -60,6 +81,7 @@ def promote_finder_websites(
                     official_pages,
                     aliases=p.aliases,
                     city=city,
+                    english_pages=_saved_english(p, sources, s.url),
                 )
                 for s in {s.url: s for s in rows}.values()
             ),

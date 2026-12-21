@@ -12,7 +12,11 @@ ParastatalType = str
 
 Accessibility = Literal["Public", "Not human-verified"]
 VerificationStatus = Literal["Verified", "Not verified", "Human Verification Required"]
-Provenance = Literal["phase1_citation_sheet", "web_search", "fetched_page", "research_team"]
+Provenance = Literal[
+    "phase1_citation_sheet", "web_search", "fetched_page", "research_team", "website_check"
+]
+# "website_check": the agency's home page, taken from the register or from our own website check
+# (agents/parastatal_discovery.py), not from a search.
 FoundBy = Literal["Agent", "Your team"]
 
 # What the AI is told next to a source a person has checked (Citation Sheet "Human-Verified?")
@@ -72,6 +76,7 @@ class WebsiteCheck(BaseModel):
     # Stage 2b: is the site proven to be THIS agency's? (links/trust.py, `website_proof`)
     # the agency's name (or short name) is in the page title, a heading or the footer
     name_proof: bool = False
+    name_proof_page: str = ""  # the page whose title, heading, footer or owner line gave the proof
     # a fetched government page names the agency next to a link to this site
     named_backlink: bool = False
     status: Literal["proposed", "confirmed"] = "proposed"
