@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+<link href="https://mybmtc.karnataka.gov.in/assets/front/css/font-awesome.min.css?v=1758090458" rel="stylesheet">
+<link href="https://mybmtc.karnataka.gov.in/assets/front/css/cms_accessibility.css?v=1791800120" rel="stylesheet">
+<link href="https://mybmtc.karnataka.gov.in/assets/back/css/login_page.css?v=1791964749" rel="stylesheet">
+</head>
+<body>
+<a class="gigw-skip-link" href="#main-content">Skip to main content</a>
+<header class="cic_min_topbar cms_login_topbar">
+  <div class="cms_lt_inner">
+    <div class="cms_lt_group">
+      <span class="cms_lt_hide_sm"><i class="fa fa-university" aria-hidden="true"></i> Bengaluru Metropolitan Transport Corporation &middot; Government of Karnataka</span>
+      <span class="cms_lt_hide_sm cms_lt_dim" aria-hidden="true">&bull;</span>
+      <span><i class="fa fa-home" aria-hidden="true"></i> <a href="https://mybmtc.karnataka.gov.in/en">Back to Homepage</a></span>
+    </div>
+    <div class="cms_lt_group">
+            <button class="kic-a11y-trigger" id="kicA11yTrigger" type="button" aria-haspopup="dialog" aria-controls="kicA11yDrawer" aria-expanded="false" aria-label="Accessibility Tools">
+        <svg width="20" height="21" viewBox="0 0 22 23" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M21.7598 8.37793H14.5859V22.9131H12.1943V16.2041H9.80371V22.9131H7.41211V8.37793H0.238281V6.1416H21.7598V8.37793ZM10.999 0.550781C12.3142 0.55082 13.3906 1.55719 13.3906 2.78711C13.3906 4.01699 12.3142 5.0234 10.999 5.02344C9.68385 5.02344 8.60746 4.01702 8.60742 2.78711C8.60742 1.55716 9.68382 0.550781 10.999 0.550781Z"></path></svg>
+        <span class="cms_lt_hide_xs">Accessibility Tools</span>
+      </button>
+    </div>
+  </div>
+</header>
+<div class="kic-a11y-overlay" id="kicA11yOverlay"></div>
+<div class="kic-a11y-drawer" id="kicA11yDrawer" role="dialog" aria-modal="true" aria-label="Accessibility Tools">
+  <div class="kic-a11y-drawer-head">
+    <h2>Accessibility Tools</h2>
+    <button class="kic-a11y-close" id="kicA11yClose" type="button" aria-label="Close">&times;</button>
+  </div>
+
+  <fieldset>
+    <legend>Colour Contrast</legend>
+    <ul>
+      <li><a href="javascript:void(0);" id="a11yHighContrast" role="button" tabindex="0" aria-pressed="false" aria-label="High Contrast">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M480-288.46 531.54-340H620v-88.46L671.54-480 620-531.54V-620h-88.46L480-671.54 428.46-620H340v88.46L288.46-480 340-428.46V-340h88.46L480-288.46Zm0-81.54v-220q45.77 0 77.88 32.12Q590-525.77 590-480q0 45.77-32.12 77.88Q525.77-370 480-370ZM172.31-180Q142-180 121-201q-21-21-21-51.31v-455.38Q100-738 121-759q21-21 51.31-21h615.38Q818-780 839-759q21 21 21 51.31v455.38Q860-222 839-201q-21 21-51.31 21H172.31Zm0-60h615.38q4.62 0 8.46-3.85 3.85-3.84 3.85-8.46v-455.38q0-4.62-3.85-8.46-3.84-3.85-8.46-3.85H172.31q-4.62 0-8.46 3.85-3.85 3.84-3.85 8.46v455.38q0 4.62 3.85 8.46 3.84 3.85 8.46 3.85ZM160-240v-480 480Z"></path></svg>
+        <div>High Contrast</div>
+      </a></li>
+      <li><a href="javascript:void(0);" id="a11yNormalContrast" class="link-selected" role="button" tabindex="0" aria-pressed="true" aria-label="Normal Contrast">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 16.7885L13.2885 15.5H15.5V13.2885L16.7885 12L15.5 10.7115V8.5H13.2885L12 7.2115L10.7115 8.5H8.5V10.7115L7.2115 12L8.5 13.2885V15.5H10.7115L12 16.7885ZM4.30775 19.5C3.80258 19.5 3.375 19.325 3.025 18.975C2.675 18.625 2.5 18.1974 2.5 17.6923V6.30775C2.5 5.80258 2.675 5.375 3.025 5.025C3.375 4.675 3.80258 4.5 4.30775 4.5H19.6923C20.1974 4.5 20.625 4.675 20.975 5.025C21.325 5.375 21.5 5.80258 21.5 6.30775V17.6923C21.5 18.1974 21.325 18.625 20.975 18.975C20.625 19.325 20.1974 19.5 19.6923 19.5H4.30775ZM4.30775 18H19.6923C19.7693 18 19.8398 17.9679 19.9038 17.9038C19.9679 17.8398 20 17.7693 20 17.6923V6.30775C20 6.23075 19.9679 6.16025 19.9038 6.09625C19.8398 6.03208 19.7693 6 19.6923 6H4.30775C4.23075 6 4.16025 6.03208 4.09625 6.09625C4.03208 6.16025 4 6.23075 4 6.30775V17.6923C4 17.7693 4.03208 17.8398 4.09625 17.9038C4.16025 17.9679 4.23075 18 4.30775 18Z"></path><path d="M15 12C15 13.6569 13.6569 15 12 15C10.3431 15 9 13.6569 9 12C9 10.3431 10.3431 9 12 9C13.6569 9 15 10.3431 15 12Z" fill="currentColor"></path></svg>
+        <div>Normal Contrast</div>
+      </a></li>
+      <li><a href="javascript:void(0);" id="a11yHighlightLinks" role="button" tabindex="0" aria-pressed="false" aria-label="Highlight Links">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M432.31-298.46H281.54q-75.34 0-128.44-53.1Q100-404.65 100-479.98q0-75.33 53.1-128.44 53.1-53.12 128.44-53.12h150.77v60H281.54q-50.39 0-85.96 35.58Q160-530.38 160-480q0 50.38 35.58 85.96 35.57 35.58 85.96 35.58h150.77v60ZM330-450v-60h300v60H330Zm197.69 151.54v-60h150.77q50.39 0 85.96-35.58Q800-429.62 800-480q0-50.38-35.58-85.96-35.57-35.58-85.96-35.58H527.69v-60h150.77q75.34 0 128.44 53.1Q860-555.35 860-480.02q0 75.33-53.1 128.44-53.1 53.12-128.44 53.12H527.69Z"></path></svg>
+        <div>Highlight Links</div>
+      </a></li>
+      <li><a href="javascript:void(0);" id="a11yInvert" role="button" tabindex="0" aria-pressed="false" aria-label="Invert Colour">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M480.07-100q-78.84 0-148.21-29.92t-120.68-81.21q-51.31-51.29-81.25-120.63Q100-401.1 100-479.93q0-78.84 29.92-148.21t81.21-120.68q51.29-51.31 120.63-81.25Q401.1-860 479.93-860q78.84 0 148.21 29.92t120.68 81.21q51.31 51.29 81.25 120.63Q860-558.9 860-480.07q0 78.84-29.92 148.21t-81.21 120.68q-51.29 51.31-120.63 81.25Q558.9-100 480.07-100ZM510-161.85q121.31-11.53 205.65-101.42Q800-353.15 800-480t-83.96-216.35q-83.96-89.5-206.04-101.8v636.3Z"></path></svg>
+        <div>Invert</div>
+      </a></li>
+      <li><a href="javascript:void(0);" id="a11ySaturation" role="button" tabindex="0" aria-pressed="false" aria-label="Saturation">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M480-140q-124.92 0-212.46-86.35Q180-312.69 180-435.62q0-62.53 23.66-114.69 23.65-52.15 64.19-93.84L480-852.31l212.15 208.16q40.54 41.69 64.19 94.42Q780-497 780-435.62q0 122.93-87.54 209.27Q604.92-140 480-140Zm0-60v-568L310-600q-35 33-52.5 74.69T240-435.62q0 97 70 166.31T480-200Z"></path></svg>
+        <div>Saturation</div>
+      </a></li>
+    </ul>
+  </fieldset>
+
+  <fieldset>
+    <legend>Other Controls</legend>
+    <ul class="kic-a11y-two-col">
+      <li><a href="javascript:void(0);" id="a11yTextSpacing" role="button" tabindex="0" aria-pressed="false" aria-label="Text Spacing">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16.5852 5H8.15341C8.06903 5 8 5.06903 8 5.15341V7.60795C8 7.69233 8.06903 7.76136 8.15341 7.76136H9.22727C9.31165 7.76136 9.38068 7.69233 9.38068 7.60795V6.38068H11.6023V13.1193H9.83807C9.75369 13.1193 9.68466 13.1884 9.68466 13.2727V14.3466C9.68466 14.431 9.75369 14.5 9.83807 14.5H14.9006C14.9849 14.5 15.054 14.431 15.054 14.3466V13.2727C15.054 13.1884 14.9849 13.1193 14.9006 13.1193H13.1364V6.38068H15.358V7.60795C15.358 7.69233 15.427 7.76136 15.5114 7.76136H16.5852C16.6696 7.76136 16.7386 7.69233 16.7386 7.60795V5.15341C16.7386 5.06903 16.6696 5 16.5852 5Z"></path><path d="M16.1648 14.9953V16.2379H8.72444V14.9953C8.72444 14.8802 8.59021 14.815 8.50008 14.886L6.05321 16.819C6.03665 16.8317 6.02324 16.8482 6.01402 16.8669C6.0048 16.8857 6 16.9064 6 16.9273C6 16.9482 6.0048 16.9689 6.01402 16.9876C6.02324 17.0064 6.03665 17.0228 6.05321 17.0356L8.50008 18.9686C8.52055 18.9847 8.54515 18.9947 8.57105 18.9975C8.59695 19.0003 8.6231 18.9957 8.64652 18.9843C8.66994 18.9729 8.68966 18.9551 8.70345 18.933C8.71723 18.9109 8.7245 18.8853 8.72444 18.8593V17.6186H16.1648V18.8612C16.1648 18.9763 16.299 19.0415 16.3891 18.9705L18.8341 17.0376C18.9051 16.9819 18.9051 16.8746 18.8341 16.8209L16.3891 14.8879C16.3689 14.8717 16.3444 14.8615 16.3186 14.8585C16.2928 14.8556 16.2667 14.8599 16.2432 14.8712C16.2198 14.8824 16.2 14.9 16.1861 14.9219C16.1723 14.9439 16.1649 14.9693 16.1648 14.9953Z"></path></svg>
+        <div>Text Spacing</div>
+      </a></li>
+      <li><a href="javascript:void(0);" id="a11yLineHeight" role="button" tabindex="0" aria-pressed="false" aria-label="Line Height">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M14.5852 5H4.15341C4.06903 5 4 5.06903 4 5.15341V7.60795C4 7.69233 4.06903 7.76136 4.15341 7.76136H5.22727C5.31165 7.76136 5.38068 7.69233 5.38068 7.60795V6.38068H8.60227V17.1193H6.83807C6.75369 17.1193 6.68466 17.1884 6.68466 17.2727V18.3466C6.68466 18.431 6.75369 18.5 6.83807 18.5H11.9006C11.9849 18.5 12.054 18.431 12.054 18.3466V17.2727C12.054 17.1884 11.9849 17.1193 11.9006 17.1193H10.1364V6.38068H13.358V7.60795C13.358 7.69233 13.427 7.76136 13.5114 7.76136H14.5852C14.6696 7.76136 14.7386 7.69233 14.7386 7.60795V5.15341C14.7386 5.06903 14.6696 5 14.5852 5ZM19.8165 15.4702H18.5739V8.02983H19.8165C19.9315 8.02983 19.9967 7.8956 19.9258 7.80547L17.9928 5.35859C17.98 5.34204 17.9636 5.32863 17.9448 5.31941C17.9261 5.31018 17.9054 5.30539 17.8845 5.30539C17.8636 5.30539 17.8429 5.31018 17.8241 5.31941C17.8053 5.32863 17.7889 5.34204 17.7761 5.35859L15.8432 7.80547C15.8271 7.82594 15.8171 7.85054 15.8143 7.87644C15.8115 7.90234 15.8161 7.92849 15.8275 7.95191C15.8389 7.97532 15.8567 7.99505 15.8788 8.00883C15.9009 8.02262 15.9264 8.02989 15.9525 8.02983H17.1932V15.4702H15.9506C15.8355 15.4702 15.7703 15.6044 15.8413 15.6945L17.7742 18.1395C17.8298 18.2104 17.9372 18.2104 17.9909 18.1395L19.9239 15.6945C19.9401 15.6743 19.9503 15.6498 19.9533 15.624C19.9562 15.5982 19.9518 15.5721 19.9406 15.5486C19.9294 15.5252 19.9118 15.5054 19.8898 15.4915C19.8679 15.4776 19.8425 15.4702 19.8165 15.4702Z"></path></svg>
+        <div>Line Height</div>
+      </a></li>
+      <li><a href="javascript:void(0);" id="a11yHideImages" role="button" tabindex="0" aria-pressed="false" aria-label="Hide Images">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="m820-254-60-60v-433.69q0-4.62-3.85-8.46-3.84-3.85-8.46-3.85H314l-60-60h493.69Q778-820 799-799q21 21 21 51.31V-254ZM805.85-69.85 735.69-140H212.31Q182-140 161-161q-21-21-21-51.31v-523.38l-70.15-70.16L112-848l736 736-42.15 42.15ZM270-290l99.23-131.54 80 102.31L496.08-379 200-675.08v462.77q0 4.62 3.85 8.46 3.84 3.85 8.46 3.85h462.77l-90-90H270Zm267-247Zm-99.15 99.15Z"></path></svg>
+        <div>Hide Images</div>
+      </a></li>
+      <li><a href="javascript:void(0);" id="a11yBigCursor" role="button" tabindex="0" aria-pressed="false" aria-label="Big Cursor">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M80-490v-60h120v60H80Zm129.08 224.31-42.16-43.39 84-84 43.39 42.16-85.23 85.23Zm41.84-381.23-84-84 42.16-43.39 85.23 85.23-43.39 42.16ZM699.23-190 515.38-373.85l-43.84 133.08-103.85-344.61 346.15 103.84L582-434.92l181.07 181.07L699.23-190ZM402.31-720v-120h60v120h-60Zm211.38 73.08-43.38-42.16 85.23-85.23 42.15 42.16-84 85.23Z"></path></svg>
+        <div>Big Cursor</div>
+      </a></li>
+      <!-- 2026-10-06 (GIGW 5.2.25/5.2.13): stops every owl-carousel that
+           autoplays without its own visible pause control, the marquee-
+           to-ticker conversion, and any unmuted autoplaying video/audio -
+           see public/assets/front/js/gigw-motion.js, which reacts to the
+           kic-a11y-pause-motion class this toggle sets (no other wiring
+           needed here, same loose-coupling as the rest of this drawer). -->
+      <li><a href="javascript:void(0);" id="a11yPauseMotion" role="button" tabindex="0" aria-pressed="false" aria-label="Pause Animations">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M560-200v-560h200v560H560Zm-360 0v-560h200v560H200Z"></path></svg>
+        <div>Pause Animations</div>
+      </a></li>
+    </ul>
+  </fieldset>
+
+  <div style="padding:12px 18px;">
+    <button type="button" id="a11yReset" class="btn btn-sm btn-outline-secondary w-100">Reset All</button>
+  </div>
+</div>
+<main id="main-content" tabindex="-1" class="cms_login_main">
+<div class="kic_shell">
+
+  <!-- ============ LEFT: brand + security messaging over decorative SVG ============ -->
+  <div class="kic_illustration_side">
+    <svg class="kic_bg_art" viewBox="0 0 1400 900" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="kicLine1" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#7fb3ff" stop-opacity="0.3"/>
+          <stop offset="100%" stop-color="#7fb3ff" stop-opacity="0.05"/>
+        </linearGradient>
+      </defs>
+
+      <!-- concentric rings, top-left -->
+      <circle cx="180" cy="160" r="320" stroke="#7fb3ff" stroke-width="1" fill="none" opacity="0.18"/>
+      <circle cx="180" cy="160" r="240" stroke="#7fb3ff" stroke-width="1" fill="none" opacity="0.18"/>
+      <circle cx="180" cy="160" r="160" stroke="#7fb3ff" stroke-width="1" fill="none" opacity="0.18"/>
+      <circle cx="180" cy="160" r="80" stroke="#7fb3ff" stroke-width="1" fill="none" opacity="0.18"/>
+      <circle cx="180" cy="160" r="18" fill="#7fb3ff" opacity="0.15"/>
+
+      <!-- concentric rings, bottom-right -->
+      <circle cx="1280" cy="780" r="280" stroke="#a8cbff" stroke-width="1" fill="none" opacity="0.14"/>
+      <circle cx="1280" cy="780" r="200" stroke="#a8cbff" stroke-width="1" fill="none" opacity="0.14"/>
+      <circle cx="1280" cy="780" r="120" stroke="#a8cbff" stroke-width="1" fill="none" opacity="0.14"/>
+      <circle cx="1280" cy="780" r="40" stroke="#a8cbff" stroke-width="1" fill="none" opacity="0.14"/>
+
+      <!-- faint tech grid -->
+      <g stroke="#7fb3ff" stroke-width="0.8" opacity="0.1">
+        <line x1="0" y1="300" x2="1400" y2="300"/>
+        <line x1="0" y1="450" x2="1400" y2="450"/>
+        <line x1="0" y1="600" x2="1400" y2="600"/>
+        <line x1="350" y1="0" x2="350" y2="900"/>
+        <line x1="700" y1="0" x2="700" y2="900"/>
+        <line x1="1050" y1="0" x2="1050" y2="900"/>
+      </g>
+
+      <!-- diagonal accents -->
+      <line x1="0" y1="800" x2="300" y2="500" stroke="url(#kicLine1)" stroke-width="1.5" opacity="0.5"/>
+      <line x1="0" y1="860" x2="360" y2="500" stroke="url(#kicLine1)" stroke-width="1.5" opacity="0.5"/>
+      <line x1="1400" y1="100" x2="1100" y2="400" stroke="url(#kicLine1)" stroke-width="1.5" opacity="0.5"/>
+      <line x1="1400" y1="160" x2="1040" y2="520" stroke="url(#kicLine1)" stroke-width="1.5" opacity="0.5"/>
+
+      <!-- large security-shield watermark, center-left -->
+      <g opacity="0.08">
+        <path d="M500 280 L340 360 V500 C340 640 420 740 500 780 C580 740 660 640 660 500 V360 L500 280Z"
+              stroke="#7fb3ff" stroke-width="2" fill="none"/>
+        <path d="M430 540 L475 585 L560 500"
+              stroke="#7fb3ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+
+      <!-- minimal plus marks -->
+      <g stroke="#7fb3ff" stroke-width="1.5" stroke-linecap="round" opacity="0.2">
+        <line x1="400" y1="120" x2="400" y2="136"/><line x1="392" y1="128" x2="408" y2="128"/>
+        <line x1="950" y1="300" x2="950" y2="316"/><line x1="942" y1="308" x2="958" y2="308"/>
+        <line x1="700" y1="760" x2="700" y2="776"/><line x1="692" y1="768" x2="708" y2="768"/>
+        <line x1="250" y1="850" x2="250" y2="866"/><line x1="242" y1="858" x2="258" y2="858"/>
+        <line x1="1050" y1="650" x2="1050" y2="666"/><line x1="1042" y1="658" x2="1058" y2="658"/>
+      </g>
+
+      <!-- minimal squares -->
+      <g stroke="#a8cbff" stroke-width="1" fill="none" opacity="0.15">
+        <rect x="850" y="150" width="20" height="20" rx="3"/>
+        <rect x="900" y="200" width="12" height="12" rx="2"/>
+        <rect x="150" y="750" width="16" height="16" rx="3"/>
+        <rect x="1000" y="700" width="18" height="18" rx="3"/>
+        <rect x="600" y="150" width="14" height="14" rx="2"/>
+      </g>
+
+      <!-- minimal dots -->
+      <circle cx="800" cy="200" r="4" fill="#7fb3ff" opacity="0.2"/>
+      <circle cx="450" cy="750" r="5" fill="#7fb3ff" opacity="0.2"/>
+      <circle cx="1100" cy="500" r="3" fill="#7fb3ff" opacity="0.2"/>
+      <circle cx="200" cy="450" r="4" fill="#7fb3ff" opacity="0.2"/>
+      <circle cx="1300" cy="400" r="3" fill="#7fb3ff" opacity="0.2"/>
+    </svg>
+
+    <div class="kic_content">
+      <div class="kic_brand">
+        <img loading="lazy" decoding="async" src="https://mybmtc.karnataka.gov.in/assets/front/login_page/gok_logo.png" alt="Government of Karnataka">
+        <div class="kic_brand_sep"></div>
+                <img loading="lazy" decoding="async" src="https://mybmtc.karnataka.gov.in/uploads/dept_logo1739947955.png" alt="Bengaluru Metropolitan Transport Corporation">
+                <div class="kic_brand_text">
+          <h1>Bengaluru Metropolitan Transport Corporation</h1>
+          <span>Government of Karnataka</span>
+        </div>
+      </div>
+
+      <p class="kic_welcome">Secure admin portal</p>
+      <h2>Sign in to manage<br>your department's site.</h2>
+      <p class="kic_hero_desc">This admin console is protected with two-factor authentication - your password alone is never enough to sign in.</p>
+
+      <div class="kic_feature_list">
+        <div class="kic_feature">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 9.6-4-1.2-7-5-7-9.6V6l7-3z"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Every sign-in needs a fresh 6-digit code from your authenticator app.</span>
+        </div>
+        <div class="kic_feature">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6" stroke-linecap="round"/></svg>
+          <span>Lost your device? Your security questions let you reconnect a new one.</span>
+        </div>
+        <div class="kic_feature">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 018 0v3" stroke-linecap="round"/></svg>
+          <span>Passwords are never stored in plain text on this server.</span>
+        </div>
+      </div>
+
+      <div class="kic_footer_note">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M8 1L2 4V8C2 11.5 4.5 14.5 8 15C11.5 14.5 14 11.5 14 8V4L8 1Z" stroke="rgba(255,255,255,0.45)" stroke-width="1.2" fill="none"/>
+          <path d="M6 8L7.5 9.5L10.5 6.5" stroke="rgba(255,255,255,0.45)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Bengaluru Metropolitan Transport Corporation · Government of Karnataka
+      </div>
+      <p class="kic_last_updated">Last Updated On: 21-12-2026</p>
+    </div>
+  </div>
+
+  <!-- ============ RIGHT: form card (5 panels) ============ -->
+  <div class="kic_form_side">
+
+    <div class="kic_flash"></div>
+
+    <!-- ============ PANEL: login ============ -->
+    <section class="kic_panel kic_active" data-panel="login">
+      <h1>Sign in</h1>
+      <p class="kic_sub">Sign in with your admin email and password to continue.</p>
+
+      <div class="kic_field">
+        <label for="username">Email ID</label>
+        <div class="kic_input_wrap">
+          <input type="text" id="username" autocomplete="username" placeholder="you@karnataka.gov.in">
+        </div>
+        <span class="kic_error_text" id="email_error"></span>
+      </div>
+
+      <div class="kic_field">
+        <label for="password">Password</label>
+        <div class="kic_input_wrap kic_has_toggle">
+          <input type="password" id="password" autocomplete="current-password" placeholder="Enter your password">
+          <button type="button" class="kic_toggle_visibility" data-target="password">Show</button>
+        </div>
+        <span class="kic_error_text" id="password_error"></span>
+      </div>
+
+      <div class="kic_row_between">
+        <span></span>
+        <button type="button" class="kic_link" data-goto="forgot">Forgot password?</button>
+      </div>
+
+      <button type="button" class="kic_btn" id="proceed_button">
+        <span class="kic_btn_label">Sign in securely
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 9H14M14 9L10 5M14 9L10 13" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </button>
+
+      <div class="kic_security_line">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="6" width="10" height="7" rx="1" stroke="#8fa3bb" stroke-width="1.2" fill="none"/>
+          <path d="M4 6V4C4 2.3 5.3 1 7 1C8.7 1 10 2.3 10 4V6" stroke="#8fa3bb" stroke-width="1.2" fill="none"/>
+          <circle cx="7" cy="9.5" r="1" fill="#8fa3bb"/>
+        </svg>
+        256-bit SSL encrypted · Protected by 2FA
+      </div>
+    </section>
+
+    <!-- ============ PANEL: enable2fa (first time only) ============ -->
+    <section class="kic_panel" data-panel="enable2fa">
+      <button type="button" class="kic_back_link kic_link" data-goto="login">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round"/></svg> Back
+      </button>
+      <h1>Set up 2-factor login</h1>
+      <p class="kic_sub">This is your first sign-in, so let's connect an authenticator app. You'll only see this QR code once.</p>
+
+      <div class="kic_qr_box">
+        <div class="kic_qr_skeleton" id="enableQrSkeleton"></div>
+        <img loading="lazy" decoding="async" id="enableQrImage" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Scan this QR code with your authenticator app" style="display:none;">
+      </div>
+
+      <div class="kic_field">
+        <label for="enable_otp">Enter the 6-digit code</label>
+        <div class="kic_input_wrap">
+          <input type="text" id="enable_otp" class="kic_otp_input" inputmode="numeric" maxlength="6" placeholder="000000">
+        </div>
+        <span class="kic_error_text" id="enable_otp_error"></span>
+      </div>
+
+      <button type="button" class="kic_btn" id="enable_verify_button"><span class="kic_btn_label">Verify &amp; continue</span></button>
+
+      <div class="kic_step_list" style="margin-top:8px;">
+        <div class="kic_step"><span class="kic_step_num">1</span><span>Don't have an authenticator app yet? Download Google Authenticator (or any TOTP app) from your app store.</span></div>
+        <div class="kic_step"><span class="kic_step_num">2</span><span>Tap the + icon in the app and choose "Scan a QR code", then point it at the code above.</span></div>
+      </div>
+      <div class="kic_store_badges">
+        <span class="kic_store_badge"><img loading="lazy" decoding="async" src="https://mybmtc.karnataka.gov.in/assets/front/login_page/play-store.png" alt="Google Play"></span>
+        <span class="kic_store_badge"><img loading="lazy" decoding="async" src="https://mybmtc.karnataka.gov.in/assets/front/login_page/app-store.png" alt="App Store"></span>
+      </div>
+    </section>
+
+    <!-- ============ PANEL: otp (returning users) ============ -->
+    <section class="kic_panel" data-panel="otp">
+      <button type="button" class="kic_back_link kic_link" data-goto="login">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round"/></svg> Back
+      </button>
+      <h1>Enter your code</h1>
+      <p class="kic_sub">Open your authenticator app and enter the current 6-digit code for this account.</p>
+
+      <div class="kic_field">
+        <label for="otp">6-digit code</label>
+        <div class="kic_input_wrap">
+          <input type="text" id="otp" class="kic_otp_input" inputmode="numeric" maxlength="6" placeholder="000000">
+        </div>
+        <span class="kic_error_text" id="otp_error"></span>
+      </div>
+
+      <button type="button" class="kic_btn" id="otp_verify_button"><span class="kic_btn_label">Verify</span></button>
+
+      <div class="kic_row_between" style="justify-content:center;gap:6px;margin-top:4px;">
+        <span style="color:var(--kic-muted);">Lost your device?</span>
+        <button type="button" class="kic_link" data-goto="reset2fa">Get a new QR code</button>
+      </div>
+    </section>
+
+    <!-- ============ PANEL: forgot password ============ -->
+    <section class="kic_panel" data-panel="forgot">
+      <button type="button" class="kic_back_link kic_link" data-goto="login">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round"/></svg> Back to sign in
+      </button>
+      <h1>Forgot password</h1>
+      <p class="kic_sub">This server doesn't send reset e-mails, so we'll verify it's you with your security questions instead.</p>
+
+      <div id="forgot_step_email">
+        <div class="kic_field">
+          <label for="forgot_email">Email ID</label>
+          <div class="kic_input_wrap">
+            <input type="text" id="forgot_email" autocomplete="username" placeholder="you@karnataka.gov.in">
+          </div>
+        </div>
+        <span class="kic_error_text" id="forgot_lookup_error"></span>
+        <button type="button" class="kic_btn" id="forgot_lookup_button"><span class="kic_btn_label">Continue</span></button>
+      </div>
+
+      <div id="forgot_step_answer" style="display:none;">
+        <div class="kic_field">
+          <label id="forgot_q1_label"></label>
+          <input type="text" id="forgot_a1" class="kic_plain_input" autocomplete="off">
+        </div>
+        <div class="kic_field">
+          <label id="forgot_q2_label"></label>
+          <input type="text" id="forgot_a2" class="kic_plain_input" autocomplete="off">
+        </div>
+        <div class="kic_field">
+          <label for="forgot_new_password">New password</label>
+          <div class="kic_input_wrap kic_has_toggle">
+            <input type="password" id="forgot_new_password" autocomplete="new-password" placeholder="New password">
+            <button type="button" class="kic_toggle_visibility" data-target="forgot_new_password">Show</button>
+          </div>
+        </div>
+        <div class="kic_field">
+          <label for="forgot_confirm_password">Confirm new password</label>
+          <input type="password" id="forgot_confirm_password" class="kic_plain_input" autocomplete="new-password" placeholder="Confirm new password">
+        </div>
+        <p class="kic_hint" style="margin-bottom:1.4rem;">Min 8 characters, one upper case, one lower case, one number &amp; one special character [!,@,#,$,%,^,&amp;,*].</p>
+        <span class="kic_error_text" id="forgot_reset_error"></span>
+        <button type="button" class="kic_btn" id="forgot_reset_button"><span class="kic_btn_label">Reset password</span></button>
+      </div>
+
+      <div id="forgot_success" class="kic_success_box" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12.5l2.5 2.5L16 9.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h2>Password updated</h2>
+        <p>You can sign in with your new password now.</p>
+        <button type="button" class="kic_btn" data-goto="login" style="max-width:220px;">Back to sign in</button>
+      </div>
+    </section>
+
+    <!-- ============ PANEL: reset 2FA ============ -->
+    <section class="kic_panel" data-panel="reset2fa">
+      <button type="button" class="kic_back_link kic_link" data-goto="login">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round"/></svg> Back to sign in
+      </button>
+      <h1>Get a new QR code</h1>
+      <p class="kic_sub">Setting up a new device, or just need to see it again? Answer your security questions and we'll show your QR code so you can scan it.</p>
+
+      <span class="kic_error_text" id="reset2fa_lookup_error"></span>
+
+      <div id="reset2fa_step_email" style="display:none;">
+        <div class="kic_field">
+          <label for="reset2fa_email">Email ID</label>
+          <div class="kic_input_wrap">
+            <input type="text" id="reset2fa_email" autocomplete="username" placeholder="you@karnataka.gov.in">
+          </div>
+        </div>
+        <button type="button" class="kic_btn" id="reset2fa_lookup_button"><span class="kic_btn_label">Continue</span></button>
+      </div>
+
+      <div id="reset2fa_step_answer" style="display:none;">
+        <div class="kic_field">
+          <label id="reset2fa_q1_label"></label>
+          <input type="text" id="reset2fa_a1" class="kic_plain_input" autocomplete="off">
+        </div>
+        <div class="kic_field">
+          <label id="reset2fa_q2_label"></label>
+          <input type="text" id="reset2fa_a2" class="kic_plain_input" autocomplete="off">
+        </div>
+        <span class="kic_error_text" id="reset2fa_confirm_error"></span>
+        <button type="button" class="kic_btn" id="reset2fa_confirm_button"><span class="kic_btn_label">Get QR code</span></button>
+      </div>
+
+      <div id="reset2fa_success" style="display:none;flex-direction:column;">
+        <h1 style="font-size:1.5rem;">Your QR code</h1>
+        <p class="kic_sub">Scan this with your authenticator app, then sign in with your password again to enter the 6-digit code.</p>
+        <div class="kic_qr_box">
+          <div class="kic_qr_skeleton" id="resetQrSkeleton"></div>
+          <img loading="lazy" decoding="async" id="resetQrImage" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Scan this QR code with your authenticator app" style="display:none;">
+        </div>
+        <button type="button" class="kic_btn" data-goto="login" style="max-width:220px;margin:0 auto;">Back to sign in</button>
+      </div>
+    </section>
+
+  </div>
+
+</div>
+</main>
+
+<script src="https://mybmtc.karnataka.gov.in/assets/back/js/jquery_latest.js?v=1758090457"></script>
+<script src="https://mybmtc.karnataka.gov.in/assets/back/js/qrcode.js?v=1791964697"></script><script src="https://mybmtc.karnataka.gov.in/assets/front/js/cms_accessibility.js?v=1791800121"></script>
+<script>
+var KIC = {
+  panel: function(name){
+    $('.kic_panel').removeClass('kic_active');
+    $('.kic_panel[data-panel="' + name + '"]').addClass('kic_active');
+    setTimeout(function(){
+      $('.kic_panel[data-panel="' + name + '"]').find('input:visible').first().trigger('focus');
+    }, 60);
+  }
+};
+
+$(function(){
+  var pendingEmail = '';
+
+  //Prevent the (unused) legacy <form id="login_form"> wrapper from ever
+  //submitting the old way - every action here is a plain button + AJAX.
+  $(document).on('submit', 'form', function(e){ e.preventDefault(); });
+
+  $('[data-goto]').on('click', function(){ KIC.panel($(this).data('goto')); });
+
+  //Fresh state every time "Forgot password?" / "Reset 2FA" is opened, so
+  //going back and forward doesn't leave a stale email/answers behind.
+  $('[data-goto="forgot"]').on('click', function(){
+    $('#forgot_step_answer, #forgot_success').hide();
+    $('#forgot_step_email').show();
+    $('#forgot_email, #forgot_a1, #forgot_a2, #forgot_new_password, #forgot_confirm_password').val('');
+    $('#forgot_lookup_error, #forgot_reset_error').hide().text('');
+  });
+  $('[data-goto="reset2fa"]').on('click', function(){
+    $('#reset2fa_step_email, #reset2fa_step_answer, #reset2fa_success').hide();
+    $('#reset2fa_email, #reset2fa_a1, #reset2fa_a2').val('');
+    $('#reset2fa_lookup_error, #reset2fa_confirm_error').hide().text('');
+    $('#resetQrImage').hide().attr('src', '');
+    $('#resetQrSkeleton').hide();
+    //The only way into this panel is the "Get a new QR code" link on the
+    //OTP panel, reached after a correct password check - pendingEmail is
+    //already known at that point, so asking for it again here is pure
+    //friction. Go straight to the security questions; only fall back to
+    //asking for the email if pendingEmail somehow isn't set.
+    if(pendingEmail){
+      reset2faLookupSecurityQuestions(pendingEmail);
+    } else {
+      $('#reset2fa_step_email').show();
+    }
+  });
+
+  $('.kic_toggle_visibility').on('click', function(){
+    var $btn = $(this);
+    var $input = $('#' + $btn.data('target'));
+    var showing = $input.attr('type') === 'password';
+    $input.attr('type', showing ? 'text' : 'password');
+    $btn.text(showing ? 'Hide' : 'Show');
+  });
+
+  $('.kic_otp_input').on('input', function(){
+    this.value = this.value.replace(/\D/g, '').slice(0, 6);
+  });
+
+  function setLoading($btn, loading){
+    if(loading){
+      $btn.data('kic-label', $btn.html());
+      $btn.prop('disabled', true).html('<span class="kic_spinner"></span>');
+    } else {
+      $btn.prop('disabled', false).html($btn.data('kic-label'));
+    }
+  }
+
+  //Enter key submits whichever button is the current step's visible
+  //primary action (every panel/step only ever has one).
+  $(document).on('keydown', 'input', function(e){
+    if(e.key !== 'Enter') return;
+    e.preventDefault();
+    $(this).closest('.kic_panel').find('.kic_btn:visible').first().trigger('click');
+  });
+
+  //---------------- step 1: email + password ----------------
+  $('#proceed_button').on('click', function(){
+    var $btn = $(this);
+    var username = $.trim($('#username').val());
+    var password = $('#password').val();
+    $('#email_error, #password_error').hide().text('');
+    if(!username){ $('#email_error').text('Please enter your email.').show(); return; }
+    if(!password){ $('#password_error').text('Please enter your password.').show(); return; }
+
+    setLoading($btn, true);
+    $.ajax({
+      url: 'https://mybmtc.karnataka.gov.in/login_check_1step',
+      type: 'POST', dataType: 'json',
+      data: { username: username, password: password },
+      success: function(res){
+        setLoading($btn, false);
+        if(res.success){
+          pendingEmail = username;
+          if(res.two_fa_enrolled){
+            KIC.panel('otp');
+          } else {
+            KIC.panel('enable2fa');
+            loadQr(username, $('#enableQrSkeleton'), $('#enableQrImage'));
+          }
+        } else {
+          var msg = res.message || 'Invalid credentials.';
+          if(msg.toLowerCase().indexOf('email') > -1) $('#email_error').text(msg).show();
+          else $('#password_error').text(msg).show();
+        }
+      },
+      error: function(xhr){ setLoading($btn, false); $('#password_error').text(kicAjaxError(xhr)).show(); }
+    });
+  });
+
+  //---------------- QR loading (shared by first-time enable2fa and the
+  //reset-2FA "here's your new code" screen) ----------------
+  //2026-10-14: the QR is drawn here (assets/back/js/qrcode.js) from the otpauth link - no outside QR service;
+  //the key is also shown for apps that are set up by typing it in
+  //2026-10-14: say what failed instead of a bare "Something went wrong"
+  function kicAjaxError(xhr){
+    var m = ''; try { m = JSON.parse(xhr.responseText).message || ''; } catch(e) {}
+    if(m) return m;
+    if(xhr && xhr.status === 404) return 'The sign-in service was not found on this server (error 404). Please contact the site administrator.';
+    if(xhr && xhr.status === 0) return 'Could not reach the server. Please check your connection and try again.';
+    if(xhr && xhr.status === 200) return 'The server sent an unexpected answer. Please reload the page and try again.';
+    return 'Something went wrong' + (xhr && xhr.status ? ' (error ' + xhr.status + ')' : '') + '. Please try again.';
+  }
+  function loadQr(email, $skeleton, $image){
+    $image.hide();
+    $skeleton.show();
+    var $box = $image.closest('.kic_qr_box');
+    $box.find('.kic_qr_msg, .kic_qr_key').remove();
+    var fail = function(msg){
+      $skeleton.hide();
+      $box.append($('<p class="kic_qr_msg" role="alert"></p>').text(msg || 'The QR code could not be loaded. Please sign in again.'));
+    };
+    $.ajax({
+      url: 'https://mybmtc.karnataka.gov.in/getSecretKey?email=' + encodeURIComponent(email),
+      type: 'GET', dataType: 'json',
+      success: function(resp){
+        if(!resp || !resp.otpauth){ fail(resp && resp.message); return; }
+        try {
+          var q = qrcode(0, 'M'); q.addData(resp.otpauth); q.make();
+          $image.attr('src', q.createDataURL(5, 8)).show();
+        } catch (e) { fail('Your browser could not draw the QR code - use the key below.'); }
+        $skeleton.hide();
+        if(resp.secret) $box.append($('<p class="kic_qr_key"></p>').append('Can\'t scan? Enter this key in the app: ').append($('<code></code>').text(resp.secret)));
+      },
+      error: function(xhr){
+        var m = ''; try { m = JSON.parse(xhr.responseText).message || ''; } catch(e) {}
+        fail(m || ('The QR code could not be loaded (error ' + xhr.status + '). Please sign in again.'));
+      }
+    });
+  }
+
+  //---------------- step 2: verify the code (shared by both panels) ----------------
+  function verifyOtp($btn, $input, $error){
+    var otp = $.trim($input.val());
+    $error.hide().text('');
+    if(otp.length !== 6){ $error.text('Enter the 6-digit code.').show(); return; }
+    setLoading($btn, true);
+    $.ajax({
+      url: 'https://mybmtc.karnataka.gov.in/verify_otp_step',
+      type: 'POST', dataType: 'json',
+      data: { otp: otp },
+      success: function(res){
+        if(res.success){
+          window.location.href = res.redirect;
+          return; //keep the spinner up through the redirect
+        }
+        setLoading($btn, false);
+        $error.text(res.message || 'Invalid code.').show();
+        if(res.expired){ setTimeout(function(){ KIC.panel('login'); }, 1600); }
+      },
+      error: function(xhr){ setLoading($btn, false); $error.text(kicAjaxError(xhr)).show(); }
+    });
+  }
+  $('#enable_verify_button').on('click', function(){ verifyOtp($(this), $('#enable_otp'), $('#enable_otp_error')); });
+  $('#otp_verify_button').on('click', function(){ verifyOtp($(this), $('#otp'), $('#otp_error')); });
+
+  //---------------- forgot password ----------------
+  $('#forgot_lookup_button').on('click', function(){
+    var $btn = $(this);
+    var email = $.trim($('#forgot_email').val());
+    $('#forgot_lookup_error').hide().text('');
+    if(!email){ $('#forgot_lookup_error').text('Please enter your email.').show(); return; }
+    setLoading($btn, true);
+    $.ajax({
+      url: 'https://mybmtc.karnataka.gov.in/security_questions_lookup?email=' + encodeURIComponent(email),
+      type: 'GET', dataType: 'json',
+      success: function(res){
+        setLoading($btn, false);
+        if(res.found){
+          pendingEmail = email;
+          $('#forgot_q1_label').text(res.q1);
+          $('#forgot_q2_label').text(res.q2);
+          $('#forgot_step_email').hide();
+          $('#forgot_step_answer').show();
+          $('#forgot_a1').trigger('focus');
+        } else {
+          $('#forgot_lookup_error').text(res.message || 'Not found.').show();
+        }
+      },
+      error: function(xhr){ setLoading($btn, false); $('#forgot_lookup_error').text(kicAjaxError(xhr)).show(); }
+    });
+  });
+  $('#forgot_reset_button').on('click', function(){
+    var $btn = $(this);
+    $('#forgot_reset_error').hide().text('');
+    var newPassword = $('#forgot_new_password').val();
+    var confirmPassword = $('#forgot_confirm_password').val();
+    if(!$.trim($('#forgot_a1').val()) || !$.trim($('#forgot_a2').val())){
+      $('#forgot_reset_error').text('Please answer both security questions.').show(); return;
+    }
+    if(newPassword !== confirmPassword){
+      $('#forgot_reset_error').text("The two passwords don't match.").show(); return;
+    }
+    setLoading($btn, true);
+    $.ajax({
+      url: 'https://mybmtc.karnataka.gov.in/forgot_password_reset',
+      type: 'POST', dataType: 'json',
+      data: {
+        email: pendingEmail,
+        answer1: $('#forgot_a1').val(),
+        answer2: $('#forgot_a2').val(),
+        new_password: newPassword,
+        confirm_password: confirmPassword
+      },
+      success: function(res){
+        setLoading($btn, false);
+        if(res.success){
+          $('#forgot_step_answer').hide();
+          $('#forgot_success').show();
+        } else {
+          $('#forgot_reset_error').text(res.message || 'Could not reset your password.').show();
+        }
+      },
+      error: function(xhr){ setLoading($btn, false); $('#forgot_reset_error').text(kicAjaxError(xhr)).show(); }
+    });
+  });
+
+  //---------------- reset 2FA ----------------
+  function reset2faLookupSecurityQuestions(email, $btn){
+    $('#reset2fa_lookup_error').hide().text('');
+    if($btn) setLoading($btn, true);
+    $.ajax({
+      url: 'https://mybmtc.karnataka.gov.in/security_questions_lookup?email=' + encodeURIComponent(email),
+      type: 'GET', dataType: 'json',
+      success: function(res){
+        if($btn) setLoading($btn, false);
+        if(res.found){
+          pendingEmail = email;
+          $('#reset2fa_q1_label').text(res.q1);
+          $('#reset2fa_q2_label').text(res.q2);
+          $('#reset2fa_step_email').hide();
+          $('#reset2fa_step_answer').show();
+          $('#reset2fa_a1').trigger('focus');
+        } else {
+          $('#reset2fa_step_email, #reset2fa_step_answer').hide();
+          $('#reset2fa_lookup_error').text(res.message || 'Not found.').show();
+        }
+      },
+      error: function(){
+        if($btn) setLoading($btn, false);
+        $('#reset2fa_lookup_error').text(kicAjaxError(arguments[0])).show();
+      }
+    });
+  }
+  $('#reset2fa_lookup_button').on('click', function(){
+    var $btn = $(this);
+    var email = $.trim($('#reset2fa_email').val());
+    $('#reset2fa_lookup_error').hide().text('');
+    if(!email){ $('#reset2fa_lookup_error').text('Please enter your email.').show(); return; }
+    reset2faLookupSecurityQuestions(email, $btn);
+  });
+  $('#reset2fa_confirm_button').on('click', function(){
+    var $btn = $(this);
+    $('#reset2fa_confirm_error').hide().text('');
+    if(!$.trim($('#reset2fa_a1').val()) || !$.trim($('#reset2fa_a2').val())){
+      $('#reset2fa_confirm_error').text('Please answer both security questions.').show(); return;
+    }
+    setLoading($btn, true);
+    $.ajax({
+      url: 'https://mybmtc.karnataka.gov.in/reset_2fa_confirm',
+      type: 'POST', dataType: 'json',
+      data: { email: pendingEmail, answer1: $('#reset2fa_a1').val(), answer2: $('#reset2fa_a2').val() },
+      success: function(res){
+        setLoading($btn, false);
+        if(res.success){
+          $('#reset2fa_step_answer').hide();
+          $('#reset2fa_success').css('display', 'flex');
+          loadQr(pendingEmail, $('#resetQrSkeleton'), $('#resetQrImage'));
+        } else {
+          $('#reset2fa_confirm_error').text(res.message || 'Could not verify. Please try again.').show();
+        }
+      },
+      error: function(xhr){ setLoading($btn, false); $('#reset2fa_confirm_error').text(kicAjaxError(xhr)).show(); }
+    });
+  });
+});
+</script>
+</body>
+</html>

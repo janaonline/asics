@@ -1,0 +1,146 @@
+SOURCE URL: https://mybmtc.karnataka.gov.in/back/index
+
+Skip to main content
+
+ Bengaluru Metropolitan Transport Corporation · Government of Karnataka
+ •
+ [https://mybmtc.karnataka.gov.in/en] Back to Homepage
+
+ Accessibility Tools
+
+## Accessibility Tools
+
+ ×
+
+ Colour Contrast
+
+ High Contrast
+
+ Normal Contrast
+
+ Highlight Links
+
+ Invert
+
+ Saturation
+
+ Other Controls
+
+ Text Spacing
+
+ Line Height
+
+ Hide Images
+
+ Big Cursor
+
+ Pause Animations
+
+ Reset All
+
+## Bengaluru Metropolitan Transport Corporation
+
+ Government of Karnataka
+
+ Secure admin portal
+
+## Sign in to manageyour department's site.
+
+ This admin console is protected with two-factor authentication - your password alone is never enough to sign in.
+
+ Every sign-in needs a fresh 6-digit code from your authenticator app.
+
+ Lost your device? Your security questions let you reconnect a new one.
+
+ Passwords are never stored in plain text on this server.
+
+ Bengaluru Metropolitan Transport Corporation · Government of Karnataka
+
+ Last Updated On: 21-12-2026
+
+## Sign in
+
+ Sign in with your admin email and password to continue.
+
+ Email ID
+
+ Password
+
+ Show
+
+ Forgot password?
+
+ Sign in securely
+
+ 256-bit SSL encrypted · Protected by 2FA
+
+ Back
+
+## Set up 2-factor login
+
+ This is your first sign-in, so let's connect an authenticator app. You'll only see this QR code once.
+
+ Enter the 6-digit code
+
+ Verify & continue
+
+ 1Don't have an authenticator app yet? Download Google Authenticator (or any TOTP app) from your app store.
+
+ 2Tap the + icon in the app and choose "Scan a QR code", then point it at the code above.
+
+ Back
+
+## Enter your code
+
+ Open your authenticator app and enter the current 6-digit code for this account.
+
+ 6-digit code
+
+ Verify
+
+ Lost your device?
+ Get a new QR code
+
+ Back to sign in
+
+## Forgot password
+
+ This server doesn't send reset e-mails, so we'll verify it's you with your security questions instead.
+
+ Email ID
+
+ Continue
+
+ New password
+
+ Show
+
+ Confirm new password
+
+ Min 8 characters, one upper case, one lower case, one number & one special character [!,@,#,$,%,^,&,*].
+
+ Reset password
+
+## Password updated
+
+ You can sign in with your new password now.
+
+ Back to sign in
+
+ Back to sign in
+
+## Get a new QR code
+
+ Setting up a new device, or just need to see it again? Answer your security questions and we'll show your QR code so you can scan it.
+
+ Email ID
+
+ Continue
+
+ Get QR code
+
+## Your QR code
+
+ Scan this with your authenticator app, then sign in with your password again to enter the 6-digit code.
+
+ Back to sign in

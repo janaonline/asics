@@ -1,0 +1,31 @@
+SOURCE URL: https://bdakarnataka.in/rti/policy/security
+
+BANGALORE DEVELOPMENT AUTHORITY
+
+BDA RTI PORTAL
+
+Right to Information Act, 2005
+
+English
+Security Policy
+Home
+
+1. For security of the BDA RTI Management System and to ensure uninterrupted service availability, this portal uses standard security controls and monitoring tools to detect unauthorized access attempts, data tampering, malware activity, and other harmful traffic.
+
+2.System logs may be collected for operational security, troubleshooting, audit, and legal compliance. These logs are accessed only by authorized personnel and retained as per applicable record retention policies.
+
+3.Except where required for lawful investigation by authorized agencies, no attempt is made to profile individual users beyond what is necessary for system operation and security monitoring.
+
+4.Any unauthorized attempt to access restricted modules, upload malicious content, alter application data, or disrupt portal operations is strictly prohibited and may result in action under applicable laws, including the Information Technology Act, 2000.
+
+Refund and Cancellation Policy
+|
+Terms and Conditions
+|
+Security Policy
+|
+Service Details
+
+© 2026 Bangalore Development Authority (BDA) · Right to Information Management System
+
+Designed and Developed by

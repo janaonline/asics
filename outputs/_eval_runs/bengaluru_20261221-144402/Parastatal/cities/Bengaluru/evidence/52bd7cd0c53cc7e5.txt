@@ -1,0 +1,262 @@
+SOURCE URL: https://bdakarnataka.in/ptcalculator
+
+BDA
+
+Bangalore Development Authorityಬೆಂಗಳೂರು ಅಭಿವೃದ್ಧಿ ಪ್ರಾಧಿಕಾರ · Government of Karnataka
+
+Sites · FY 2026–27
+DKS
+
+Shri D. K. Shivakumar
+Hon'ble Chief Minister, Government of Karnataka
+
+NAH
+
+Shri N. A. Haris, MLA
+Chairman, BDA
+
+Bangalore Development Authority
+ಬೆಂಗಳೂರು ಅಭಿವೃದ್ಧಿ ಪ್ರಾಧಿಕಾರ · Government of Karnataka
+
+## Property Tax Computation — Sites
+Financial Year FY 2026–27
+Computed on —
+
+## Site Details
+Layout
+Manual entry
+
+Sub-Layout / Block
+—
+
+Region / Zone
+—
+
+Guidance Value
+₹ 60,000 / sqm
+
+Site Area
+223 sqm
+
+Payment Date
+—
+
+## Itemised Computation
+#ParticularsAmount
+A1Guidance Value
+₹ 60,000 per sq metre
+₹60,000.00 / sqm
+A2Total Site Area
+≈ 2,400 sq ft
+223 sqm
+A3Annual Unit Area Value
+(60,000 ÷ 2,000) × 223 · > 108 sqm slab
+₹6,690.00
+BTaxable Annual Value
+= Annual Unit Area Value (no depreciation for sites)
+₹6,690.00
+CGeneral Property Tax
+= Taxable Annual Value
+₹6,690.00
+DCess @ 24% of GT
+3% Beggar + 15% Health + 6% Library
+₹1,605.60
+EAnnual Demand
+C + D
+₹8,295.60
+FMaintenance Fee
+Slab 4: 222.96 < Area ≤ 371.61 sqm
+₹3,000.00
+JAdd: Late Payment Penalty
+10% of Annual Demand · paid after 30 Jun 2026
++ ₹829.56
+Total Tax Payable
+E + F + G + G1 + H − I + J
+
+₹12,125.16
+
+## Basis of Calculation
+BDA computes property tax on sites using the Guidance Value method. The formula scales based on whether your site is small (≤108 sqm) or larger. Every step below is reproduced from the BDA computation specification.
+
+Guidance ValueA1
+The per-square-meter notified value of land at your site's location, published by the Karnataka Department of Stamps & Registration. This calculator has the latest BDA layout guidance values built in — just search your layout above and the value loads automatically.
+
+Total Site AreaA2
+The full extent of your site as recorded in your Khata or BDA allotment letter, measured in square meters. For reference: 1 sq meter ≈ 10.764 sq ft, so a 30×40 ft site is approximately 111 sqm, and a 40×60 ft site is approximately 223 sqm.
+
+Annual Unit Area ValueA3
+BDA applies a two-slab formula based on site area. Larger sites pay proportionally more — the effective denominator halves once you cross the area threshold.
+
+Taxable Annual Value & General TaxB, C
+Unlike flats, sites are not subject to depreciation — the entire Annual Unit Area Value becomes the Taxable Annual Value, and that figure is also the General Property Tax.
+
+CessD
+A statutory surcharge on the General Tax, comprising three earmarked welfare and civic components — same as for flats.
+
+Annual DemandE
+The base annual demand for your site — General Tax plus Cess. This is the figure on which the rebate and penalty are computed.
+
+Maintenance FeeF
+Unlike flats, sites carry a flat maintenance fee charged on a slab structure based on area. This funds the upkeep of layout-level infrastructure — roads, drains, parks, street lights.
+
+Arrears & InterestG, G1, H
+If you have unpaid dues from previous years, they are added to your current demand along with interest.
+Property Tax Arrears (G): Outstanding tax from previous years.
+Interest on Arrears (G1): interest on outstanding property tax arrears.
+Maintenance Fee Arrears (H): Outstanding maintenance fee carried forward (no separate interest).
+
+Rebate or PenaltyI, J
+Your payment date determines whether you benefit from a rebate, pay the regular amount, or incur a penalty.
+
+Total Tax PayableK
+The final amount you owe, combining every component above.
+
+Computation per BDA Property Tax Specification for Sites · Guidance Value Method
+Layout guidance values: BDA Layout Registry (North, South, West divisions)
+This tool is a planning aid. The official demand notice issued by BDA shall prevail.
+Bangalore Development Authority · Generated · This is a computer-generated statement and does not require a signature.
+
+Property Tax · ನಿವೇಶನಗಳಿಗೆ
+## Calculate your annual property tax for BDA sites.
+Search your BDA layout, enter your site area — the guidance value loads automatically. Tap Calculate tax for a fully transparent, formula-based assessment.
+— layouts available
+
+## Site details
+Search your layout and fill in the details, then tap Calculate tax.
+
+1Search your layoutಲೇಔಟ್ ಹುಡುಕಿLoading layout database…
+
+×
+Selecting a result auto-fills the guidance value below.
+
+2Guidance valueಮಾರ್ಗದರ್ಶಿ ಮೌಲ್ಯ₹/ sqm
+As notified by the Karnataka Stamps & Registration Department. Auto-filled on selection.
+
+3Total site areaನಿವೇಶನ ವಿಸ್ತೀರ್ಣsqm
+1 sq metre ≈ 10.764 sq ft. A typical 40×60 ft BDA site is ~223 sqm.
+
+4Date of paymentಪಾವತಿ ದಿನಾಂಕ5% rebate on/before 30 Apr 2026 · 10% penalty on/after 1 Jul 2026.
+
+5Outstanding arrearsಬಾಕಿProperty tax arrearsಆಸ್ತಿ ತೆರಿಗೆ ಬಾಕಿMaintenance fee arrearsನಿರ್ವಹಣಾ ಶುಲ್ಕ ಬಾಕಿ
+
+Calculate tax
+
+Total Tax PayableFY 2026–27
+Ready when you are
+Fill in your site details, then tap Calculate tax to see your annual demand.
+
+## Itemised computation
+Computed on —
+A1Guidance ValuePer sq metre, as notified—
+A2Total Site Area—
+A3Annual Unit Area Value—
+BTaxable Annual Value= A3 (no depreciation for sites)—
+CGeneral Property Tax= Taxable Annual Value—
+DCess @ 24% of GT3% Beggar + 15% Health + 6% Library—
+EAnnual DemandC + D—
+FMaintenance FeeSlab-based on site area—
+KTotal Tax PayableE + F + G + G1 + H − I + J—
+
+## How site property tax is calculated
+BDA computes property tax on sites using the Guidance Value method. The formula scales based on whether your site is small (≤108 sqm) or larger. Every step below is reproduced from the BDA computation specification.
+
+01
+
+## Guidance ValueA1
+The per-square-meter notified value of land at your site's location, published by the Karnataka Department of Stamps & Registration. This calculator has the latest BDA layout guidance values built in — just search your layout above and the value loads automatically.
+
+02
+
+## Total Site AreaA2
+The full extent of your site as recorded in your Khata or BDA allotment letter, measured in square meters. For reference: 1 sq meter ≈ 10.764 sq ft, so a 30×40 ft site is approximately 111 sqm, and a 40×60 ft site is approximately 223 sqm.
+
+03
+
+## Annual Unit Area ValueA3
+BDA applies a two-slab formula based on site area. Larger sites pay proportionally more — the effective denominator halves once you cross the area threshold.
+
+If Area ≤ 108 sqm: A3 = (GV ÷ 4,000) × Area
+If Area > 108 sqm: A3 = (GV ÷ 2,000) × AreaExample: GV ₹60,000 × 223 ÷ 2,000 = ₹6,690 / year
+
+04
+
+## Taxable Annual Value & General TaxB, C
+Unlike flats, sites are not subject to depreciation — the entire Annual Unit Area Value becomes the Taxable Annual Value, and that figure is also the General Property Tax.
+
+B = A3  ·  C = B
+
+05
+
+## CessD
+A statutory surcharge on the General Tax, comprising three earmarked welfare and civic components — same as for flats.
+
+D = 24% × CBeggar, Health & Library cess components
+
+06
+
+## Annual DemandE
+The base annual demand for your site — General Tax plus Cess. This is the figure on which the rebate and penalty are computed.
+
+E = C + D
+
+08
+
+## Arrears & InterestG, G1, H
+If you have unpaid dues from previous years, they are added to your current demand along with interest.
+Property Tax Arrears (G): Outstanding tax from previous years.
+Interest on Arrears (G1): interest on outstanding property tax arrears.
+Maintenance Fee Arrears (H): Outstanding maintenance fee carried forward (no separate interest).
+
+G1 = 10% × G (interest on arrears)
+
+09
+
+## Rebate or PenaltyI, J
+Your payment date determines whether you benefit from a rebate, pay the regular amount, or incur a penalty.
+
+Rebate (I) = 5% × E if paid on or before 30 April
+Penalty (J) = 10% × E if paid on or after 1 July
+
+10
+
+## Total Tax PayableK
+The final amount you owe, combining every component above.
+
+K = E + F + G + G1 + H − I + J
+
+## Maintenance fee slabs
+Site Area ≤ 55.74 sqm₹1,200
+55.74 sqm < Area ≤ 111.48 sqm₹1,800
+111.48 sqm < Area ≤ 222.96 sqm₹2,400
+222.96 sqm < Area ≤ 371.61 sqm₹3,000
+Area > 371.61 sqm₹3,600
+
+## Common questions
+How does the layout search work?+Start typing your BDA layout name (or your sub-block) in the search box. The calculator instantly shows matching layouts from BDA's official records, with the guidance value for each. Click any result to auto-fill the calculator. Currently — layout-sublayout combinations from North, South and West divisions are available.
+
+My layout isn't in the search results. What do I do?+East division layouts and a few others are still being added by BDA. If yours isn't found, look up your guidance value directly on the Kaveri Online Services portal (kaverionline.karnataka.gov.in) and type it manually into the Guidance Value field. Your tax calculation will work the same way.
+
+Why are there two different formulas above and below 108 sqm?+BDA applies a progressive slab — smaller sites (≤108 sqm) get a lower effective tax rate (divisor of 4,000), while larger sites (>108 sqm) face a higher rate (divisor of 2,000). This effectively doubles the tax-per-sqm for larger sites and serves as a mild progressive measure favouring smaller landholders.
+
+How is the Maintenance Fee determined?+It's based purely on your site area, in five slabs ranging from ₹1,200 (sites up to 54 sqm) to ₹3,600 (sites over 360 sqm). The fee funds upkeep of layout-level infrastructure — internal roads, storm-water drains, parks, and street lighting in BDA layouts.
+
+What if I pay between 1 May and 30 June?+You'll pay the regular Annual Demand without any rebate or penalty. Only payments on or before 30 April qualify for the 5% rebate, and only payments after 30 June trigger the 10% penalty.
+
+I have a 30×40 site. What's that in sq meters?+A 30×40 ft site is 1,200 sq ft, which equals approximately 111.5 sqm. So it falls just over the 108 sqm threshold, meaning the higher slab (÷2,000) formula applies. A 20×30 site (600 sq ft ≈ 55.7 sqm) and a 40×60 site (2,400 sq ft ≈ 223 sqm) are other common BDA dimensions.
+
+Is this calculator official?+This calculator implements the BDA's documented property tax computation logic for sites, using guidance values from BDA's layout registry. It is intended as a planning aid for citizens — the final tax demand will be raised by BDA on the official portal at www.bdakarnataka.in. For any discrepancy, the BDA assessment shall prevail.
+
+Can I save or print this calculation?+Yes. Click Print / Save as PDF to generate a clean printable record of your computation, or Copy Summary to paste the figures elsewhere. The printed version excludes navigation elements and is formatted for A4.
+
+Copied to clipboard
+
+## Bangalore Development Authority
+ಬೆಂಗಳೂರು ಅಭಿವೃದ್ಧಿ ಪ್ರಾಧಿಕಾರ · Government of Karnataka
+
+Property Tax Calculator for SitesCitizen Service Portal
+
+Computation per BDA Property Tax Specification for Sites · Guidance Value Method
+Layout guidance values: BDA Layout Registry (North, South, West divisions)
+This tool is a planning aid. The official demand notice issued by BDA shall prevail.
+
+© 2026 Bangalore Development Authority. All rights reserved.Government of Karnataka

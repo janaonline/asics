@@ -1,0 +1,137 @@
+SOURCE URL: https://www.bdakarnataka.in/api/media/ease-of-doing-business/pdf_press_release/PT_Calculation_1769844353429_dd4cb43a.pdf
+
+[page 1]
+Parameter Rate Sample data
+A1 Total Built up area /
+Carpet area Gn sq ft)
+600 sqft
+A2 Unit  Area Value ( related
+Order  details ??  )
+Commercial 7.20
+Residential - Own 1.45 1.45
+Residential - Rent 2.90
+Parkinq Own (50%) 1.45/2 * Parkinq area
+Parkinq Rent (50%) 2.90/2  ’Parkinq Area
+A3 Monthly Unit Area Value A1*A2
+Total Built Up Area ” Unit Area 
+Value
+600* 1.45=870
+A4 Annual Unit Area Value (
+10 months )
+A3’10
+Monthly Unit Area Value ” 10
+870’l0=8700
+B Applicable Depreciation
+(Order copy details ??)
+3% of Annual Value (3/100)’8700  = 216
+Taxable  Annual  Value A4-B
+Annual Unit Area Value 
+Depreciation
+8700-2 16 = 8484
+D Property  Tax
+General  Tax (GT) (as per Board 
+Meetinq resolution dated 
+21/05/2009 related to Property  
+Tax
+and Cess Charqes)Residential 20%of C
+20% of  Taxable  Annual
+Value
+(20/100)*8484  = 1696.80
+Non Residential 25% of C
+25% of Taxable Annual Value
+E Cess (as per Board Meeting 
+resolution dated 21/05/2009 
+related to Property Tax and Cess
+Charges)
+24% of D
+24% of General Tax (3% 
+Beggar, 15o/  Health
+& 6% Library)
+(24/100)*1696.80 = 407.23
+Total Property Tax for Current 
+FY {Annual
+Demand) for Flats
+{D+E)
+General Tax + Cess
+1696.80 + 407.23 =
+2104.03
+Property  Tax for Flats
+
+
+[page 2]
+F1 Interest on Property Tax due if 
+any for Current FY.
+-  Nil, If Current FY Total 
+Property Tax is paid ON or 
+BEFORE JUN 30th ( e.g., 
+30 UUN 2023).
+-  10% of (F - Total Property 
+Tax Annual Demand), If 
+Current FY Property Tax is
+paid after JUN 30* h 2023.
+Nil, since Property Tax 
+for Current FY was paid 
+on 30-JUN-2023.
+Arrears if any in Property Tax 
+upto Current FY.
+Property Tax if any, not paid 
+upto Previous FY ( for e.g., 
+upto FY 2022-
+23)
+Nil, Applicant has been 
+paying Property Tax 
+promptly every year.
+G1 Interest on Arrears if any in 
+Property Tax upto Current FY
+(% may change by FY)
+As per office Order dated 16-
+08-2022)
+10% of (G - Arrears in 
+Property Tax upto Current 
+FY)
+Not Applicable, as there 
+are no Arrears.
+H Maintenance fee for
+Flats for Current FY
+Currently Maintenance
+is not defined for Flats
+Not applicable
+Arrears if any in Maintenance 
+Fee for
+Flats upto Current FY
+Not applicable
+J1 Interest on Arrears in
+Maintenance Fee for Flats 
+upto Current FY
+Not applicable
+K Rebate, (as per Order dated 
+16-08-2022 related to rebate & 
+penalty)
+-    if property tax for current 
+FY (2023- 24) is paid on or
+before 30* h  Apr 2023
+5% of (F)
+5% of (Total Property Tax)
+-    if property tax for current 
+FY (2023-
+24) is paid after 30 h
+Apr 2023
+No Rebate Nil, Since Property Tax 
+of Current FY was paid 
+on 01/May/2023.
+Logic for Total Tax on built up 
+area for Flats
+{F+F1+G+G1-K)
+Total Property  Tax for
+(403+0+1200+0+0-
+0)=503.10
+current FY  + Interest
+on Property  Tax due if
+any for Current FY+
+Arrears if any in
+Property tax upto
+Current FY  + Interest
+on Property  Tax
+Arrears upto Current
+FY  - Rebate.
+L
