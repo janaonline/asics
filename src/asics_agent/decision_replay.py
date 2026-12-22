@@ -146,8 +146,13 @@ class Plan:
     n_questions: int
 
 
+def header_of(pg: SavedPage, names: dict | None) -> dict:
+    """The two header lines of the live tool's input (the agency's name and the page title); {} for the plain replay."""
+    return {"site": names.get(pg.agency, pg.agency), "title": pg.title} if names is not None else {}
+
+
 def build_plan(pages: dict[int, SavedPage], ids: list[int], questions_by_agency: dict[str, list], variants: str = "ABCD",
-               max_page_tokens: int = MAX_PAGE_TOKENS) -> tuple[list[Plan], dict]:
+               max_page_tokens: int = MAX_PAGE_TOKENS, names: dict | None = None) -> tuple[list[Plan], dict]:
     """Calls in this order: for each page in `ids` order, every variant (so a stop leaves the same pages for all variants).
     Returns the plans and {(agency, lean): QuestionPayload}."""
     payloads = {(a, lean): dt.question_payload(qs, lean=lean) for a, qs in questions_by_agency.items() for lean in (False, True)}
@@ -157,7 +162,7 @@ def build_plan(pages: dict[int, SavedPage], ids: list[int], questions_by_agency:
         for v in variants:
             which, lean = VARIANTS[v]
             text, cut = page_text_for(pg, pg.raw if which == "raw" else pg.clean, max_page_tokens)
-            inp = dt.build_input(text)
+            inp = dt.build_input(text, **header_of(pg, names))
             pay = payloads[(pg.agency, lean)]
             plans.append(Plan(v, pid, inp, dt.estimate_tokens(inp) + pay.tokens, cut, len(pay.questions)))
     return plans, payloads
@@ -191,9 +196,10 @@ class GuardedDecisions:
             if f in blob:
                 raise LeakError("a request held a forbidden string outside the page body; nothing was sent")
 
-    def decide(self, page_text: str, questions: dict, *, est_input_tokens: int = 0):
-        inp = dt.build_input(page_text)
-        self.check(dt.build_input(""), questions)
+    def decide(self, page_text: str, questions: dict, *, est_input_tokens: int = 0, header: dict | None = None):
+        header = header or {}
+        inp = dt.build_input(page_text, **header)
+        self.check(dt.build_input("", **header), questions)  # the header (agency name, title) is checked like the fixed wording
         return self._client.decide(inp, questions, est_input_tokens=est_input_tokens)
 
 
@@ -215,7 +221,7 @@ class RunResult:
 
 
 def run_plan(client: GuardedDecisions, plans: list[Plan], pages: dict[int, SavedPage], payloads: dict, spend: Spend,
-             out_file: Path | None = None, progress=None) -> RunResult:
+             out_file: Path | None = None, progress=None, names: dict | None = None) -> RunResult:
     """Make the calls one by one. The budget is checked BEFORE each call (the client refuses a call whose estimate would
     cross the cap). Every reply is appended to `out_file` at once, so a stop loses nothing."""
     res = RunResult()
@@ -233,7 +239,7 @@ def run_plan(client: GuardedDecisions, plans: list[Plan], pages: dict[int, Saved
         which = VARIANTS[pl.variant][0]
         text, _ = page_text_for(pg, pg.raw if which == "raw" else pg.clean)
         try:
-            rep = client.decide(text, pay.questions, est_input_tokens=int(pl.est_tokens * SAFETY))
+            rep = client.decide(text, pay.questions, est_input_tokens=int(pl.est_tokens * SAFETY), header=header_of(pg, names))
         except BudgetExceeded as e:
             res.stopped = f"budget: {e}"
             break

@@ -91,6 +91,29 @@ class Settings:
     # or document read later costs one decision call, so (parents + documents) x the price of a call is the ceiling.
     site_crawl_parent_pages: int = 800
     site_crawl_doc_pages: int = 100
+    # The decision tool (crawl/page_decisions.py, build 5a: not plugged into the crawl yet). OFF by default. When on, the
+    # site crawl uses CrawlConfig.for_decisions (limits lifted, the two caps above, `site_decisions_crawl_minutes`), every
+    # page read is judged by the Gemini Decisions API, and only the pages that pass go to the source assessor. When off,
+    # nothing here is read and a crawl behaves as before. Turned on with ASICS_SITE_DECISIONS=1 (the portal tick comes later).
+    site_decisions: bool = False
+    site_decisions_model: str = "gemini-decision-2"
+    site_decisions_p_min: float = 0.5  # a (page, question) pair is kept when p_yes >= this
+    # A gate question passes on almost every page (a page property, not evidence). DPG 3 is known; any other question that
+    # passes on more than `gate_share` of an agency's decided pages (at least `gate_min_pages` of them) is a gate for that run.
+    site_decisions_known_gates: tuple[str, ...] = ("DPG 3",)
+    site_decisions_gate_share: float = 0.30
+    site_decisions_gate_min_pages: int = 30
+    site_decisions_max_page_tokens: int = 60_000  # a longer page is judged on its first part only (flagged "too long")
+    site_decisions_thin_tokens: int = 100  # cleaned text under this = "almost no text (image only?)": no call, a person looks
+    site_decisions_workers: int = 4
+    site_decisions_minutes: float = 30.0  # time cap of the decision pass of one agency
+    site_decisions_crawl_minutes: float = 120.0  # time cap of the crawl itself when the tool is on
+    # Money caps (US$), checked BEFORE each call. Decisions: one call per page or document. Assessor: pages that were kept.
+    site_decisions_budget_agency_usd: float = 2.0
+    site_decisions_budget_run_usd: float = 10.0
+    site_assess_budget_agency_usd: float = 3.0
+    site_assess_budget_run_usd: float = 15.0
+    site_decisions_keep_per_agency: int = 100  # at most this many kept pages go to the assessor
     # Which link decider ranks the links of a site crawl (crawl/decide.py). Only "rules" exists now; "model"
     # fails with a clear message. It changes nothing while site_crawl is off.
     link_decider: str = "rules"
@@ -166,6 +189,12 @@ def _base_settings() -> Settings:
         find_sources_max_uses=int(os.getenv("ASICS_FIND_SOURCES_MAX_USES") or 0) or None,
         max_evidence_chars=int(os.getenv("ASICS_MAX_EVIDENCE_CHARS", "60000")),
         assess_evidence_chars=int(os.getenv("ASICS_ASSESS_EVIDENCE_CHARS", "15000")),
+        site_decisions=os.getenv("ASICS_SITE_DECISIONS", "").strip().lower() in ("1", "true", "yes", "on"),
+        site_decisions_budget_agency_usd=float(os.getenv("ASICS_SITE_DECISIONS_BUDGET_AGENCY_USD", "2.0")),
+        site_decisions_budget_run_usd=float(os.getenv("ASICS_SITE_DECISIONS_BUDGET_RUN_USD", "10.0")),
+        site_assess_budget_agency_usd=float(os.getenv("ASICS_SITE_ASSESS_BUDGET_AGENCY_USD", "3.0")),
+        site_assess_budget_run_usd=float(os.getenv("ASICS_SITE_ASSESS_BUDGET_RUN_USD", "15.0")),
+        site_decisions_keep_per_agency=int(os.getenv("ASICS_SITE_DECISIONS_KEEP_PER_AGENCY", "100")),
         batch_answers=os.getenv("ASICS_STEP2_BATCH", "true").strip().lower()
         not in ("0", "false", "no", "off"),
         batch_live_up_to=int(os.getenv("ASICS_STEP2_BATCH_LIVE_UP_TO", "5")),

@@ -21,6 +21,7 @@ class Services:
     settings: Settings
     _models: dict = field(default_factory=dict, repr=False)
     batcher: Any = None  # set for Step 2: model calls go out as Message Batches (batch.py)
+    decision_client_factory: Any = None  # tests: callable(caps) -> a client with .decide, instead of the real Gemini client
     scan_reader: Any = (
         None  # tests: replaces the Anthropic client that reads scans (links/scan_reading.py)
     )

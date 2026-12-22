@@ -175,6 +175,12 @@ def main() -> None:
         "the menu pass and add the best pages to the Citation Sheet. Slower and costs more (one assessor "
         "call per page added, at most the per-agency cap). Scans are never sent for model reading.",
     )
+    tuning.add_argument(
+        "--decision-tool",
+        action="store_true",
+        help="Step 1 with --deep-crawl: the Gemini decision tool chooses the pages instead of the old rules. Needs "
+        "GEMINI_API_KEY set in this terminal; the run does not start without it.",
+    )
     args = parser.parse_args()
 
     settings = get_settings()
@@ -231,9 +237,15 @@ def main() -> None:
             full_refresh=args.full_refresh,
             ignore_team_links=args.ignore_team_links,
             deep_crawl=True if args.deep_crawl else None,
+            site_decisions=True if args.decision_tool else None,
         ),
     )
-    batch.start()
+    from asics_agent.crawl.page_decisions import DecisionSetupError
+
+    try:
+        batch.start()
+    except DecisionSetupError as e:
+        sys.exit(str(e))
     printed: dict[str, int] = {}
 
     def follow(until: set[str]) -> None:

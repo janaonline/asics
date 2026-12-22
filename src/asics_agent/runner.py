@@ -98,6 +98,17 @@ def answer_concurrency(services: Services) -> int:
     return BATCHED_CONCURRENCY if batched else services.settings.max_concurrency
 
 
+def refuse_if_decision_tool_not_ready(settings, options, step) -> None:
+    """Step 1 with the decision tool on: do not start when its key or caps are missing. No quiet fallback to the old rules."""
+    if step != "sources":
+        return
+    from asics_agent.crawl.page_decisions import DecisionSetupError, run_blockers
+
+    problems = run_blockers(settings, options)
+    if problems:
+        raise DecisionSetupError("\n".join(problems))
+
+
 class PipelineRun:
     def __init__(
         self,
@@ -137,7 +148,9 @@ class PipelineRun:
 
     # -- public -------------------------------------------------------------------------
     def start(self) -> "PipelineRun":
-        """Run in a background thread until the review pause (or the end)."""
+        """Run in a background thread until the review pause (or the end). Raises DecisionSetupError, and starts
+        nothing, when the decision tool is on and cannot run (for example the Gemini key is not set)."""
+        refuse_if_decision_tool_not_ready(self._services.settings, self.options, self.step)
         threading.Thread(target=self.run_until_pause, daemon=True).start()
         return self
 
@@ -355,6 +368,7 @@ class BatchRun:
         }
 
     def start(self) -> "BatchRun":
+        refuse_if_decision_tool_not_ready(self._services.settings, self.options, self.step)
         threading.Thread(target=self._first_half, daemon=True).start()
         return self
 

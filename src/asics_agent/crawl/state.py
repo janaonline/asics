@@ -52,6 +52,12 @@ CREATE TABLE IF NOT EXISTS pages (
 );
 CREATE INDEX IF NOT EXISTS pages_status ON pages(status);
 CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS decisions (
+  key TEXT PRIMARY KEY, status TEXT DEFAULT '', detail TEXT DEFAULT '', answers TEXT DEFAULT '{}',
+  best_code TEXT DEFAULT '', best_p REAL DEFAULT 0, passing INTEGER DEFAULT 0, kept INTEGER DEFAULT 0,
+  kept_codes TEXT DEFAULT '', keep_note TEXT DEFAULT '', cut INTEGER DEFAULT 0, tokens INTEGER DEFAULT 0,
+  usd REAL DEFAULT 0, cache_key TEXT DEFAULT '', from_cache INTEGER DEFAULT 0, model TEXT DEFAULT ''
+);
 """
 
 
@@ -215,18 +221,47 @@ class CrawlState:
         with self._lock:
             return self._db.execute(sql, args).fetchone()[0]
 
+    # -- decisions (crawl/page_decisions.py): one row per page the decision tool looked at ----------------------
+    DECISION_FIELDS = ("status", "detail", "answers", "best_code", "best_p", "passing", "kept", "kept_codes", "keep_note",
+                       "cut", "tokens", "usd", "cache_key", "from_cache", "model")  # fmt: skip
+
+    def save_decision(self, key: str, **fields) -> None:
+        bad = set(fields) - set(self.DECISION_FIELDS)
+        if bad:
+            raise ValueError(f"unknown decision field(s): {sorted(bad)}")
+        with self._lock:
+            self._db.execute("INSERT OR IGNORE INTO decisions (key) VALUES (?)", (key,))
+            if fields:
+                sets = ", ".join(f"{c}=?" for c in fields)
+                self._db.execute(f"UPDATE decisions SET {sets} WHERE key=?", [*fields.values(), key])
+            self._db.commit()
+
+    def decision(self, key: str) -> dict | None:
+        with self._lock:
+            row = self._db.execute("SELECT * FROM decisions WHERE key=?", (key,)).fetchone()
+        return dict(row) if row else None
+
+    def decisions(self) -> dict[str, dict]:
+        with self._lock:
+            rows = self._db.execute("SELECT * FROM decisions").fetchall()
+        return {r["key"]: dict(r) for r in rows}
+
     def next_seq(self) -> int:
         with self._lock:
             row = self._db.execute("SELECT COALESCE(MAX(seq), 0) FROM pages").fetchone()
         return row[0] + 1
 
-    def next_queued(self, limit: int, phase: int | None = None) -> list[Page]:
-        """The best queued pages: lowest phase, then highest relevance, then shallowest, then first seen."""
+    def next_queued(self, limit: int, phase: int | None = None, kinds: tuple[str, ...] | None = None) -> list[Page]:
+        """The best queued pages: lowest phase, then highest relevance, then shallowest, then first seen.
+        `kinds` (None = every kind) limits the answer to these kinds ("page", "doc"): used when one cap is full."""
         where = "status=?"
         args: list = [QUEUED]
         if phase is not None:
             where += " AND phase=?"
             args.append(phase)
+        if kinds is not None:
+            where += f" AND kind IN ({','.join('?' * len(kinds))})"
+            args.extend(kinds)
         sql = f"SELECT * FROM pages WHERE {where} ORDER BY phase, rel DESC, depth, rowid LIMIT ?"
         with self._lock:
             rows = self._db.execute(sql, [*args, limit]).fetchall()

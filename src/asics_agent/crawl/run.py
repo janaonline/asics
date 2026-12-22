@@ -27,6 +27,9 @@ SITE_PAGES_COLUMNS = (
     "Period Covered", "Retrieval Date", "Copy Type", "Tags", "Shared Platform?", "Status", "Note", "Promotion",
     "Pagination",
 )  # fmt: skip
+# Added to the Site Pages sheet only when a crawl state holds decisions (the decision tool ran), so a run without the tool
+# gives the same sheet as before.
+DECISION_COLUMNS = ("Decision status", "Best question", "Questions kept")
 
 
 @dataclass
@@ -60,6 +63,17 @@ class CrawlBudget:
         return dataclasses.replace(
             base, pages=min(base.pages, self.pages), minutes=min(base.minutes, self.minutes_left)
         )
+
+
+def crawl_limits(settings) -> tuple[int, float]:
+    """(pages, minutes) of the shared Step 1 crawl budget. With the decision tool on: HTML pages + documents and the
+    120-minute crawl time; otherwise exactly the two old settings."""
+    if getattr(settings, "site_decisions", False):
+        return (
+            int(settings.site_crawl_parent_pages) + int(settings.site_crawl_doc_pages),
+            float(settings.site_decisions_crawl_minutes),
+        )
+    return settings.site_crawl_pages, settings.site_crawl_minutes
 
 
 def state_path(workspace: Path | str, parastatal_id: str) -> Path:
@@ -210,14 +224,29 @@ def load_coverage(workspace: Path | str, parastatal_id: str) -> coverage.Coverag
     return coverage.Coverage.from_dict(data) if data else None
 
 
+def decision_cells(d: dict | None) -> list:
+    """Decision status, Best question, Questions kept for one page (blank when the tool did not look at it)."""
+    if not d:
+        return ["", "", ""]
+    if d["status"] != "decided":
+        return [f"{d['status']}: {d['detail']}".strip(": ") if d["detail"] else d["status"], "", ""]
+    best = f"{d['best_code']} ({d['best_p']:.2f})" if d["best_code"] else ""
+    status = {1: "decided, kept", 2: "decided, kept, not assessed (cap)"}.get(d["kept"], "decided, not kept")
+    return [status + ("; first part only" if d["cut"] else ""), best, d["kept_codes"]]
+
+
 def site_page_rows(
-    db: CrawlState, rules=None, shared_hosts: set[str] | frozenset[str] = frozenset()
+    db: CrawlState, rules=None, shared_hosts: set[str] | frozenset[str] = frozenset(), with_decisions: bool | None = None
 ) -> list[list]:
-    """The rows of the Site Pages sheet, one per page the crawl knows, in the order it met them."""
+    """The rows of the Site Pages sheet, one per page the crawl knows, in the order it met them. With the decision tool's
+    results in the state (`with_decisions` None = look), three more columns follow: DECISION_COLUMNS."""
     from asics_agent.crawl import pages
 
     rules = rules or pages.load_rules()
     out = []
+    decisions = db.decisions()
+    if with_decisions is None:
+        with_decisions = bool(decisions)
     children: dict[str, int] = {}
     for p in db.pages():
         if p.pager_root:
@@ -236,5 +265,6 @@ def site_page_rows(
             p.pub_date, p.upload_date, p.period, p.retrieved, p.copy_type, p.tags,
             "yes" if p.host in shared_hosts else "", p.status, note, p.promotion,
             coverage.pagination_cell(p, children),
+            *(decision_cells(decisions.get(p.key)) if with_decisions else []),
         ])  # fmt: skip
     return out

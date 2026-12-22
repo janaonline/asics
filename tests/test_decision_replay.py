@@ -23,7 +23,7 @@ class FakeClient:
     def __init__(self, spend, p=0.9):
         self.spend, self.p, self.sent = spend, p, []
 
-    def decide(self, input, questions, *, est_input_tokens=0):
+    def decide(self, input, questions, *, est_input_tokens=0, **_):
         self.spend.reserve_check(est_input_tokens * 1e-6)
         self.sent.append((input, questions))
         self.spend.add(est_input_tokens * 1e-6)
@@ -189,3 +189,22 @@ def test_group_recall_splits_english_kannada_and_documents():
     reps = [R("A", 1, {"q": [0.9, 0.9]}, 0, 1), R("A", 2, {"q": [0.2, 0.8]}, 0, 1), R("A", 3, {"q": [0.9, 0.9]}, 0, 1)]
     got = {r["Group"]: r["Recall"] for r in ev.group_recall(reps, team, pages, 0.7, 0.7)}
     assert got == {"English team pages": "100%", "Kannada team pages": "0%", "Documents (PDF etc.)": "100%"}
+
+
+def test_the_header_option_adds_the_agency_name_and_title_and_the_guard_checks_them(tmp_path):
+    pg = page(1, "u1")
+    pg.title = "Annual Report 2024"
+    pages = {1: pg}
+    plain, pays = dr.build_plan(pages, [1], {"A1": list(QS)}, "D")
+    head, _ = dr.build_plan(pages, [1], {"A1": list(QS)}, "D", names={"A1": "Test Water Board"})
+    assert "WEBSITE OF" not in plain[0].input and "PAGE TITLE" not in plain[0].input  # run 1 unchanged
+    assert "Test Water Board" in head[0].input and "Annual Report 2024" in head[0].input
+    assert head[0].est_tokens > plain[0].est_tokens
+    sp = Spend(1.0)
+    client = FakeClient(sp)
+    dr.run_plan(dr.GuardedDecisions(client, []), head, pages, pays, sp, tmp_path / "r.jsonl", names={"A1": "Test Water Board"})
+    sent = client.sent[0][0]
+    assert sent == head[0].input  # the live request is exactly the planned input
+    pg.title = "see CANARY-abc"  # a header holding a forbidden string stops the call
+    with pytest.raises(dr.LeakError):
+        dr.run_plan(dr.GuardedDecisions(FakeClient(Spend(1.0)), ["canary-abc"]), head, pages, pays, Spend(1.0), None, names={"A1": "Test Water Board"})

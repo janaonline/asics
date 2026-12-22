@@ -94,6 +94,10 @@ class PlanRun:
 
     # -- control ---------------------------------------------------------------------------
     def start(self) -> "PlanRun":
+        if 1 in self.steps and not self.practice:  # the decision tool is on but cannot run: do not start at all
+            from asics_agent.runner import refuse_if_decision_tool_not_ready
+
+            refuse_if_decision_tool_not_ready(self.settings, self.options, "sources")
         threading.Thread(target=self._run, daemon=True, name=f"plan-{self.id}").start()
         return self
 

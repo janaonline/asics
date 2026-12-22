@@ -55,6 +55,9 @@ SLOW_FAILURE = (
 # retried it, with its address variants, for that long; a second go costs as much and has not helped)
 
 
+OFF = 10**9  # "no limit" for a count cap
+
+
 @dataclass
 class CrawlConfig:
     pages: int = 250
@@ -77,10 +80,41 @@ class CrawlConfig:
     pager_per_list: int = 10  # pages followed along one list's pagination (rel=next, ?page=N, numbered links)
     pager_per_agency: int = 30  # ... and in all for one agency
     link_map: bool = False  # the link map (crawl/link_map.py): documents are listed, not downloaded; no model, no promotion
+    # The decision crawl's two caps (0 = off: the old single `pages` cap applies). A PARENT page is an HTML page that was
+    # read; a document (PDF, Excel, Word, CSV) is counted apart. When one is full the crawl goes on with the other kind
+    # and stops, with its own reason, when both are full or the queue of the other kind is empty.
+    parent_pages: int = 0
+    doc_pages: int = 0
+
+    @classmethod
+    def for_decisions(cls, settings) -> "CrawlConfig":
+        """The crawl used when the decision tool is on (`site_decisions`): the limits that stopped a crawl early are lifted
+        and two caps count the cost instead: HTML pages and documents read. Robots, Crawl-delay, back-off, the host
+        breakers and the download sizes (30 / 100 MB) stay."""
+        g = lambda name, default: getattr(settings, name, default)  # noqa: E731
+        parents, docs = int(g("site_crawl_parent_pages", 800)), int(g("site_crawl_doc_pages", 100))
+        return cls(
+            pages=parents + docs,
+            parent_pages=parents,
+            doc_pages=docs,
+            minutes=float(g("site_decisions_crawl_minutes", 120.0)),
+            attempts=OFF,
+            depth=8,
+            priority_pages=0,
+            saturation=OFF,
+            host_requests=20_000,
+            doc_extra_depth=2,
+            doc_mb_other=60.0,
+            lenient=g("crawl_incomplete_on_dead_link", "strict") == "lenient",
+            pager_per_list=50,
+            pager_per_agency=500,
+        )
 
     @classmethod
     def from_settings(cls, settings) -> "CrawlConfig":
         g = lambda name, default: getattr(settings, name, default)  # noqa: E731
+        if g("site_decisions", False):
+            return cls.for_decisions(settings)
         return cls(
             pages=int(g("site_crawl_pages", 250)),
             minutes=float(g("site_crawl_minutes", 15.0)),
@@ -716,8 +750,41 @@ class Crawler:
         )
 
     # -- the loop -----------------------------------------------------------------------------------
+    def _split_caps(self) -> bool:
+        return self.cfg.parent_pages > 0 or self.cfg.doc_pages > 0
+
+    def _full_kinds(self) -> list[str]:
+        """The kinds whose own cap is full ("page" = HTML parents, "doc" = documents). Only with the decision caps."""
+        full = []
+        if self.cfg.parent_pages > 0 and self.db.count("status=? AND kind=?", (state.DONE, "page")) >= self.cfg.parent_pages:
+            full.append("page")
+        if self.cfg.doc_pages > 0 and self.db.count("status=? AND kind=?", (state.DONE, "doc")) >= self.cfg.doc_pages:
+            full.append("doc")
+        return full
+
+    def _cap_text(self, kinds) -> str:
+        """The stop reason for these full kinds. The words "parent cap" and "document cap" are shown in Coverage."""
+        parts = []
+        if "page" in kinds:
+            parts.append(f"the parent cap of {self.cfg.parent_pages} HTML pages was reached")
+        if "doc" in kinds:
+            parts.append(f"the document cap of {self.cfg.doc_pages} documents was reached")
+        return "; ".join(parts)
+
+    def _open_kinds(self) -> tuple[str, ...] | None:
+        """The kinds the crawl may still open; None = all (the old behaviour, and when no decision cap is full)."""
+        if not self._split_caps():
+            return None
+        full = self._full_kinds()
+        return tuple(k for k in ("page", "doc") if k not in full) if full else None
+
     def _caps(self) -> str:
-        if self.db.count("status=?", (state.DONE,)) >= self.cfg.pages:
+        if self._split_caps():
+            full = self._full_kinds()
+            active = [k for k, n in (("page", self.cfg.parent_pages), ("doc", self.cfg.doc_pages)) if n > 0]
+            if full and all(k in full for k in active):
+                return self._cap_text(full)
+        elif self.db.count("status=?", (state.DONE,)) >= self.cfg.pages:
             return f"the page cap of {self.cfg.pages} readable pages was reached"
         if self.clock() - self._t0 >= self.cfg.minutes * 60:
             return f"the time cap of {self.cfg.minutes:g} minutes was reached"
@@ -789,9 +856,14 @@ class Crawler:
                     break
                 if self.priority_used >= self.cfg.priority_pages:
                     self._demote_priority()
-                batch = self.db.next_queued(self.cfg.workers)
+                open_kinds = self._open_kinds()
+                batch = self.db.next_queued(self.cfg.workers, kinds=open_kinds)
                 if not batch:
-                    self._stop = "queue exhausted"
+                    full = self._full_kinds() if open_kinds is not None else []
+                    waiting = full and self.db.count(
+                        f"status=? AND kind IN ({','.join('?' * len(full))})", (state.QUEUED, *full)
+                    )
+                    self._stop = self._cap_text(full) if waiting else "queue exhausted"
                     break
                 if (
                     batch[0].rel < 3.0

@@ -25,6 +25,9 @@ class RunOptions:
     # the best pages to the Citation Sheet. None = what the category's `site_crawl` setting says (off for Parastatal);
     # True/False overrides it for this run, so one city can be tried without changing the category file.
     deep_crawl: bool | None = None
+    # Step 1 deep crawl: True = the Gemini decision tool chooses the pages (needs the key); None/False = the old rules
+    # (crawl/promote.py). Only has an effect when the deep crawl is on.
+    site_decisions: bool | None = None
 
 
 _DEFAULT = RunOptions()  # for work outside a graph run, e.g. Step 3 from the command line

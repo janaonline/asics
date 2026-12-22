@@ -215,15 +215,16 @@ def plural(n: int, unit: str) -> str:
     return f"{n} {unit if n == 1 else ('agencies' if unit == 'agency' else unit + 's')}"
 
 
-def estimate(settings, step: int, work: int, deep_crawl: bool | None = None) -> Estimate:
-    """`deep_crawl`: this run's option (None = the category's `site_crawl` setting)."""
+def estimate(settings, step: int, work: int, deep_crawl: bool | None = None, decisions: bool | None = None) -> Estimate:
+    """`deep_crawl`: this run's option (None = the category's `site_crawl` setting). `decisions`: the run's decision-tool
+    option (None = the `site_decisions` setting); it only counts when the deep crawl is on."""
     usd, basis, first = rate(settings, step, getattr(settings, "category", ""))
     title = getattr(settings, "category_title", "") or getattr(settings, "category", "")
     line = (
         f"Step {step} · {title}: {plural(work, UNITS[step])} × ${usd:.3f} = "
         f"${usd * work:,.2f} ({basis})"
     )
-    extra = deep_crawl_lines(settings, step, work, deep_crawl, title) or scan_allowance(settings, step, title)
+    extra = deep_crawl_lines(settings, step, work, deep_crawl, title, decisions) or scan_allowance(settings, step, title)
     return Estimate(usd * work, [line], first, extra)
 
 
@@ -231,20 +232,44 @@ def estimate(settings, step: int, work: int, deep_crawl: bool | None = None) -> 
 ASSESSOR_USD_PER_PAGE = 0.027
 
 
-def deep_crawl_lines(settings, step: int, work: int, deep: bool | None, title: str = "") -> list[str]:
+def decision_lines(settings, work: int, title: str = "") -> list[str]:
+    """The two lines for the decision tool: what Google's Decisions API and the source assessor may cost, and the hard stops."""
+    from asics_agent.crawl import page_decisions
+
+    c = page_decisions.expected_cost(settings, work)
+    pages = c["keep_per_agency"]
+    assessor = min(pages * ASSESSOR_USD_PER_PAGE, c["assessor_stop_agency_usd"])
+    return [
+        f"Decision tool (Gemini, paid with the Gemini key): up to {c['calls_per_agency']:,} pages read per agency × "
+        f"${page_decisions.CALL_USD:.4f} = about ${c['expected_per_agency_usd']:,.2f} per agency, about "
+        f"${c['expected_usd']:,.2f} for {plural(work, UNITS[1])}. Hard stops: ${c['stop_agency_usd']:,.2f} per agency, "
+        f"${c['stop_run_usd']:,.2f} per run. Not included in the total above.",
+        f"Source assessor on the kept pages (Claude): at most {pages} pages per agency × ${ASSESSOR_USD_PER_PAGE:.3f} = up to "
+        f"${assessor:,.2f} per agency, up to ${assessor * work:,.2f} for {plural(work, UNITS[1])}. Hard stops: "
+        f"${c['assessor_stop_agency_usd']:,.2f} per agency, ${c['assessor_stop_run_usd']:,.2f} per run. "
+        "This replaces the deep-page line. Not included in the total above.",
+    ]
+
+
+def deep_crawl_lines(settings, step: int, work: int, deep: bool | None, title: str = "", decisions: bool | None = None) -> list[str]:
     """The lines about the deep site crawl of Step 1 (ceiling, not in the total) and the scan rule. [] when it is off.
     Every page the site crawl adds to the Citation Sheet is one source-assessor call, so the per-agency cap is the
     ceiling; only confirmed websites are crawled, so the real figure is usually lower."""
     on = getattr(settings, "site_crawl", False) if deep is None else deep
     if step != 1 or not on:
         return []
+    use_tool = getattr(settings, "site_decisions", False) if decisions is None else decisions
     cap = int(getattr(settings, "site_crawl_promote_per_agency", 40))
     ceiling = work * cap * ASSESSOR_USD_PER_PAGE
-    lines = [
-        f"Step 1 · {title}: plus up to {cap} deep pages per agency × ${ASSESSOR_USD_PER_PAGE:.3f} per page "
-        f"(one source-assessor call each) = up to ${ceiling:,.2f} for {plural(work, UNITS[1])}, only confirmed "
-        "websites are crawled. Not included in the total above."
-    ]
+    lines = (
+        decision_lines(settings, work, title)
+        if use_tool
+        else [
+            f"Step 1 · {title}: plus up to {cap} deep pages per agency × ${ASSESSOR_USD_PER_PAGE:.3f} per page "
+            f"(one source-assessor call each) = up to ${ceiling:,.2f} for {plural(work, UNITS[1])}, only confirmed "
+            "websites are crawled. Not included in the total above."
+        ]
+    )
     menu_scans = scan_allowance(settings, step, title)
     lines.append(
         "The deep site crawl never sends scanned PDFs for Claude to read: they stay in Site Pages as "

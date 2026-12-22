@@ -64,6 +64,26 @@ def agency_profiles(run: Path, city: str | None) -> dict[str, tuple]:
     return out
 
 
+def agency_names(run: Path, city: str | None) -> dict[str, str]:
+    """{agency id: the name on the Parastatals sheet ('Parastatal Name')}, opened read only."""
+    folder = lr._folder(run, city)
+    book = next(iter(sorted(folder.glob("*_Sources.xlsx"))))
+    wb = load_workbook(book, read_only=True, data_only=True)
+    try:
+        name = next(n for n in wb.sheetnames if n.lower().startswith("parastatal"))
+        rows = list(wb[name].iter_rows(values_only=True))
+    finally:
+        wb.close()
+    head = [str(c or "").strip() for c in rows[0]]
+    out = {}
+    for r in rows[1:]:
+        d = dict(zip(head, r, strict=False))
+        pid = str(d.get("Parastatal ID") or "").strip()
+        if pid:
+            out[pid] = str(d.get("Parastatal Name") or "").strip() or pid
+    return out
+
+
 def table(rows: list[dict]) -> str:
     if not rows:
         return "(none)\n"
@@ -152,6 +172,9 @@ def main() -> int:
     ap.add_argument("--go", action="store_true", help="make the paid calls (without it: a dry run)")
     ap.add_argument("--rescore", type=Path, help="a folder of an earlier run: score its replies.jsonl again, free")
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--header", action="store_true",
+                    help="put the agency name and the page title above the page text, as the live tool does (run 2)")
+    ap.add_argument("--sample-from", type=Path, help="a folder of an earlier run: use exactly its sample of pages")
     args = ap.parse_args()
     max_usd = min(args.max_usd, dr.HARD_STOP_USD)
     if args.model != "gemini-decision-2":
@@ -174,8 +197,19 @@ def main() -> int:
     forbidden, canary = ev.forbidden_strings(targets)
     sample = dr.choose_sample(pages_list, sorted(team), args.n_random, args.seed, args.twin_pairs)
     twins = [t for t in dr.twin_pairs(pages_list) if t[0] in sample and t[1] in sample]
+    if args.sample_from:
+        earlier = json.loads((args.sample_from / "run.json").read_text(encoding="utf-8"))
+        sample = earlier["sample"]
+        now = {str(i): pages[i].url for i in sample if i in pages}
+        if now != earlier["urls"]:
+            print(f"The pages of {args.sample_from} are not the same pages as now; nothing was done.")
+            return 2
+        notes.append(f"the sample is exactly the one of {args.sample_from.name} ({len(sample)} pages, same addresses)")
+    names = agency_names(args.run, args.city) if args.header else None
+    if names is not None:
+        notes.append("input header on: the agency name and the page title are above the page text")
     qs = {a: dr.questions_for_agency(*profiles[a]) for a in ids}
-    plans, payloads = dr.build_plan(pages, sample, qs, args.variants, args.max_page_tokens)
+    plans, payloads = dr.build_plan(pages, sample, qs, args.variants, args.max_page_tokens, names)
     est = dr.estimate_plan(plans, args.model)
     price = price_per_million(args.model)
     notes += [f"team links of these agencies: {len(targets)}; with saved text: {len(team)} pages",
@@ -189,7 +223,8 @@ def main() -> int:
         run_info = json.loads((out / "run.json").read_text(encoding="utf-8"))
         sample = run_info["sample"]
         usd = run_info.get("usd", 0.0)
-        plans, _ = dr.build_plan(pages, sample, qs, run_info["variants"], run_info.get("max_page_tokens", args.max_page_tokens))
+        names = agency_names(args.run, args.city) if run_info.get("header") else None
+        plans, _ = dr.build_plan(pages, sample, qs, run_info["variants"], run_info.get("max_page_tokens", args.max_page_tokens), names)
         notes.append("rescored from the saved replies; no model call")
     else:
         rows = [{"Variant": v, "Calls": d["calls"], "Est. tokens": f"{d['tokens']:,}", "Est. USD": f"${d['usd']:.3f}", "Pages cut": d["cut"]}
@@ -204,7 +239,7 @@ def main() -> int:
         for n in notes:
             print("-", n)
         run_info = {"model": args.model, "seed": args.seed, "sample": sample, "urls": {str(i): pages[i].url for i in sample},
-                    "estimate": est, "price_per_million": price, "max_page_tokens": args.max_page_tokens, "max_usd": max_usd, "variants": args.variants}
+                    "estimate": est, "price_per_million": price, "max_page_tokens": args.max_page_tokens, "max_usd": max_usd, "variants": args.variants, "header": bool(args.header)}
         if not args.go:
             (out / "run.json").write_text(json.dumps(run_info, indent=1, ensure_ascii=False), encoding="utf-8")
             print(f"Dry run only; nothing was sent. Saved {out / 'run.json'}")
@@ -217,7 +252,7 @@ def main() -> int:
         except GeminiKeyMissing as e:
             print(e)
             return 2
-        res = dr.run_plan(client, plans, pages, payloads, spend, out / "replies.jsonl", progress=lambda m: print(m, flush=True))
+        res = dr.run_plan(client, plans, pages, payloads, spend, out / "replies.jsonl", progress=lambda m: print(m, flush=True), names=names)
         replies = res.replies
         usd = round(sum(r.usd for r in replies), 4)
         run_info.update(usd=usd, calls=spend.calls, stopped=res.stopped, errors=sum(1 for r in replies if r.error))

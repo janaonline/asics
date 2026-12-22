@@ -15,15 +15,15 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+import decision_panel
 import ui
-from asics_agent import costs, cutoff, review_websites
+from asics_agent import clean_run, costs, cutoff, review_websites
 from asics_agent.applicability import applies_to
 from asics_agent.categories import category_settings, load_bank, load_categories
 from asics_agent.cities import load_register
 from asics_agent.config import get_settings
 from asics_agent.legacy_names import OLD_OUTPUT_FOLDER, canonical_category, read_app_file
 from asics_agent.links.accessibility import make_http_client
-from asics_agent import clean_run
 from asics_agent.outputs_index import app_dir, refresh_index
 from asics_agent.plan import PlanRun
 from asics_agent.practice import PRACTICE_NOTE, fake_http, practice_services
@@ -390,6 +390,9 @@ def plan_page():
             "per agency, one source-assessor call each, about $0.03 per page). Only a confirmed "
             "website is crawled. Scanned PDFs are never sent for model reading.",
         )
+        site_decisions, decision_problems = decision_panel.render(
+            BASE_SETTINGS, deep_on=deep_crawl, agencies=len(cities), prefix="plan"
+        )
     stage_count = len(categories) * len(steps)
     gaps = []
     if 2 in steps and 1 not in steps:
@@ -404,7 +407,7 @@ def plan_page():
             f"**{stage_count} stage(s)**: Steps {', '.join(map(str, sorted(steps)))} for "
             f"{titles}, in **{len(cities)} city(ies)**."
         )
-    blocked = not (categories and cities and steps)
+    blocked = not (categories and cities and steps) or (bool(decision_problems) and not practice and 1 in steps)
     if not practice and not (os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN")):
         st.error(
             "This needs an Anthropic API key. Ask your developer to add it to the .env "
@@ -428,7 +431,11 @@ def plan_page():
             practice=practice,
             review_parastatals=review_parastatals,
             pause_after_sources=pause,
-            options=RunOptions(full_refresh=full_refresh, deep_crawl=True if deep_crawl else None),
+            options=RunOptions(
+                full_refresh=full_refresh,
+                deep_crawl=True if deep_crawl else None,
+                site_decisions=site_decisions if deep_crawl else None,
+            ),
         ).start()
         st.switch_page(PAGES["run"])
 
@@ -437,11 +444,11 @@ def plan_page():
             start()
         else:
             confirm_cost(
-                plan_estimate(categories, [configs[c] for c in cities], steps, deep_crawl), start
+                plan_estimate(categories, [configs[c] for c in cities], steps, deep_crawl, site_decisions), start
             )
 
 
-def plan_estimate(categories: list[str], cities: list, steps, deep_crawl=None) -> "costs.Estimate":
+def plan_estimate(categories: list[str], cities: list, steps, deep_crawl=None, decisions=None) -> "costs.Estimate":
     """What a Run steps run will probably cost: each category's steps for every city."""
     parts = []
     for name in categories:
@@ -451,7 +458,9 @@ def plan_estimate(categories: list[str], cities: list, steps, deep_crawl=None) -
         answers = sum(costs.planned_answers(vs, city, questions) for city in cities)
         for step in sorted(steps):
             parts.append(
-                costs.estimate(vs, step, units if step == 1 else answers, True if deep_crawl else None)
+                costs.estimate(
+                    vs, step, units if step == 1 else answers, True if deep_crawl else None, True if decisions else None
+                )
             )
     return costs.combine(parts)
 
@@ -621,6 +630,7 @@ def start_page(action: str):
                 st.caption("A previous workbook can only be added when one city is chosen.")
 
     options = RunOptions()
+    site_decisions, decision_problems = None, []
     if not practice and action != "checks":
         with st.expander("Advanced options (for this run only)"):
             st.caption("Leave these empty to use each agent's own settings (Agent setup).")
@@ -661,6 +671,11 @@ def start_page(action: str):
                 "per agency, one source-assessor call each, about $0.03 per page). Only a confirmed "
                 "website is crawled. Scanned PDFs are never sent for model reading.",
             )
+            site_decisions, decision_problems = (None, [])
+            if action == "sources":
+                site_decisions, decision_problems = decision_panel.render(
+                    run_settings, deep_on=bool(deep), agencies=len(chosen_cities), prefix="step1"
+                )
             options = RunOptions(
                 model=None if model.startswith("(") else model,
                 effort=None if effort.startswith("(") else effort,
@@ -668,6 +683,7 @@ def start_page(action: str):
                 full_refresh=refresh,
                 ignore_team_links=ignore_team,
                 deep_crawl=True if deep else None,
+                site_decisions=site_decisions if deep else None,
             )
     if ignore_team:
         st.info(clean_run.combination_text(options), icon=":material/science:")
@@ -690,7 +706,7 @@ def start_page(action: str):
     elif action == "sources":
         st.markdown(f"Sources will be researched for **{len(runnable)} city(ies)**.")
 
-    blocked = not runnable or not chosen_pillars
+    blocked = not runnable or not chosen_pillars or (bool(decision_problems) and not practice)
     needs_key = action != "checks" and not practice
     if needs_key and not (os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN")):
         st.error(
@@ -756,7 +772,7 @@ def start_page(action: str):
             count_in = clean_run.estimate_settings(run_settings) if ignore_team else run_settings
             units = sum(len(costs.city_units(count_in, configs[c])) for c in runnable)
             confirm_cost(
-                costs.estimate(run_settings, 1, units, True if deep else None), start, "Step 1"
+                costs.estimate(run_settings, 1, units, True if deep else None, True if site_decisions else None), start, "Step 1"
             )
         else:
             confirm_cost(costs.estimate(run_settings, 2, total), start, "Step 2")

@@ -29,7 +29,7 @@ from asics_agent.agents.common import (
 )
 from asics_agent.agents.state import ParastatalTask, ParastatalTaskOutput
 from asics_agent.categories import agent_for
-from asics_agent.crawl import decide
+from asics_agent.crawl import decide, page_decisions
 from asics_agent.crawl import pages as crawl_pages
 from asics_agent.crawl import promote as site_promote
 from asics_agent.crawl import run as site_crawl
@@ -544,6 +544,43 @@ def build_links_agent(services: Services):
         )
         return result
 
+    def vet_with_assessor_budget(p, run, candidates, own, settings):
+        """The source assessor on the pages the decision tool kept, a few at a time, each group checked against two caps
+        (this agency's, this run's) BEFORE it starts. The cost is an ESTIMATE (costs.ASSESSOR_USD_PER_PAGE a page): the
+        assessor's real spend is on the usage page. Pages after a refusal are returned as not assessed."""
+        from asics_agent.costs import ASSESSOR_USD_PER_PAGE
+        from asics_agent.gemini import BudgetExceeded
+        from asics_agent.gemini_decisions import Spend
+
+        agency = Spend(settings.site_assess_budget_agency_usd)
+        total = page_decisions.run_spend(run.run_id, "assessor", settings.site_assess_budget_run_usd)
+        size = max(1, int(settings.check_workers))
+        vetted, left = [], []
+        for i in range(0, len(candidates), size):
+            group = candidates[i : i + size]
+            need = ASSESSOR_USD_PER_PAGE * len(group)
+            try:
+                agency.reserve_check(need)
+                total.reserve_check(need)
+            except BudgetExceeded:
+                left = candidates[i:]
+                break
+            vetted += vet_many(
+                services, run, p, group,
+                provenance="fetched_page",
+                allowed_urls={c.url for c in candidates},
+                label="Opening the pages the decision tool kept",
+                own_hosts=own,
+            )  # fmt: skip
+            for _ in group:
+                agency.add(ASSESSOR_USD_PER_PAGE)
+                total.add(ASSESSOR_USD_PER_PAGE)
+        stats = {
+            "usd": round(agency.spent, 2), "pages": agency.calls, "cap_agency": agency.max_usd,
+            "run_usd": round(total.spent, 2), "cap_run": total.max_usd,
+        }
+        return vetted, left, stats
+
     def run_site_crawl(
         task: ParastatalTask,
         budget: "site_crawl.CrawlBudget",
@@ -559,7 +596,9 @@ def build_links_agent(services: Services):
 
         Scanned PDFs are never sent for model reading from here: the chain gets scan_reading_budget_usd 0, so a
         scan is recorded in Site Pages as "needs human read" and nothing is queued."""
-        settings, p, run = services.settings, task["parastatal"], task["run"]
+        settings, p, run = page_decisions.effective(services.settings), task["parastatal"], task["run"]
+        if settings.site_decisions:
+            page_decisions.require_ready(settings)  # the tool is on and cannot run: stop here, never fall back to the old rules
         rows = task.get("sources", []) + task.get("known_sources", []) + list(menu_rows)
         own = own_domains(p, rows)
         own_site = site_of(p.official_website)
@@ -589,24 +628,38 @@ def build_links_agent(services: Services):
             config=config, citation_urls=[], seeds=[Seed(u, "menu") for u in menu_urls],
         )  # fmt: skip
         cov = result.coverage
-        # which pages become rows: rules only (crawl/promote.py)
-        threshold = decide.load_decider().threshold
-        done = site_promote.promote(
-            db,
-            rows,
-            own_ok=lambda url: crawl_pages.same_site(url, frozenset({own_site})),
-            threshold=threshold,
-            topic_codes=set(crawl_pages.load_rules().topic_codes),
-            per_target=settings.site_crawl_promote_per_target,
-            per_agency=settings.site_crawl_promote_per_agency,
-        )
-        cov.apply_promotion(
-            menu_count,
-            len(done.promoted),
-            done.eligible,
-            [c.page.url for c in done.cut],
-            [c.page.url for c in done.cut_topic],
-        )
+        decided = None
+        if settings.site_decisions:
+            # which pages become rows: the decision tool (crawl/page_decisions.py); the rules of promote.py are not used
+            decided = page_decisions.choose_pages(
+                db, rows, parastatal=p, settings=settings, run_id=run.run_id, cache_dir=run.cache_dir,
+                client_factory=services.decision_client_factory,
+            )  # fmt: skip
+            done = site_promote.PromotionResult(
+                promoted=decided.promoted, cut=decided.over_cap, eligible=len(decided.promoted) + len(decided.over_cap)
+            )
+            cov.apply_promotion(menu_count, len(done.promoted), done.eligible, [c.page.url for c in done.cut], [])
+            labels_db = db.decisions()
+        else:
+            # which pages become rows: rules only (crawl/promote.py)
+            threshold = decide.load_decider().threshold
+            done = site_promote.promote(
+                db,
+                rows,
+                own_ok=lambda url: crawl_pages.same_site(url, frozenset({own_site})),
+                threshold=threshold,
+                topic_codes=set(crawl_pages.load_rules().topic_codes),
+                per_target=settings.site_crawl_promote_per_target,
+                per_agency=settings.site_crawl_promote_per_agency,
+            )
+            cov.apply_promotion(
+                menu_count,
+                len(done.promoted),
+                done.eligible,
+                [c.page.url for c in done.cut],
+                [c.page.url for c in done.cut_topic],
+            )
+            labels_db = {}
         db.set("coverage", cov.to_dict())
         db.close()
         note = cov.note()
@@ -623,18 +676,28 @@ def build_links_agent(services: Services):
                 source_type="Official Parastatal Website",
                 useful_for=f"[{crawl.CRAWL_PAGE_TAG}] {e.page.title or e.page.anchor or 'page'}: "
                 f"page or document found by the site crawl (depth {e.page.depth})",
+                question_ids=list(decided.codes.get(e.page.url, [])) if decided else [],  # only new rows get ids
             )
             for e in done.promoted
         ]
-        labels = {e.page.url: e.label for e in done.promoted}
+        if decided:
+            labels = {e.page.url: page_decisions.label_for(e, settings.site_decisions_model, labels_db) for e in done.promoted}
+        else:
+            labels = {e.page.url: e.label for e in done.promoted}
         new_sources: list[Source] = []
-        for _, source, vet_issues in vet_many(
-            services, run, p, candidates,
-            provenance="fetched_page",
-            allowed_urls={c.url for c in candidates},
-            label="Opening the pages the site crawl chose",
-            own_hosts=own,
-        ):  # fmt: skip
+        not_assessed: list[CandidateSource] = []
+        stats: dict = {}
+        if decided:
+            vetted, not_assessed, stats = vet_with_assessor_budget(p, run, candidates, own, settings)
+        else:
+            vetted = vet_many(
+                services, run, p, candidates,
+                provenance="fetched_page",
+                allowed_urls={c.url for c in candidates},
+                label="Opening the pages the site crawl chose",
+                own_hosts=own,
+            )  # fmt: skip
+        for _, source, vet_issues in vetted:
             issues += vet_issues
             if source:
                 if not source_requirements.tags_of(source) & source_requirements.WEBPAGE_TAGS:
@@ -643,6 +706,8 @@ def build_links_agent(services: Services):
                 if label and label not in (source.notes or ""):
                     source.notes = f"{source.notes} {label}".strip()
                 new_sources.append(source)
+        if decided:
+            issues += page_decisions.needs_attention(p, settings, decided, vetted, not_assessed, stats)
         if done.cut:
             issues.append(
                 Issue(phase="links", severity="info", ref=p.id,
@@ -772,7 +837,7 @@ def build_links_agent(services: Services):
         cap = settings.crawl_max_pages
         proposed = bool(p.official_website) and p.website_status == "proposed"
         own = "" if proposed else site_of(p.official_website)  # a proposed site is never crawled
-        budget = site_crawl.CrawlBudget(settings.site_crawl_pages, settings.site_crawl_minutes)
+        budget = site_crawl.CrawlBudget(*site_crawl.crawl_limits(page_decisions.effective(settings)))
         deep = deep_on(task, own)
         if not (settings.required_sources and cap > 0 and settings.unit == "parastatal"):
             deep_note, deep_issues, deep_sources = "", [], []

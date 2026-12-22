@@ -194,9 +194,14 @@ PREAMBLE = (
 )  # draft wording: to be tuned on the offline test
 
 
-def build_input(page_text: str, *, title: str = "") -> str:
-    """The input of a call: one string. The text blocks of the API are joined with no separator, so the string ends with a newline."""
-    head = f"PAGE TITLE: {title}\n" if title else ""
+INPUT_VERSION = "2"  # part of the decision cache key: change it when the preamble or the header lines change
+
+
+def build_input(page_text: str, *, title: str = "", site: str = "") -> str:
+    """The input of a call: one string. The text blocks of the API are joined with no separator, so the string ends with a newline.
+    `site` (the agency's name) and `title` (the page's title) are header lines; both are left out when empty (the offline
+    replay sent neither)."""
+    head = (f"WEBSITE OF: {site}\n" if site else "") + (f"PAGE TITLE: {title}\n" if title else "")
     return f"{PREAMBLE}{head}PAGE TEXT:\n{page_text.rstrip()}\n"
 
 

@@ -436,18 +436,26 @@ def _write_site_pages(wb, workspace: Path) -> None:
     from asics_agent.crawl.state import CrawlState
 
     rows = []
-    for db_path in sorted((workspace / "crawl").glob("*.db")):
+    dbs = sorted((workspace / "crawl").glob("*.db"))
+    with_decisions = False
+    for db_path in dbs:  # the three decision columns appear when any agency's crawl used the decision tool
         db = CrawlState(db_path)
         try:
-            rows += [(db_path.stem, *r) for r in crawl_run.site_page_rows(db)]
+            with_decisions = with_decisions or bool(db.decisions())
+        finally:
+            db.close()
+    for db_path in dbs:
+        db = CrawlState(db_path)
+        try:
+            rows += [(db_path.stem, *r) for r in crawl_run.site_page_rows(db, with_decisions=with_decisions)]
         finally:
             db.close()
     if not rows:
         return
-    names = ["Parastatal", *crawl_run.SITE_PAGES_COLUMNS]
+    names = ["Parastatal", *crawl_run.SITE_PAGES_COLUMNS, *(crawl_run.DECISION_COLUMNS if with_decisions else ())]
     columns = [(n, []) for n in names]
     ws = _new_sheet(
-        wb, SITE_PAGES_SHEET, columns, {"URL": 55, "Title": 40, "Page Type": 28, "Note": 50, "Promotion": 50}
+        wb, SITE_PAGES_SHEET, columns, {"URL": 55, "Title": 40, "Page Type": 28, "Note": 50, "Promotion": 50, "Decision status": 40, "Questions kept": 30}
     )
     _write_rows(
         ws,
