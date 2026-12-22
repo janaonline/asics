@@ -46,7 +46,9 @@ We use `gemini-decision-2` only (your decision), so thresholds are never mixed w
 | 1 to 1,000 questions per call | Verified (Cloud) | the AI Studio part that holds it was only summarised |
 | Input limit 262,144 tokens; page and questions are billed together | Verified (Cloud model table) | the word "shared" is our wording; the page says input and all questions are billed together |
 | Output tokens are 0 and not billed; only input tokens are billed | Verified | both |
-| **$0.10 per million input tokens** | **Unverified** | neither page gives a rate; both link to a pricing page that was NOT opened. The rate in `usage.PRICES` is from the blog post. |
+| **$0.10 per million input tokens**, gemini-decision-2 | **Partly verified** (read 22 Dec 2026, via a page summary, not word for word) | The two Decisions docs pages give no rate; they say "Only input tokens are billed; see Pricing" and link to `/docs/pricing#gemini-decision-2`. The pricing pages say: AI Studio https://aistudio.google.com/docs/pricing (`ai.google.dev/gemini-api/docs/pricing` redirects there): paid tier "$0.10" per 1M tokens, free tier "Free of charge", output "Not applicable (0 output tokens)", context caching "Not available". Vertex https://cloud.google.com/vertex-ai/generative-ai/pricing: row "Gemini Decision 2 (Preview)", input, Global $0.10 (non-global $0.11); a second table (probably Priority) shows $0.18 / $0.198; footnotes "Input tokens include both the content and the questions sent in the request" and "Long context: No premium. The price is flat up to 256K tokens." Re-check the live table before relying on it. |
+| gemini-decision-1 price | **Unverified** | Only the AI Studio summary lists "Gemini Decision 1 (Standard)" at $0.10 input; the Vertex page gave no Decision 1 row in the part read. We do not use decision-1. |
+| Batch API not supported for either model | Verified (AI Studio pricing summary) | matches the Cloud page |
 | No context caching, no batch (also no Provisioned Throughput, no deferred tier) | Verified (Cloud) | the AI Studio text read says nothing either way |
 | PDF and image tokens are cached in memory for up to 24 hours | Verified (Cloud) | text-only requests are not affected |
 | Numeric rate limits | **Unverified** | the pages link to a rate-limit page that was NOT opened |
@@ -78,7 +80,7 @@ Verified (both pages): `usage` has `total_input_tokens`, `total_output_tokens` (
 
 ## What could not be verified
 
-1. The price ($0.10 per million): not on either page.
+1. The price ($0.10 per million): not on the Decisions pages; on the pricing pages it was read only through a summary (see the table above).
 2. The two release dates.
 3. "Questions in one call cannot see each other."
 4. Rate limits.

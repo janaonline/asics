@@ -28,8 +28,10 @@ PRICES = {  # model -> (input, output, cache read) per million tokens
     # includes thinking tokens. gemini-3.5-flash-lite is the newer Flash-Lite, listed for comparison.
     "gemini-3.1-flash-lite": (0.25, 1.50, 0.025),
     "gemini-3.5-flash-lite": (0.30, 2.50, 0.03),
-    # Gemini Decisions API: input tokens only, no output charge (both on Google's pages). The $0.10 per million rate is
-    # NOT on those pages (they link to a pricing page); it comes from a blog post and is unverified: docs/DECISIONS_API_FACTS.md.
+    # Gemini Decisions API: input tokens only, no output charge (Google's docs pages). Read on 22 Dec 2026 on Google's pricing
+    # pages (aistudio.google.com/docs/pricing; cloud.google.com/vertex-ai/generative-ai/pricing): gemini-decision-2 $0.10 per
+    # million input tokens (paid tier; Vertex "Global"), but both were read through a page summary, not word for word.
+    # gemini-decision-1: $0.10 is only in a summary of the AI Studio page and is not seen on Vertex. See docs/DECISIONS_API_FACTS.md.
     "gemini-decision-1": (0.10, 0.0, 0.0),
     "gemini-decision-2": (0.10, 0.0, 0.0),
 }
