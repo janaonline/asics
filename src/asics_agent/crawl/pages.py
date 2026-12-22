@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import parse_qsl, urldefrag, urljoin, urlsplit
+from urllib.parse import parse_qsl, unquote, urldefrag, urljoin, urlsplit
 
 import yaml
 
@@ -282,6 +282,28 @@ def same_site(url: str, hosts: frozenset[str]) -> bool:
     return _allowed_host(site_of(url), hosts)
 
 
+LANGUAGE_CODES = ("en", "kn")
+
+
+def site_made_language_link(url: str, page_url: str) -> bool:
+    """True for an address the SITE built wrongly out of its language switch or menu (seen on BWSSB: its English
+    link is the current address with "en" glued on, so every English page links to a longer one, ...-en, ...-enen,
+    ...-enenen, and its menu links end in the page's own slug plus "en"). The crawler joins links correctly; these
+    addresses are broken in the site's own HTML. Two cases only, both for the codes in LANGUAGE_CODES:
+      * the last segment ends in the code twice ("...-enen");
+      * the last segment is the source page's last segment with the code glued on ("board" -> "boarden").
+    A real ending "/en" (its own segment) and ordinary words ("children") are kept."""
+    last = unquote(urlsplit(url).path).rstrip("/").rsplit("/", 1)[-1].lower()
+    if not last or last in LANGUAGE_CODES:
+        return False
+    if any(last.endswith(c * 2) for c in LANGUAGE_CODES):
+        return True
+    here = [seg for seg in unquote(urlsplit(page_url).path).lower().rstrip("/").split("/") if seg]
+    if here and here[-1] in LANGUAGE_CODES:
+        here = here[:-1]
+    return bool(here) and any(last == here[-1] + c for c in LANGUAGE_CODES)
+
+
 _ROUTER = re.compile(r"""(?:routerlink|ng-reflect-router-link)\s*=\s*["']([^"']+)["']""", re.I)
 
 
@@ -316,6 +338,8 @@ def extract(
         )
         parts = urlsplit(url)
         if parts.scheme not in ("http", "https") or not same_site(url, hosts):
+            return
+        if site_made_language_link(url, page_url):
             return
         path = parts.path.lower()
         if path.endswith(rules.skip_ext):
@@ -484,6 +508,8 @@ def find_pagers(
             return False
         parts = urlsplit(url)
         if parts.scheme not in ("http", "https") or parts.path.lower().endswith(rules.skip_ext):
+            return False
+        if site_made_language_link(url, page_url):
             return False
         if {k.lower() for k, _ in parse_qsl(parts.query)} & rules.skip_params:
             return False

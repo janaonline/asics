@@ -130,6 +130,7 @@ def main() -> int:
         tables["The model's picks against the team's links"] = ev.result_table(scores, picks)
     notes += [
         "Team links = the Eval page's distinct links (city, agency, address). 'found' = usable in the run's Citation Sheet; 'queued' = seen and never opened by the old crawl.",
+        "Slug tolerant (evaluation only): the same page with the slug in another case, spaces for hyphens, %20, or a trailing /en (eval_view.tolerant_key). Shown in its own columns; the exact columns never change.",
         "Rules = the current link rules, scored alone; 'top-K' takes the same number of pages the model picked.",
         "The team's links were read only by the scorer. The prompts hold only the links of the site and the questions.",
     ]

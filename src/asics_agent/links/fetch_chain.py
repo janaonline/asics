@@ -58,6 +58,7 @@ from asics_agent.models import AccessCheck
 
 NOT_RETRIED_NOTE = "Not retried this run"
 VARIANT_BUDGET_SECONDS = 75
+SHORT_TRY_SECONDS = 10  # after an HTTP 5xx: ONE try of one variant, this long at most (the address is then remembered)
 BACKOFFS = (0, 2, 5)
 PER_HOST = 2
 # A page that is a challenge or an error page even though it opened: a failure, not a copy.
@@ -393,8 +394,9 @@ def check_url_staged(
     # 2. retries and address variants
     if wanted["retry"]:
         won, note, dns_dead = _stage_retries(
-            url, client, cache_dir, user_agent, official_hosts, official, kind, tools
-        )
+            url, client, cache_dir, user_agent, official_hosts, official, kind, tools,
+            short_after=check.status_code if (check.status_code or 0) >= 500 else None,
+        )  # fmt: skip
         if won is not None:
             won.stages = [*stages, note]
             shared.store(url, won)
@@ -478,21 +480,23 @@ def _from_failure_cache(url: str, entry: dict, hours: float) -> AccessCheck:
 
 
 # -- stage 2 ---------------------------------------------------------------------------------------
-def _stage_retries(url, client, cache_dir, user_agent, official_hosts, official, kind, tools):
-    """(a verified check or None, a note, dns_dead)."""
+def _stage_retries(url, client, cache_dir, user_agent, official_hosts, official, kind, tools, short_after=None):
+    """(a verified check or None, a note, dns_dead). After an HTTP 5xx (`short_after` is the code) the server did
+    answer: there is ONE short try of the first variant, no rounds and no back-off. Whatever happens, the failed
+    address is stored by the caller in the failure cache, so it is not tried again for `failure_cache_hours`."""
     started = time.monotonic()
     last = "no answer"
-    candidates = _variants(url)
+    candidates = _variants(url)[:1] if short_after else _variants(url)
     errors: list[str] = []
-    for round_no, backoff in enumerate(BACKOFFS):
+    for round_no, backoff in enumerate(BACKOFFS[:1] if short_after else BACKOFFS):
         if backoff:
             tools.sleep(backoff)
         for candidate in candidates if round_no == 0 else [url, *candidates]:
-            remaining = VARIANT_BUDGET_SECONDS - (time.monotonic() - started)
+            remaining = (SHORT_TRY_SECONDS if short_after else VARIANT_BUDGET_SECONDS) - (time.monotonic() - started)
             if remaining <= 0:
                 return None, f"retries and address variants (time budget used; last: {last})", False
             reply, bypassed, error = _get(
-                candidate, client, user_agent, min(remaining, 30), official, tools
+                candidate, client, user_agent, min(remaining, SHORT_TRY_SECONDS if short_after else 30), official, tools
             )
             if error:
                 errors.append(error.lower())
@@ -517,6 +521,8 @@ def _stage_retries(url, client, cache_dir, user_agent, official_hosts, official,
             last = _outcome(attempt)
     # every attempt failed because the name does not resolve: a browser cannot do better
     dns_dead = bool(errors) and all(_is_dns(e) for e in errors)
+    if short_after:
+        return None, f"retries and address variants (HTTP {short_after}: one short try only; {last})", False
     return None, f"retries and address variants ({last})", dns_dead
 
 

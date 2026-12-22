@@ -344,12 +344,57 @@ def test_host_request_cap_skips_the_rest_and_says_so(tmp_path, settings):
 
 
 def test_a_host_that_stops_answering_is_not_asked_again(tmp_path, settings):
+    """8 connection failures or timeouts in a row on one host stop the crawl of that host, and say so."""
     pages = {"/": html("Home", [(f"/p{i}", f"Page {i}") for i in range(12)])}
-    with serve(Site(pages)) as site:  # every /pN is a 404 ... so use a 500 to count as a failure
+    calls = []
+    with serve(Site(pages)) as site:
+        real = run.chain_fetcher(settings, httpx.Client(headers={"User-Agent": UA}), tmp_path / "evidence")
+
+        def fetch(url):
+            if url.rstrip("/") == site.base:
+                return real(url)
+            calls.append(url)
+            return AccessCheck(url=url, verification_status="Human Verification Required", failure="network")
+
+        db = CrawlState(tmp_path / "c.db")
+        crawler = Crawler(db, site.base + "/", set(), fetch, CrawlConfig(workers=1, saturation=100), sleep=lambda s: None, clock=lambda: 0.0)
+        result = crawler.run()
+    reasons = [result.stop_reason, *result.coverage.reasons]
+    assert any("connection failures or timeouts in a row" in r for r in reasons)
+    assert not any("stopped answering" in r for r in reasons)
+    assert len(calls) < 12  # the pages after the eighth failure were not tried
+    assert any(p.fail == "host unreachable" for p in db.pages())
+
+
+def test_http_500_on_different_addresses_does_not_stop_the_host(tmp_path, settings):
+    """A site that answers 500 on broken addresses is answering: those failures are not "the host is down"."""
+    pages = {"/": html("Home", [(f"/p{i}", f"Page {i}") for i in range(12)])}
+    with serve(Site(pages)) as site:
         for i in range(12):
             site.pages[f"/p{i}"] = Reply("", 500)
         result, db, _ = crawl(site, tmp_path, settings)
-    assert any("stopped answering" in r for r in [result.stop_reason, *result.coverage.reasons])
+    reasons = [result.stop_reason, *result.coverage.reasons]
+    assert not any("in a row" in r and "connection" in r for r in reasons) and not any("stopped answering" in r for r in reasons)
+    assert not any(p.fail == "host unreachable" for p in db.pages())
+
+
+def test_a_page_that_opens_resets_the_connection_failure_count(tmp_path, settings):
+    pages = {"/": html("Home", [(f"/p{i}", f"Page {i}") for i in range(12)])}
+    seen = []
+    with serve(Site(pages)) as site:
+        real = run.chain_fetcher(settings, httpx.Client(headers={"User-Agent": UA}), tmp_path / "evidence")
+
+        def fetch(url):
+            if url.rstrip("/") == site.base:
+                return real(url)
+            seen.append(url)
+            if len(seen) % 5 == 0:  # one in five opens: the count never reaches 8
+                return AccessCheck(url=url, verification_status="Verified", words=300, content_path="", copy_type="plain HTTP")
+            return AccessCheck(url=url, verification_status="Human Verification Required", failure="network")
+
+        db = CrawlState(tmp_path / "c.db")
+        Crawler(db, site.base + "/", set(), fetch, CrawlConfig(workers=1, saturation=100), sleep=lambda s: None, clock=lambda: 0.0).run()
+    assert not any(p.fail == "host unreachable" for p in db.pages())
 
 
 # -- completeness: archived, thin, saturation ------------------------------------------------------
@@ -702,3 +747,53 @@ def test_five_slow_failures_in_a_row_stop_a_host_for_ten_minutes(tmp_path, setti
     assert crawler._prune([pending]) == [pending] or crawler.breaker_until[host] > ticks["t"]
     ticks["t"] += 601  # after the pause the host is asked again
     assert crawler._prune([db.page("k")]) == [db.page("k")]
+
+
+# -- a site that writes its own English-switch and menu links wrongly (BWSSB) ---------------------------------------
+def _hrefs(page_url, *hrefs):
+    from asics_agent.crawl import pages as pg
+
+    body = "".join(f'<li><a href="{h}">link {i}</a></li>' for i, h in enumerate(hrefs))
+    links = pg.extract(f"<html><body><nav><ul>{body}</ul></nav></body></html>", page_url, frozenset({"x.gov.in"}))
+    return [lk.url for lk in links]
+
+
+def test_a_link_that_repeats_the_language_code_at_the_end_is_dropped():
+    here = "https://x.gov.in/6/senior-management/employees-after-re-organisation-2026-en"
+    got = _hrefs(here, here + "en", here + "enen", here + "kn" + "kn", "https://x.gov.in/6/senior-management/other")
+    assert got == ["https://x.gov.in/6/senior-management/other"]
+
+
+def test_a_link_that_is_the_page_slug_with_en_or_kn_glued_on_is_dropped():
+    here = "https://x.gov.in/6/senior-management/employees-of-board"
+    got = _hrefs(
+        here,
+        "https://x.gov.in/6/senior-management/employees-of-boarden",  # the site's English switch
+        "https://x.gov.in/264/rti/employees-of-boarden",  # the site's menu: another section + the page slug + en
+        "https://x.gov.in/264/rti/employees-of-boardkn",
+        "https://x.gov.in/264/rti/annual-report",
+    )
+    assert got == ["https://x.gov.in/264/rti/annual-report"]
+
+
+def test_a_real_en_ending_and_ordinary_words_are_kept():
+    here = "https://x.gov.in/6/senior-management/employees-of-board"
+    keep = [
+        "https://x.gov.in/6/senior-management/employees-of-board/en",  # the real English page
+        "https://x.gov.in/7/service-station/en",
+        "https://x.gov.in/8/citizen-charter/children",  # ends in "en" but is a word
+        "https://x.gov.in/9/open/golden",
+    ]
+    assert _hrefs(here, *keep) == keep
+
+
+def test_the_same_rule_holds_for_the_links_a_pager_follows():
+    from asics_agent.crawl import pages as pg
+
+    here = "https://x.gov.in/6/news/press-list"
+    body = (
+        '<html><body><a rel="next" href="https://x.gov.in/6/news/press-listen">2</a>'
+        '<a href="/6/news/press-list?page=2">3</a></body></html>'
+    )
+    got = [u for u, _ in pg.find_pagers(body, here, frozenset({"x.gov.in"})).follow]
+    assert "https://x.gov.in/6/news/press-listen" not in got and any(u.endswith("page=2") for u in got)

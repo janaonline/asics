@@ -31,8 +31,10 @@ class Golden:
     key: str
     questions: list
     state: str = NOT_SEEN
-    link_id: int | None = None  # the row of the links used, when the link is in them
+    link_id: int | None = None  # the row of the links used, when the link is in them (the exact address)
     non_english: bool = False
+    tolerant_id: int | None = None  # the row found only by the slug-tolerant key (never set when link_id is)
+    slug_found: bool = False  # in the Citation Sheet only by the slug-tolerant key (the exact state is unchanged)
 
 
 def _old_status(folder: Path, agency: str) -> dict:
@@ -59,18 +61,31 @@ def golden_links(run_dir: Path | str, city: str, sites: dict[str, SiteLinks]) ->
     for agency, site in sites.items():
         status = _old_status(folder, agency)
         index = {normalise_url(r.url): r for r in site.links}
+        tindex = {eval_view.tolerant_key(r.url): r for r in site.links}
         for (c, a, key), info in tl.items():
             if a != agency:
                 continue
-            g = Golden(agency, info["url"], key, info["questions"])
-            kind, _ = eval_view._kind(cits, agency, info["url"])  # the Eval page's own test, so the numbers agree
-            st = status.get(key)
-            g.state = FOUND if kind in eval_view.COVERED else (QUEUED if st == "queued" else READ if st else NOT_SEEN)
-            row = index.get(key)
-            if row is not None:
-                g.link_id, g.non_english = row.id, row.is_non_english
-            out.setdefault(agency, []).append(g)
+            out.setdefault(agency, []).append(
+                golden_for_link(agency, info["url"], key, info["questions"], cits, status, index, tindex)
+            )
     return out
+
+
+def golden_for_link(agency, url, key, questions, cits, status, index, tindex) -> Golden:
+    """One team link: its exact state (the Eval page's own test, so the numbers agree) and, apart from it, what the
+    slug-tolerant key (eval_view.tolerant_key) adds: a Citation Sheet row, or a link of the links used."""
+    g = Golden(agency, url, key, questions)
+    kind, _ = eval_view._kind(cits, agency, url)
+    st = status.get(key)
+    g.state = FOUND if kind in eval_view.COVERED else (QUEUED if st == "queued" else READ if st else NOT_SEEN)
+    row = index.get(key)
+    if row is not None:
+        g.link_id, g.non_english = row.id, row.is_non_english
+    elif (trow := tindex.get(eval_view.tolerant_key(url))) is not None:
+        g.tolerant_id, g.non_english = trow.id, trow.is_non_english
+    if g.state != FOUND:
+        g.slug_found = bool(eval_view.slug_hit(cits, agency, url))
+    return g
 
 
 # -- the rules decider on the same links (free) -----------------------------------------------------------------
@@ -135,6 +150,10 @@ def coverage_table(scores: list[AgencyScore]) -> list[dict]:
             "Not seen by the old crawl": _n(g, lambda x: x.state == NOT_SEEN),
             "In the links used": _n(g, lambda x: x.link_id is not None),
             "In the links used, non-English": _n(g, lambda x: x.link_id is not None and x.non_english),
+            "Found, slug tolerant": _n(g, lambda x: x.slug_found),
+            "Found incl. slug-tolerant": _n(g, lambda x: x.state == FOUND or x.slug_found),
+            "In the links used, slug tolerant": _n(g, lambda x: x.tolerant_id is not None),
+            "In the links used incl. slug-tolerant": _n(g, lambda x: x.link_id is not None or x.tolerant_id is not None),
         })  # fmt: skip
     return _with_total(rows)
 
@@ -152,6 +171,8 @@ def result_table(scores: list[AgencyScore], picks: dict[str, AgencyPicks]) -> li
     for s in scores:
         p = picks.get(s.agency)
         present = [g for g in s.golden if g.link_id is not None]
+        near = [g for g in s.golden if g.link_id is None and g.tolerant_id is not None]
+        hit_near = lambda ids: _n(near, lambda g: g.tolerant_id in ids)  # noqa: E731
         hit = lambda ids, pred=lambda g: True: _n(present, lambda g: g.link_id in ids and pred(g))  # noqa: E731
         rows.append({
             "Agency": s.agency,
@@ -161,6 +182,8 @@ def result_table(scores: list[AgencyScore], picks: dict[str, AgencyPicks]) -> li
             "Model: team links picked": hit(s.model_picked),
             "Model: right link for the right question": s.model_pairs,
             "Question-link pairs": s.pairs,
+            "Team links in the links used incl. slug-tolerant": len(present) + len(near),
+            "Model: team links picked incl. slug-tolerant": hit(s.model_picked) + hit_near(s.model_picked),
             "Model: picked of 'found'": hit(s.model_picked, lambda g: g.state == FOUND),
             "Model: picked of 'stayed queued'": hit(s.model_picked, lambda g: g.state == QUEUED),
             "Model: picked of 'read/not seen'": hit(s.model_picked, lambda g: g.state in (READ, NOT_SEEN)),

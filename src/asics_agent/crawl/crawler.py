@@ -43,7 +43,7 @@ Header = Callable[[str], HeadInfo | None]
 BACKOFF_STATUS = {429, 500, 502, 503, 504}
 DEAD_STATUS = {404, 410}
 MAX_BACKOFF = 60.0
-CIRCUIT_BREAKER = 8  # consecutive failures on one host before the crawl stops asking it
+CIRCUIT_BREAKER = 8  # consecutive CONNECTION failures or timeouts (fail "network") on one host before the crawl stops asking it
 SLOW_BREAKER = 5  # slow failures (SLOW_FAILURE seconds or more) in a row on one host ...
 BREAKER_PAUSE = (
     600.0  # ... and the host is not asked for this many seconds: its pages are recorded as failed
@@ -586,7 +586,10 @@ class Crawler:
             ) and code not in DEAD_STATUS
             if code in BACKOFF_STATUS:
                 self.gate.slow_down(host)
-            self.gate.failures[host] += 1
+            if fail == "network":  # no connection or a timeout: the host may be down
+                self.gate.failures[host] += 1
+            else:  # it answered (an HTTP 500 or 404 on one address, a thin page ...): not "the host is down"
+                self.gate.failures[host] = 0
             if transient and page.attempts == 0 and seconds < SLOW_FAILURE:
                 self.db.update(
                     page.key,
@@ -723,7 +726,7 @@ class Crawler:
         return ""
 
     def _prune(self, batch: list[Page]) -> list[Page]:
-        """Skip, with a reason, a page whose host has hit its request cap or stopped answering."""
+        """Skip, with a reason, a page whose host has hit its request cap or has not answered (connection failures)."""
         keep = []
         for p in batch:
             if self.gate.requests[p.host] >= self.cfg.host_requests:
@@ -753,11 +756,11 @@ class Crawler:
                     p.key,
                     status=state.SKIPPED,
                     fail="host unreachable",
-                    detail=f"{CIRCUIT_BREAKER} requests in a row to this host failed",
+                    detail=f"{CIRCUIT_BREAKER} connection failures or timeouts in a row on this host; not asked again in this run",
                 )
                 self._stop = (
                     self._stop
-                    or f"{p.host} stopped answering ({CIRCUIT_BREAKER} failures in a row)"
+                    or f"{p.host}: {CIRCUIT_BREAKER} connection failures or timeouts in a row; not asked again in this run"
                 )
             else:
                 keep.append(p)

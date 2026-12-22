@@ -571,6 +571,46 @@ SAME, DOC, SITE, NOT_FOUND = (
 )
 LINK_TYPES = (SAME, DOC, SITE, NOT_FOUND)
 COVERED = (SAME, DOC)  # what the headline "% of human citations covered" counts
+# A separate state, never part of the exact headline: the same page with its slug written differently.
+SLUG = "Same address (slug tolerant)"
+
+_NUMBERED = re.compile(r"^/\d+/")
+_FILE_NAME = re.compile(r"\.[A-Za-z0-9]{2,5}$")
+
+
+def tolerant_key(url: str) -> str:
+    """EVALUATION ONLY. A looser key than `normalise_url`, for the same page written differently:
+    * every address: %20 and a literal space are the same;
+    * a numbered page (the path starts /<page number>/, like these sites' CMS): the slug is lowercased, spaces and
+      underscores become hyphens, a trailing "/en" is dropped. Page number, slug and query are compared;
+    * a file (the last segment ends in an extension): nothing more than the %20 / space rule (files are case sensitive).
+    Not folded: /kn (Kannada) stays different from English; the query string always counts (two pages that differ only
+    by ?section=... stay two). Known risk: a bare address and its /en twin look the same, and on these sites the bare
+    address is often the Kannada page."""
+    from urllib.parse import parse_qsl, unquote, urlencode, urlsplit
+
+    text = str(url or "").strip()
+    if not text:
+        return ""
+    parts = urlsplit(text if "//" in text else "//" + text)
+    host = parts.netloc.lower().removeprefix("www.")
+    path = unquote(parts.path).rstrip("/")
+    query = urlencode(sorted((k, v) for k, v in parse_qsl(parts.query) if not k.lower().startswith("utm_")))
+    if _NUMBERED.match(path) and not _FILE_NAME.search(path.rsplit("/", 1)[-1]):
+        path = re.sub(r"/en$", "", re.sub(r"[\s_]+", "-", path.lower()))
+    return f"{host}{path}" + (f"?{query}" if query else "")
+
+
+def slug_hit(citations, unit: str, url: str) -> str:
+    """The id of a usable Citation Sheet row of the agency (or "All parastatals") that is the same page by the
+    tolerant key, else "". Only asked when the exact test did not cover the link."""
+    from asics_agent.models import ALL_PARASTATALS
+
+    want = tolerant_key(url)
+    for c in citations:
+        if c.parastatal_id in (unit, ALL_PARASTATALS) and _usable(c) and tolerant_key(c.url) == want:
+            return c.citation_id
+    return ""
 
 
 def eval_rows(city: str | None = None) -> list[dict]:
@@ -616,6 +656,8 @@ def citations_section(rows: list[dict], rd) -> dict:
         for url in r["human_sources"]:
             with_team, cid = _kind(cits, r["parastatal"], url)
             alone, _ = _kind(own, r["parastatal"], url)
+            slug_team = slug_hit(cits, r["parastatal"], url) if with_team not in COVERED else ""
+            slug_alone = slug_hit(own, r["parastatal"], url) if alone not in COVERED else ""
             table.append(
                 {
                     "Agency": r["parastatal"],
@@ -626,9 +668,14 @@ def citations_section(rows: list[dict], rd) -> dict:
                     "With the team's links": with_team,
                     "By the AI alone": alone,
                     "Citation ID": cid,
+                    "Slug tolerant": SLUG if slug_team else "",
+                    "Slug tolerant, by the AI alone": SLUG if slug_alone else "",
+                    "Citation ID (slug tolerant)": slug_team,
                 }
             )
-            distinct.setdefault((r["parastatal"], normalise_url(url)), (with_team, alone))
+            distinct.setdefault(
+                (r["parastatal"], normalise_url(url)), (with_team, alone, bool(slug_team), bool(slug_alone))
+            )
     n = len(distinct)
 
     def count(side: int) -> dict:
@@ -647,6 +694,10 @@ def citations_section(rows: list[dict], rd) -> dict:
         "team_rows": sum(is_team(c) for c in cits),
         "in_sheet_rows": len(cits),
     }
+    head["slug_with_team"] = sum(v[2] for v in distinct.values())
+    head["slug_ai_alone"] = sum(v[3] for v in distinct.values())
+    head["with_team_incl_slug"] = head["with_team"] + head["slug_with_team"]
+    head["ai_alone_incl_slug"] = head["ai_alone"] + head["slug_ai_alone"]
     by_agency = []
     for agency in sorted({a for a, _ in distinct}):
         mine = [v for (a, _), v in distinct.items() if a == agency]
@@ -657,6 +708,8 @@ def citations_section(rows: list[dict], rd) -> dict:
                 "Covered, with the team's links": sum(v[0] in COVERED for v in mine),
                 "Covered, by the AI alone": sum(v[1] in COVERED for v in mine),
                 "Not found (AI alone)": sum(v[1] == NOT_FOUND for v in mine),
+                "Covered incl. slug tolerant": sum(v[0] in COVERED or v[2] for v in mine),
+                "Covered by the AI alone incl. slug tolerant": sum(v[1] in COVERED or v[3] for v in mine),
             }
         )
     cited = {(a, k) for a, k in distinct}

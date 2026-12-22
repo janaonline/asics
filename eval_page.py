@@ -77,7 +77,9 @@ def _head_citations(d: dict) -> list[tuple[str, str]]:
     h = d["headline"]
     return [
         ("Human citations covered, with the team's links", _n_of(h["with_team"], h["links"])),
+        ("Human citations covered, with the team's links, including slug-tolerant", _n_of(h["with_team_incl_slug"], h["links"])),
         ("Human citations covered, by the AI alone", _n_of(h["ai_alone"], h["links"])),
+        ("Human citations covered, by the AI alone, including slug-tolerant", _n_of(h["ai_alone_incl_slug"], h["links"])),
         ("Not found (by the AI alone)", str(h["counts_ai"][eval_view.NOT_FOUND])),
         ("Same site, different page (by the AI alone, not counted)", str(h["counts_ai"][eval_view.SITE])),
     ]

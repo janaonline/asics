@@ -826,3 +826,43 @@ def test_own_domains_come_from_the_agency_rows_of_the_citation_sheet():
         ),
     ]
     assert own_domains(agency, rows) == {"sample.gov.in", "livesite.org", "checked.org"}
+
+
+# -- a 5xx that then times out: one short try, and the address is remembered ---------------------------------------
+def test_after_an_http_500_the_variants_get_one_short_try_not_the_full_rounds(tmp_path, settings):
+    def handler(request):
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        if request.url.scheme == "https":
+            return httpx.Response(500)
+        raise httpx.ConnectTimeout("timed out", request=request)
+
+    http = client_for(handler)
+    check = run("https://x.gov.in/9/page/en", http, tmp_path, settings, tools(tmp_path))
+    assert check.verification_status != "Verified" and check.status_code == 500
+    page_requests = [u for u in http.log if not u.endswith("/robots.txt")]
+    assert len(page_requests) == 2  # the plain request, then ONE short try of one variant; no rounds, no back-off
+    assert any("one short try" in st for st in check.stages)
+
+
+def test_a_500_that_a_variant_answers_still_opens(tmp_path, settings):
+    def handler(request):
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        return httpx.Response(500) if request.url.scheme == "https" else httpx.Response(200, html=PAGE)
+
+    check = run("https://x.gov.in/a", client_for(handler), tmp_path, settings, tools(tmp_path))
+    assert check.verification_status == "Verified"
+
+
+def test_the_address_is_remembered_so_a_second_check_makes_no_request(tmp_path, settings):
+    def handler(request):
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        return httpx.Response(500)
+
+    first = client_for(handler)
+    run("https://x.gov.in/9/page/en", first, tmp_path, settings, tools(tmp_path))
+    again = client_for(handler)
+    check = run("https://x.gov.in/9/page/en", again, tmp_path, settings, tools(tmp_path))
+    assert [u for u in again.log if not u.endswith("/robots.txt")] == [] and check.not_retried
