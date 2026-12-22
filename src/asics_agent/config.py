@@ -86,6 +86,11 @@ class Settings:
     # (rows already there for a target count) and this many per agency, on top of the menu rows.
     site_crawl_promote_per_target: int = 5
     site_crawl_promote_per_agency: int = 40
+    # The decision crawl (planned, not wired yet): caps counted before any model sees a page. A PARENT page is an HTML
+    # page the crawler opened and read the links of; a document (PDF, Excel, Word) is a child, counted apart. Each page
+    # or document read later costs one decision call, so (parents + documents) x the price of a call is the ceiling.
+    site_crawl_parent_pages: int = 800
+    site_crawl_doc_pages: int = 100
     # Which link decider ranks the links of a site crawl (crawl/decide.py). Only "rules" exists now; "model"
     # fails with a clear message. It changes nothing while site_crawl is off.
     link_decider: str = "rules"
