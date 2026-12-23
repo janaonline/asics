@@ -20,6 +20,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 from pydantic import BaseModel, Field, field_validator
 
+from asics_agent import run_state
 from asics_agent.agent_setup import MemoryScope
 from asics_agent.agents.common import (
     CandidateSource,
@@ -292,6 +293,7 @@ def build_parastatal_discovery(services: Services):
                 DiscoverReply,
                 scope=(scope := MemoryScope(city=run.city_name)),
                 pages=pages,
+                cache_dir=run_state.llm_dir(run),
             )
         except CallFailed as exc:
             return {
@@ -465,6 +467,7 @@ def build_parastatal_discovery(services: Services):
                 ProfileReply,
                 scope=(scope := MemoryScope(city=run.city_name, parastatals=[p.id])),
                 pages=pages,
+                cache_dir=run_state.llm_dir(run),
             )
         except CallFailed as exc:
             return {

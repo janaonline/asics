@@ -7,6 +7,7 @@ downstream code can reject any URL the model wrote from memory or constructed.
 import base64
 import contextvars
 import json
+import os
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -23,6 +24,7 @@ from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
 from pydantic import BaseModel, ValidationError
 
+from asics_agent import llm_cache
 from asics_agent.agent_setup import (
     MemoryScope,
     load_agent,
@@ -294,6 +296,7 @@ def call_json(
     tool_context: ToolContext | None = None,
     web_max_uses: int | None = None,
     web_domains: set[str] | frozenset[str] = frozenset(),
+    cache_dir: str | os.PathLike | None = None,
 ) -> tuple[T, set[str], list[str]]:
     """Run one agent (defined in agent_setup/agents/<agent>.md) and parse its JSON reply.
 
@@ -307,6 +310,9 @@ def call_json(
 
     Returns (parsed reply, URLs returned verbatim by tools, notes about rejected URLs).
     If `pages` is given, every page fetched with web_fetch is appended to it as (url, text).
+
+    `cache_dir` (the run's `run_state/llm`): a saved answer to exactly this input is returned instead of a new call (llm_cache.py
+    says which agents, for how long, and how to switch it off).
     """
     settings = services.settings
     options = current_options()
@@ -350,6 +356,34 @@ def call_json(
     urls: set[str] = set()
     notes: list[str] = []
     seen_errors: set[tuple[str, str]] = set()
+    cache = cache_key = None
+    has_tools = bool(server_tools or client_tools)
+    if cache_dir is not None and not getattr(options, "no_llm_cache", False):
+        # Every answer is SAVED (so a crash costs nothing the next time); a web-search answer is only READ BACK on a resume.
+        reading = llm_cache.enabled(options, has_tools=has_tools)
+        cache = llm_cache.LlmCache(cache_dir, llm_cache.TTL_WITH_TOOLS if (server_tools or client_tools) else llm_cache.TTL_NO_TOOLS)
+        cache_key = llm_cache.make_key(
+            agent=config.name,
+            system=messages[0].content[0]["text"],
+            user=user,
+            model=requested,
+            effort=options.effort or config.effort,
+            tools=[*[t if isinstance(t, dict) else str(t) for t in server_tools], *[getattr(t, "name", str(t)) for t in client_tools]],
+            known=sorted(known_urls),
+            schema=f"{schema.__module__}.{schema.__qualname__}",
+            max_calls=options.max_tool_calls or config.max_tool_calls,
+        )
+        if reading and (hit := cache.get(cache_key)) is not None:
+            try:
+                parsed = schema.model_validate(hit["reply"])
+            except ValidationError:
+                parsed = None
+            if parsed is not None:
+                urls = set(hit.get("urls", []))
+                ctx.allowed_urls |= urls
+                if pages is not None:
+                    pages.extend((u, t) for u, t in hit.get("pages", []))
+                return parsed, urls, list(hit.get("notes", []))
 
     def on_response(response: AIMessage) -> None:
         served = response.response_metadata.get("model_name") or response.response_metadata.get(
@@ -390,7 +424,10 @@ def call_json(
         messages = state["messages"]
         response = messages[-1]
         try:
-            return parse_json(response.text, schema), urls, notes
+            parsed = parse_json(response.text, schema)
+            if cache is not None:
+                cache.put(cache_key, reply=parsed.model_dump(mode="json"), urls=urls, notes=notes, pages=pages)
+            return parsed, urls, notes
         except (ValueError, ValidationError) as exc:
             if attempt:
                 raise

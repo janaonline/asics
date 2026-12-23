@@ -16,6 +16,7 @@ import pandas as pd
 import streamlit as st
 
 import decision_panel
+import outcome_panel
 import ui
 from asics_agent import clean_run, costs, cutoff, review_websites
 from asics_agent.applicability import applies_to
@@ -786,6 +787,7 @@ STAGE_ICON = {
     "running": "🔵 Running",
     "needs_review": "🟠 Needs you",
     "done": "🟢 Done",
+    "partial": "🟠 Finished with problems",
     "failed": "🔴 Stopped",
     "skipped": "⚪ Nothing to do",
 }
@@ -899,10 +901,20 @@ def stage_report(stage):
 def plan_results(plan: PlanRun) -> None:
     import scoring_page
 
-    st.success(
-        "Finished. Each stage's files and what to do next are below.",
-        icon=":material/check_circle:",
-    )
+    problems = [(s.title, s.note) for s in plan.stages if s.status in {"failed", "partial"}]
+    done = sum(s.status in {"done", "skipped"} for s in plan.stages)
+    if problems:
+        outcome_panel.show_banner(done, len(plan.stages), problems, noun="stage(s)")
+    else:
+        st.success(
+            "Finished. Each stage's files and what to do next are below.",
+            icon=":material/check_circle:",
+        )
+    for i, stage in enumerate(plan.stages):
+        if stage.status in {"failed", "partial"} and stage.batch is not None:
+            for slug, run in stage.batch.runs.items():
+                if outcome_panel.is_problem(city_outcome(run)):
+                    outcome_panel.build_button(run.workspace_dir(), f"plan-{plan.id}-{i}-{slug}")
     if plan.practice:
         st.warning(PRACTICE_NOTE, icon=":material/school:")
     else:
@@ -1306,8 +1318,13 @@ def run_cost(usd: float | None) -> None:
 def results_panel(batch: BatchRun):
     runs = batch.runs
     done = sum(city_outcome(r) == "Done" for r in runs.values())
-    st.success(f"Finished: {done} of {len(runs)} city(ies) done.", icon=":material/check_circle:")
+    problems = [(run.label, city_outcome(run)) for run in runs.values() if outcome_panel.is_problem(city_outcome(run))]
+    saved = sum(outcome_panel.saved_count(run.workspace_dir()) for run in runs.values() if outcome_panel.is_problem(city_outcome(run)))
+    outcome_panel.show_banner(done, len(runs), problems, saved=saved, spent=batch.cost)
     run_cost(batch.cost)
+    for slug, run in runs.items():
+        if outcome_panel.is_problem(city_outcome(run)):
+            outcome_panel.build_button(run.workspace_dir(), f"{batch.label}-{slug}")
     if batch.label.startswith("Practice"):
         st.warning(PRACTICE_NOTE, icon=":material/school:")
     if batch.step == "answers" and done:

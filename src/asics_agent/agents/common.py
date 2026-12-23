@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field
 
-from asics_agent import source_requirements
+from asics_agent import run_state, source_requirements
 from asics_agent.agent_setup import MemoryScope
 from asics_agent.categories import agent_for
 from asics_agent.cutoff import assessment_fields, check_from, rule_from
@@ -125,6 +125,7 @@ def assess_source(
         f"--- RETRIEVED TEXT ---\n{text}",
         SourceAssessment,
         scope=MemoryScope(city=run.city_name, parastatals=[parastatal.id]),
+        cache_dir=run_state.llm_dir(run),
     )
     return assessment
 

@@ -495,16 +495,21 @@ def write_sources_workbook(
     assign_citation_ids(sources)
     out_dir = path.parent
     wb = Workbook()
+    failures: list[tuple[str, str]] = []  # (sheet, why) for the sheets that could not be written (see _guarded)
     guide = wb.active
     guide.title = "How to Use"
-    guide.column_dimensions["A"].width = 26
-    guide.column_dimensions["B"].width = 100
-    for a, b in GUIDE_ULG if unit_label == "ULG" else GUIDE:
-        guide.append([a.format(city=city_name), b.format(city=city_name)])
-    guide["A1"].font = Font(bold=True, size=14)
-    for r in range(3, guide.max_row + 1):
-        guide.cell(row=r, column=1).font = Font(bold=True)
-        guide.cell(row=r, column=2).alignment = Alignment(wrap_text=True, vertical="top")
+
+    def write_guide():
+        guide.column_dimensions["A"].width = 26
+        guide.column_dimensions["B"].width = 100
+        for a, b in GUIDE_ULG if unit_label == "ULG" else GUIDE:
+            guide.append([a.format(city=city_name), b.format(city=city_name)])
+        guide["A1"].font = Font(bold=True, size=14)
+        for r in range(3, guide.max_row + 1):
+            guide.cell(row=r, column=1).font = Font(bold=True)
+            guide.cell(row=r, column=2).alignment = Alignment(wrap_text=True, vertical="top")
+
+    _guarded(wb, "How to Use", write_guide, failures)
 
     ws = _new_sheet(
         wb,
@@ -628,8 +633,53 @@ def write_sources_workbook(
     _add_dropdown(ws, mapping["Cut-off Check"], ["ok", "later", "unknown", "Bill-draft"])
     _add_dropdown(ws, mapping[HUMAN_VERIFIED], ["Yes", "No"])
 
-    _write_site_pages(wb, out_dir)
+    _guarded(wb, SITE_PAGES_SHEET, lambda: _write_site_pages(wb, out_dir), failures)
+    _guarded(wb, COVERAGE_SHEET, lambda: _write_coverage(wb, parastatals, sources, questions, applicability), failures)
 
+    for sheet, why in failures:
+        issues = [*issues, Issue(phase="workbook", severity="warning", audience="team", message=(
+            f"The {sheet} sheet could not be written ({why}). Everything else was saved; the sheet holds a note instead. "
+            "Tell your developer: the run's saved work can build it again with no new cost (scripts/finalize_from_saved.py)."
+        ))]  # fmt: skip
+    _write_issue_sheets(wb, issues)
+    _guarded(wb, "(units)", lambda: relabel_unit(wb, unit_label), failures, late=True)
+    if run_info:
+        _guarded(wb, run_info_mod.SHEET, lambda: run_info_mod.write_sheet(wb, run_info), failures, late=True)  # last sheet; the readers ignore it
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        wb.save(path)
+    except PermissionError:  # usually: the file is open in Excel on Windows
+        path = path.with_name(f"{path.stem} (new {datetime.now():%H%M}).xlsx")
+        wb.save(path)
+    return path
+
+
+def _guarded(wb, name: str, write, failures: list, late: bool = False) -> None:
+    """Run one non-core sheet's writer. If it fails, the half-written sheet is replaced by a sheet that says "could not be
+    written: <reason>", the failure is kept for a Needs Attention line, and the workbook still gets saved. (The Parastatals and
+    Citation Sheets are the core: their failure stops the run, and the saved work can build them again.)"""
+    import logging
+
+    try:
+        write()
+    except Exception as exc:
+        logging.exception("workbook sheet %s could not be written", name)
+        why = f"{type(exc).__name__}: {exc}"[:300]
+        failures.append((name, why))
+        index = wb.sheetnames.index(name) if name in wb.sheetnames else len(wb.sheetnames)
+        if name in wb.sheetnames:
+            wb.remove(wb[name])
+        if name != "(units)":
+            ws = wb.create_sheet(name, index)
+            ws["A1"], ws["B1"] = "could not be written", why
+        if late and "Needs Attention" in wb.sheetnames:  # the issue sheets are already written: add the line there
+            line = f"The {name} sheet could not be written ({why}). The saved work can build it again with no new cost."
+            wb["Needs Attention"].append(["Warning", "", line])
+            if "Technical Log" in wb.sheetnames:
+                wb["Technical Log"].append(["warning", "workbook", "", "team", line])
+
+
+def _write_coverage(wb, parastatals, sources, questions, applicability) -> None:
     ws = _new_sheet(
         wb, COVERAGE_SHEET, COVERAGE_COLUMNS, {"Question": 60, "Citations": 30, "Coverage": 40}
     )
@@ -667,15 +717,3 @@ def write_sources_workbook(
         cell.fill = _FILLS["green" if str(cell.value).startswith("Has") else "amber"]
     for cell in ws[1]:
         cell.fill = _HEADER_FILL
-
-    _write_issue_sheets(wb, issues)
-    relabel_unit(wb, unit_label)
-    if run_info:
-        run_info_mod.write_sheet(wb, run_info)  # last sheet; the readers ignore it
-    path.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        wb.save(path)
-    except PermissionError:  # usually: the file is open in Excel on Windows
-        path = path.with_name(f"{path.stem} (new {datetime.now():%H%M}).xlsx")
-        wb.save(path)
-    return path

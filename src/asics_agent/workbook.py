@@ -653,7 +653,7 @@ def _add_confidence_help(wb: Workbook) -> None:
 
 
 def write_json(path: Path, payload) -> None:
-    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False, default=str))
+    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False, default=str), encoding="utf-8", errors="replace")
 
 
 def city_outcome(run) -> str:
@@ -669,6 +669,11 @@ def city_outcome(run) -> str:
     if any("stopped at the review step" in i.message.lower() for i in run.issues):
         return "Stopped at the review step (not researched)"
     return "Done"
+
+
+def is_problem(outcome: str) -> bool:
+    """True for a city_outcome() text that means the city did not finish (a stop at review is a choice, not a problem)."""
+    return outcome.startswith(("Stopped because", "Not run", "Not finished"))
 
 
 def coverage_counts(values: dict) -> tuple[int, int]:

@@ -17,7 +17,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send, interrupt
 
-from asics_agent import run_info, source_requirements
+from asics_agent import run_info, run_state, source_requirements, step1_output
 from asics_agent.agent_setup import MemoryScope, fingerprint
 from asics_agent.agents.common import (
     CandidateList,
@@ -43,16 +43,15 @@ from asics_agent.agents.website_rule import apply_website_rule
 from asics_agent.agents.websites import promote_finder_websites
 from asics_agent.bank_version import bank_version
 from asics_agent.categories import agent_for
-from asics_agent.links.database import write_links_db
 from asics_agent.links.manual import team_check
 from asics_agent.llm import CallFailed, call_json
 from asics_agent.models import ALL_PARASTATALS, Issue, Parastatal, Source
 from asics_agent.progress import report
 from asics_agent.run_options import RunOptions, current_options
 from asics_agent.services import Services, default_services
-from asics_agent.sources_workbook import sources_path, team_row_count, write_sources_workbook
+from asics_agent.sources_workbook import team_row_count
 from asics_agent.tools import ToolContext
-from asics_agent.workbook import read_citation_sheet, write_checks_workbook, write_json
+from asics_agent.workbook import read_citation_sheet, write_checks_workbook
 
 SHARED_TAGS = ("[ULG-LAW]", "[TCP]", "[CROSSLAW]")  # evidence tags shared by every parastatal
 
@@ -86,6 +85,28 @@ def build_sources_graph(
         return END if has_errors(state, "initial_checks") else "parastatal_discovery"
 
     def confirm_scope(state: MasterState) -> dict:
+        """The review step, with its result saved (run_state/review.json). A resume in the same folder reuses the saved review:
+        nobody ticks again."""
+        run = state["run"]
+        rs = run_state.RunState(run.workspace)
+        rs.write(
+            "run",
+            {
+                "run": run.model_dump(mode="json"),
+                "category": services.settings.category,
+                "options": {k: v for k, v in vars(current_options()).items()},
+                "bank_hash": (bank_version(services.settings.question_bank, state["questions"]).content_hash if state.get("questions") else ""),
+            },
+        )  # fmt: skip
+        if current_options().resume and (saved := rs.read("review")) is not None:
+            report(run.city_name, "Reused the saved review (parastatals, ticks and website choices)")
+            return {"parastatals": run_state.load_parastatals(saved["parastatals"])}
+        update = _confirm_scope(state)
+        final = update.get("parastatals", state.get("parastatals", []))
+        rs.write("review", {"parastatals": run_state.dump(final), "applicability": state.get("applicability", {})})
+        return update
+
+    def _confirm_scope(state: MasterState) -> dict:
         city_level = services.settings.unit == "ulg"  # one unit: nothing to review
         if state.get("auto_approve") or state.get("skip_research") or city_level:
             return {}
@@ -139,6 +160,20 @@ def build_sources_graph(
         return {}
 
     def shared_laws(state: MasterState) -> dict:
+        """The shared-law search, with its result saved (run_state/shared_laws.json) and reused on a resume."""
+        rs = run_state.RunState(state["run"].workspace)
+        if current_options().resume and (saved := rs.read("shared_laws")) is not None:
+            return {
+                "sources": run_state.load_sources(saved["sources"]),
+                "tool_urls": saved["tool_urls"],
+                "issues": run_state.load_issues(saved["issues"]),
+            }
+        result = _shared_laws(state)
+        if "sources" in result:
+            rs.write("shared_laws", {"sources": run_state.dump(result["sources"]), "tool_urls": result.get("tool_urls", []), "issues": run_state.dump(result.get("issues", []))})
+        return result
+
+    def _shared_laws(state: MasterState) -> dict:
         """One search per city for the state laws every parastatal shares, instead of one per
         parastatal. Skipped for a single unit (e.g. UPD's city government), and on a repeat
         run whose Citation Sheet already has them."""
@@ -180,6 +215,7 @@ def build_sources_graph(
                     tools := ToolContext(services=services, run=run, progress_key=run.city_name)
                 ),
                 web_max_uses=services.settings.find_sources_max_uses,
+                cache_dir=run_state.llm_dir(run),
             )
         except CallFailed as exc:
             message = f"Couldn't search for the shared state laws ({exc}); each parastatal's "
@@ -299,6 +335,62 @@ def build_sources_graph(
                 run.city_name,
                 issues,
             )
+        workspace = Path(run.workspace)
+        bank = (
+            bank_version(services.settings.question_bank, state["questions"])
+            if state.get("questions")
+            else None
+        )
+
+        def snapshot(stage, *, sources, issues, parastatals, scans_read=True):
+            """Everything the writer needs, as a saved file (run_state/<stage>.json). A save problem never stops the run."""
+            summary = {
+                "run": run.model_dump(),
+                "agent_setup_fingerprint": fingerprint(services.settings.agent_setup_dir),
+                **run_info.fields_for_info(services.settings, bank),
+                "undated_law_policy": services.settings.undated_law_policy,
+                "parastatals": [p.model_dump() for p in parastatals],
+                "ignore_team_links": current_options().ignore_team_links,
+                "deep_crawl": bool(
+                    services.settings.site_crawl
+                    if current_options().deep_crawl is None
+                    else current_options().deep_crawl
+                ),
+                "team_rows": team_row_count(sources),
+                "counts": {
+                    "sources": len(sources),
+                    "verified": sum(s.verification_status == "Verified" for s in sources),
+                },
+            }
+            rows = run_info.rows_for(
+                "Step 1: Find sources",
+                services.settings,
+                bank,
+                run_id=run.run_id,
+                model=current_options().model or services.settings.model,
+            ) + [
+                (
+                    "Clean run (team links ignored)",
+                    "Yes" if current_options().ignore_team_links else "No",
+                ),
+                (
+                    "Deep site crawl",
+                    "Yes (this run)"
+                    if current_options().deep_crawl
+                    else ("Yes (category setting)" if services.settings.site_crawl else "No"),
+                ),
+                ("Team rows in the Citation Sheet", str(team_row_count(sources))),
+            ]
+            data = step1_output.payload(
+                stage, run=run, category=services.settings.category, parastatals=parastatals, sources=sources, questions=state.get("questions", {}),
+                applicability=state.get("applicability", {}), issues=issues, tool_urls=state.get("tool_urls", []),
+                unit_label=services.settings.unit_label, run_info_rows=rows, summary=summary, scans_read=scans_read,
+            )  # fmt: skip
+            run_state.RunState(workspace).write(stage, data)
+            return rows, summary
+
+        if not state.get("skip_research"):
+            snapshot("pre_final", sources=sources, issues=issues, parastatals=site_parastatals, scans_read=False)
         if not state.get("skip_research"):
             # Scanned PDFs queued by the link check are read now, with every document of the run in
             # view (legal texts and required sources first), within the scan budget.
@@ -324,7 +416,6 @@ def build_sources_graph(
                 [s for s in sources if s.parastatal_id in researched], tool_urls, confirmed_homes
             )
 
-        workspace = Path(run.workspace)
         stopped_at_review = any(i.phase == "confirm_scope" for i in issues)
         if state.get("skip_research") and not stopped_at_review:
             # Checks only: report, but leave the team's Sources workbook untouched.
@@ -335,63 +426,12 @@ def build_sources_graph(
                 "final_issues": issues,
                 "final_sources": sources,
             }
-        bank = (
-            bank_version(services.settings.question_bank, state["questions"])
-            if state.get("questions")
-            else None
-        )
-        path = write_sources_workbook(
-            sources_path(workspace, run.city_name),
-            run.city_name,
-            site_parastatals,
-            sources,
-            state["questions"],
-            state.get("applicability", {}),
-            issues,
-            unit_label=services.settings.unit_label,
-            run_info=run_info.rows_for(
-                "Step 1: Find sources",
-                services.settings,
-                bank,
-                run_id=run.run_id,
-                model=current_options().model or services.settings.model,
-            )
-            + [
-                (
-                    "Clean run (team links ignored)",
-                    "Yes" if current_options().ignore_team_links else "No",
-                ),
-                (
-                    "Deep site crawl",
-                    "Yes (this run)"
-                    if current_options().deep_crawl
-                    else ("Yes (category setting)" if services.settings.site_crawl else "No"),
-                ),
-                ("Team rows in the Citation Sheet", str(team_row_count(sources))),
-            ],
-        )
-        write_links_db(workspace / "links.db", sources, tool_urls, (), issues)
-        write_json(
-            workspace / "sources_summary.json",
-            {
-                "run": run.model_dump(),
-                "agent_setup_fingerprint": fingerprint(services.settings.agent_setup_dir),
-                **run_info.fields_for_info(services.settings, bank),
-                "undated_law_policy": services.settings.undated_law_policy,
-                "parastatals": [p.model_dump() for p in site_parastatals],
-                "ignore_team_links": current_options().ignore_team_links,
-                "deep_crawl": bool(
-                    services.settings.site_crawl
-                    if current_options().deep_crawl is None
-                    else current_options().deep_crawl
-                ),
-                "team_rows": team_row_count(sources),
-                "counts": {
-                    "sources": len(sources),
-                    "verified": sum(s.verification_status == "Verified" for s in sources),
-                },
-            },
-        )
+        rows, summary = snapshot("final_input", sources=sources, issues=issues, parastatals=site_parastatals)
+        path, side_problems = step1_output.write_step1_outputs(
+            workspace=workspace, run=run, parastatals=site_parastatals, sources=sources, questions=state["questions"],
+            applicability=state.get("applicability", {}), issues=issues, tool_urls=tool_urls,
+            unit_label=services.settings.unit_label, run_info_rows=rows, summary=summary,
+        )  # fmt: skip
         return {
             "parastatals": site_parastatals,
             "output_workbook": str(path),

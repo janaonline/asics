@@ -28,6 +28,10 @@ class RunOptions:
     # Step 1 deep crawl: True = the Gemini decision tool chooses the pages (needs the key); None/False = the old rules
     # (crawl/promote.py). Only has an effect when the deep crawl is on.
     site_decisions: bool | None = None
+    # Step 1 retry in the SAME folder after a stop: reuse the review, the agencies already researched (run_state/) and the
+    # saved Claude answers (llm_cache.py). False: a normal run, nothing is reused.
+    resume: bool = False
+    no_llm_cache: bool = False  # True: never read or write the saved Claude answers
 
 
 _DEFAULT = RunOptions()  # for work outside a graph run, e.g. Step 3 from the command line

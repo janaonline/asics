@@ -20,6 +20,7 @@ Examples:
 import argparse
 import sys
 import time
+from pathlib import Path
 
 from asics_agent.categories import category_settings
 from asics_agent.cities import load_register, slugify
@@ -181,12 +182,38 @@ def main() -> None:
         help="Step 1 with --deep-crawl: the Gemini decision tool chooses the pages instead of the old rules. Needs "
         "GEMINI_API_KEY set in this terminal; the run does not start without it.",
     )
+    tuning.add_argument(
+        "--resume",
+        type=Path,
+        metavar="FOLDER",
+        help="Step 1: carry on in the folder of a run that stopped (a clean run's folder under outputs/_eval_runs/, or an outputs "
+        "folder). The review, the agencies already researched and the saved Claude answers (run_state/) are reused, so a "
+        "retry does not pay for them again; whatever changed since is done again.",
+    )
+    tuning.add_argument(
+        "--no-llm-cache",
+        action="store_true",
+        help="Never read or write the saved Claude answers (run_state/llm/).",
+    )
     args = parser.parse_args()
 
     settings = get_settings()
     category = old_option(args.vertical) if args.vertical else args.category
     if category:
         settings = category_settings(settings, category)
+    resumed = {}
+    if args.resume:
+        import dataclasses
+        import json
+
+        from asics_agent import clean_run
+
+        folder = args.resume.resolve()
+        if (folder / clean_run.EVAL_RUN_FILE).exists():
+            resumed = json.loads((folder / clean_run.EVAL_RUN_FILE).read_text(encoding="utf-8"))
+            settings = clean_run.clean_settings(settings, folder)
+        else:
+            settings = dataclasses.replace(settings, outputs_dir=folder)
     services = default_services(settings)
     register, register_issues = load_register(services.settings.city_register)
     if args.all_cities:
@@ -235,8 +262,10 @@ def main() -> None:
             web_search_max_uses=args.web_searches,
             max_tool_calls=args.max_tool_calls,
             full_refresh=args.full_refresh,
-            ignore_team_links=args.ignore_team_links,
-            deep_crawl=True if args.deep_crawl else None,
+            ignore_team_links=args.ignore_team_links or bool(resumed.get("ignore_team_links")),
+            resume=bool(args.resume),
+            no_llm_cache=args.no_llm_cache,
+            deep_crawl=True if (args.deep_crawl or resumed.get("deep_crawl")) else None,
             site_decisions=True if args.decision_tool else None,
         ),
     )

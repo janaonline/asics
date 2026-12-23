@@ -15,7 +15,7 @@ from urllib.parse import urlparse
 
 from langgraph.graph import END, START, StateGraph
 
-from asics_agent import cutoff, source_requirements
+from asics_agent import cutoff, run_state, source_requirements
 from asics_agent.agent_setup import MemoryScope
 from asics_agent.agents.common import (
     HUMAN_DOUBT_NOTE,
@@ -437,6 +437,7 @@ def build_links_agent(services: Services):
                 tool_context=(tools := ToolContext(services=services, run=run, progress_key=p.id)),
                 web_max_uses=services.settings.find_sources_max_uses,
                 web_domains=finder_domains(p),
+                cache_dir=run_state.llm_dir(run),
             )
         except CallFailed as exc:
             report(p.id, f"Stopped this search: {exc}")
@@ -1019,16 +1020,37 @@ def build_links_agent(services: Services):
             report(p.id, f"{len(issues)} required document(s) still missing or unopened")
         return {"issues": issues}
 
+    def load_saved(task: ParastatalTask) -> dict:
+        """A resume: this agency was already researched and nothing that matters changed. Its saved rows come back, no call."""
+        saved = run_state.saved_agency(task, services.settings, current_options())
+        report(task["parastatal"].id, "Reused the saved research of an earlier run (nothing was searched or checked again)")
+        return {"sources": saved["sources"], "issues": saved["issues"], "tool_urls": saved["tool_urls"]}
+
+    def save_agency(task: ParastatalTask) -> dict:
+        """The agency's research is done: save its rows now, before anything later in the run can fail."""
+        run_state.save_agency(
+            task, services.settings, current_options(),
+            sources=task.get("sources", []), issues=task.get("issues", []), tool_urls=task.get("tool_urls", []),
+        )  # fmt: skip
+        return {}
+
+    def start_here(task: ParastatalTask) -> str:
+        return "load_saved" if run_state.saved_agency(task, services.settings, current_options()) else "retest_existing"
+
     graph = StateGraph(ParastatalTask, output_schema=ParastatalTaskOutput)
+    graph.add_node("load_saved", load_saved)
     graph.add_node("retest_existing", retest_existing)
     graph.add_node("crawl_site", crawl_site)
     graph.add_node("discover_sources", discover_sources)
     graph.add_node("fill_gaps", fill_gaps)
     graph.add_node("coverage_report", coverage_report)
-    graph.add_edge(START, "retest_existing")
+    graph.add_node("save_agency", save_agency)
+    graph.add_conditional_edges(START, start_here, ["load_saved", "retest_existing"])
+    graph.add_edge("load_saved", END)
     graph.add_edge("retest_existing", "crawl_site")
     graph.add_edge("crawl_site", "discover_sources")
     graph.add_edge("discover_sources", "fill_gaps")
     graph.add_edge("fill_gaps", "coverage_report")
-    graph.add_edge("coverage_report", END)
+    graph.add_edge("coverage_report", "save_agency")
+    graph.add_edge("save_agency", END)
     return graph.compile(name="links_agent")

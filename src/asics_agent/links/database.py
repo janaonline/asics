@@ -4,6 +4,7 @@ import json
 import sqlite3
 from pathlib import Path
 
+from asics_agent.cell_text import clean_text
 from asics_agent.models import Answer, Issue, Source
 
 SCHEMA = """
@@ -33,7 +34,11 @@ def write_links_db(
     path.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(path) as db:
         db.executescript(SCHEMA)
-        db.executemany(
+
+        def many(sql, rows):  # a lone surrogate in scraped text cannot be stored: it is taken out, never a crash
+            db.executemany(sql, [tuple(clean_text(x) for x in r) for r in rows])
+
+        many(
             "INSERT OR REPLACE INTO sources VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             [
                 (
@@ -59,8 +64,8 @@ def write_links_db(
                 for s in sources
             ],
         )
-        db.executemany("INSERT OR IGNORE INTO tool_urls VALUES (?)", [(u,) for u in tool_urls])
-        db.executemany(
+        many("INSERT OR IGNORE INTO tool_urls VALUES (?)", [(u,) for u in tool_urls])
+        many(
             "INSERT OR REPLACE INTO answers VALUES (?,?,?,?,?,?,?,?,?,?)",
             [
                 (
@@ -79,7 +84,7 @@ def write_links_db(
             ],
         )
         db.execute("DELETE FROM issues")
-        db.executemany(
+        many(
             "INSERT INTO issues VALUES (?,?,?,?)",
             [(i.phase, i.severity, i.message, i.ref) for i in issues],
         )

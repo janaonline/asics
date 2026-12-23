@@ -40,6 +40,14 @@ class Stage:
     progress: tuple[int, int] = (0, 0)  # Step 3 rows scored / total
 
 
+def stage_status(outcomes: list[str]) -> str:
+    """failed when no city finished, partial when some did not, done when all did (a stop at review is a choice, not a failure)."""
+    from asics_agent.workbook import is_problem
+
+    bad = sum(is_problem(o) for o in outcomes)
+    return "failed" if bad and bad == len(outcomes) else ("partial" if bad else "done")
+
+
 @dataclass
 class PlanRun:
     """Runs the stages in a background thread. The app shows `stages`, the current batch's
@@ -181,8 +189,9 @@ class PlanRun:
         if stage.batch.status == "failed":
             stage.status, stage.note = "failed", stage.batch.error or "Stopped"
             return
-        outcomes = [f"{r.label}: {city_outcome(r)}" for r in stage.batch.runs.values()]
-        stage.status, stage.note = "done", "; ".join(outcomes)
+        results = [(r.label, city_outcome(r)) for r in stage.batch.runs.values()]
+        stage.status = stage_status([o for _, o in results])
+        stage.note = "; ".join(f"{label}: {o}" for label, o in results)
 
     def _score(self, stage: Stage) -> None:
         from asics_agent.scoring import workflow

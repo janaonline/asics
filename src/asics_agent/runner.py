@@ -146,6 +146,14 @@ class PipelineRun:
             "recursion_limit": 500,
         }
 
+    def workspace_dir(self):
+        """The city's folder, when the run got far enough to know it (also after a stop). None otherwise."""
+        try:
+            run = self._graph.get_state(self._config).values.get("run")
+            return Path(run.workspace) if run else None
+        except Exception:
+            return None
+
     # -- public -------------------------------------------------------------------------
     def start(self) -> "PipelineRun":
         """Run in a background thread until the review pause (or the end). Raises DecisionSetupError, and starts
