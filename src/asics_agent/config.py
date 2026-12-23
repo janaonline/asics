@@ -104,6 +104,9 @@ class Settings:
     site_decisions_gate_share: float = 0.30
     site_decisions_gate_min_pages: int = 30
     site_decisions_max_page_tokens: int = 60_000  # a longer page is judged on its first part only (flagged "too long")
+    # False (the default): the input is exactly what the offline test (run 1, variant D) sent: lean questions and the raw page text.
+    # True: the agency name and the page title are put above the page text. Run 2 showed the header does not help. Not on the portal.
+    site_decisions_header: bool = False
     site_decisions_thin_tokens: int = 100  # cleaned text under this = "almost no text (image only?)": no call, a person looks
     site_decisions_workers: int = 4
     site_decisions_minutes: float = 30.0  # time cap of the decision pass of one agency
@@ -190,6 +193,7 @@ def _base_settings() -> Settings:
         max_evidence_chars=int(os.getenv("ASICS_MAX_EVIDENCE_CHARS", "60000")),
         assess_evidence_chars=int(os.getenv("ASICS_ASSESS_EVIDENCE_CHARS", "15000")),
         site_decisions=os.getenv("ASICS_SITE_DECISIONS", "").strip().lower() in ("1", "true", "yes", "on"),
+        site_decisions_header=os.getenv("ASICS_SITE_DECISIONS_HEADER", "").strip().lower() in ("1", "true", "yes", "on"),
         site_decisions_budget_agency_usd=float(os.getenv("ASICS_SITE_DECISIONS_BUDGET_AGENCY_USD", "2.0")),
         site_decisions_budget_run_usd=float(os.getenv("ASICS_SITE_DECISIONS_BUDGET_RUN_USD", "10.0")),
         site_assess_budget_agency_usd=float(os.getenv("ASICS_SITE_ASSESS_BUDGET_AGENCY_USD", "3.0")),

@@ -4,8 +4,8 @@
 run's own tick); a crawl with it off never reaches this file.
 
 What it does, per agency, after the crawl has read its pages:
-  1. For every page the crawl read (status done) it builds ONE input: the agency's name, the page title and the RAW page text
-     (no menu cleaning is sent), and asks the Decisions API (gemini-decision-2) the agency type's scored questions in the lean
+  1. For every page the crawl read (status done) it builds ONE input: the RAW page text (no menu cleaning is sent; with the
+     setting `site_decisions_header` on, also the agency's name and the page title above it; off by default), and asks the Decisions API (gemini-decision-2) the agency type's scored questions in the lean
      wording. The answer for a question is the probability that THIS page holds what the question needs (p_yes).
   2. A pair (page, question) is kept when p_yes >= `site_decisions_p_min` (0.5). A page is kept when ANY question that is not a
      gate passes.
@@ -206,10 +206,11 @@ class DecisionCache:
         tmp.replace(self._file(key))
 
 
-def cache_key(model: str, questions_hash: str, input_text: str) -> str:
-    """Hash of everything that decides the answer: model, input wording version, the question set and the exact input."""
+def cache_key(model: str, questions_hash: str, input_text: str, header: bool = False) -> str:
+    """Hash of everything that decides the answer: model, input wording version, the question set, whether the header
+    (agency name and page title) is on, and the exact input."""
     h = hashlib.sha256()
-    for part in (model, dt.INPUT_VERSION, questions_hash, input_text):
+    for part in (model, dt.INPUT_VERSION, questions_hash, f"header={int(bool(header))}", input_text):
         h.update(part.encode("utf-8"))
         h.update(b"\x00")
     return h.hexdigest()[:32]
@@ -280,6 +281,7 @@ def run_decisions(
     `caps` is checked before each call. Idempotent: a page already decided with the same input costs no call."""
     out = DecisionRun(agency=agency)
     model = settings.site_decisions_model
+    header = bool(getattr(settings, "site_decisions_header", False))
     payload = dt.question_payload(list(questions), lean=True)
     qhash = hashlib.sha256(json.dumps(payload.questions, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
     t0 = clock()
@@ -324,9 +326,9 @@ def run_decisions(
         cut = 0
         if dt.estimate_tokens(text) > max_tokens:
             text, cut = dt.split_windows(text, max_tokens, max_windows=1).parts[0], 1
-        inp = dt.build_input(text, title=p.title, site=agency)
+        inp = dt.build_input(text, title=p.title, site=agency) if header else dt.build_input(text)
         est = dt.estimate_tokens(inp) + payload.tokens
-        key = cache_key(model, qhash, inp)
+        key = cache_key(model, qhash, inp, header)
         stored = db.decision(p.key)
         if stored and stored["status"] == DECIDED and stored["cache_key"] == key:
             return p, "reused", None

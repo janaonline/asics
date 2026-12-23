@@ -161,16 +161,77 @@ def test_pages_are_decided_gates_are_left_out_and_the_pages_that_pass_are_kept(t
     assert db.get("decision_summary")["kept"] == 2
 
 
-def test_the_request_holds_the_agency_name_title_raw_text_and_lean_questions(tmp_path, settings, db):
+def test_the_request_holds_the_agency_name_and_title_only_when_the_header_setting_is_on(tmp_path, settings, db):
     add_page(db, tmp_path, 1, "MENU Home | About | RTI " + text(1), title="Budget 2025")
     fake = Fake()
-    run(db, tmp_path, settings, fake)
+    run(db, tmp_path, dataclasses.replace(settings, site_decisions_header=True), fake)
     body = fake.requests[0]
     assert "WEBSITE OF: Test Water Board" in body["input"] and "PAGE TITLE: Budget 2025" in body["input"]
     assert "MENU Home | About | RTI" in body["input"]  # raw: the menu is not cleaned away
     assert set(body["questions"]) == {"DPG_3", "DPG_5a", "DPG_7b", "UPD_1a"} and body["model"] == "gemini-decision-2"
     assert all("How it is scored" not in q["instructions"] for q in body["questions"].values())  # lean
     assert body["input"].endswith("\n")
+
+
+def test_the_header_is_off_by_default_and_the_input_is_the_replay_variant_d_input_byte_for_byte(tmp_path, settings, db):
+    from asics_agent import decision_replay as dr
+    from asics_agent.config import Settings
+
+    assert Settings.__dataclass_fields__["site_decisions_header"].default is False and settings.site_decisions_header is False
+    body_text = "MENU Home | About | RTI " + text(1)
+    long_text = " ".join(f"w{i}" for i in range(settings.site_decisions_max_page_tokens * 4 + 50))  # over the cap: cut to one window
+    for i, body in ((1, body_text), (2, long_text)):
+        add_page(db, tmp_path, i, body, title=f"Title {i}")
+    fake = Fake()
+    run(db, tmp_path, settings, fake)
+    live = {r["input"] for r in fake.requests}
+    pages = {}
+    for i in (1, 2):
+        raw = (tmp_path / f"p{i}.txt").read_text(encoding="utf-8", errors="replace")
+        pages[i] = dr.SavedPage(i, "A1", f"https://agency.example/p{i}", "page", f"Title {i}", raw)
+    plans, pays = dr.build_plan(pages, [1, 2], {"A1": list(QS)}, "D")  # the replay, variant D, no --header
+    assert {pl.input for pl in plans} == live and len(live) == 2
+    assert not any("WEBSITE OF" in x or "PAGE TITLE" in x for x in live)
+    assert {k: v for r in fake.requests for k, v in r["questions"].items()} == pays[("A1", True)].questions  # the same lean questions
+
+
+def test_the_cache_key_holds_the_header_setting_so_the_two_modes_never_share_an_answer(tmp_path, settings, db):
+    add_page(db, tmp_path, 1)
+    cache = pd.DecisionCache(tmp_path / "cache")
+    fake = Fake()
+    run(db, tmp_path, settings, fake, cache=cache)
+    assert len(fake.requests) == 1
+    run(db, tmp_path, settings, fake, cache=cache)  # same mode again: from the saved decision, no call
+    assert len(fake.requests) == 1
+    on = dataclasses.replace(settings, site_decisions_header=True)
+    run(db, tmp_path, on, fake, cache=cache)  # the other mode asks again
+    assert len(fake.requests) == 2 and "WEBSITE OF" in fake.requests[1]["input"]
+    run(db, tmp_path, on, fake, cache=pd.DecisionCache(tmp_path / "cache2"))  # an empty cache, header on: asks again
+    assert pd.cache_key("m", "q", "same input", False) != pd.cache_key("m", "q", "same input", True)
+    other = CrawlState(tmp_path / "other.db")
+    add_page(other, tmp_path, 1)
+    n = len(fake.requests)
+    run(other, tmp_path, settings, fake, cache=cache)  # a new crawl file: the header-off answer is in the cache
+    run(other, tmp_path, on, fake, cache=cache)  # and so is the header-on answer
+    assert len(fake.requests) == n
+
+
+def test_both_the_portal_and_the_command_line_read_the_same_setting(monkeypatch):
+    from asics_agent.config import get_settings
+
+    monkeypatch.delenv("ASICS_SITE_DECISIONS_HEADER", raising=False)
+    get_settings.cache_clear()
+    try:
+        assert get_settings().site_decisions_header is False
+        monkeypatch.setenv("ASICS_SITE_DECISIONS_HEADER", "1")
+        get_settings.cache_clear()
+        assert get_settings().site_decisions_header is True
+    finally:
+        monkeypatch.delenv("ASICS_SITE_DECISIONS_HEADER", raising=False)
+        get_settings.cache_clear()
+    root = Path(__file__).resolve().parents[1]
+    assert "site_decisions_header" not in (root / "app.py").read_text(encoding="utf-8")  # no tick, nothing shown
+    assert "site_decisions_header" not in (root / "decision_panel.py").read_text(encoding="utf-8")
 
 
 def test_the_pair_rule_is_p_yes_at_or_above_the_threshold(tmp_path, settings, db):
