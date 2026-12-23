@@ -17,6 +17,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from asics_agent import draft_mode, review_queue
 from asics_agent import run_info as run_info_mod
+from asics_agent.cell_text import clean_text
 from asics_agent.legacy_names import answers_globs
 from asics_agent.models import (
     ANSWER_CLASSES,
@@ -351,9 +352,13 @@ def _write_rows(ws: Worksheet, columns, rows: list[tuple[tuple, dict]], key_colu
         for name, value in values.items():
             cell = ws.cell(row=r, column=mapping[name])
             if isinstance(value, Link):
-                cell.value, cell.hyperlink, cell.font = value.text, value.target, _LINK_FONT
+                cell.value, cell.hyperlink, cell.font = (
+                    clean_text(value.text),
+                    clean_text(value.target),
+                    _LINK_FONT,
+                )
             else:
-                cell.value = value
+                cell.value = clean_text(value)
                 if cell.hyperlink:
                     cell.hyperlink = None
             cell.alignment = wrap

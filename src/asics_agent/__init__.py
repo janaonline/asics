@@ -8,3 +8,7 @@ import warnings
 warnings.filterwarnings(
     "ignore", message="Data Validation extension is not supported", category=UserWarning
 )
+
+from asics_agent import cell_text as _cell_text  # noqa: E402
+
+_cell_text.install()  # no workbook cell can hold a character XML forbids: it is taken out, never a crash
