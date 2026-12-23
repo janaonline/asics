@@ -195,7 +195,7 @@ def test_the_finder_gets_only_a_confirmed_own_domain():
     assert finder_domains(agency()) == set()
 
 
-def test_a_weak_candidate_website_is_not_searched_or_opened_by_the_finder(services, monkeypatch):
+def test_a_weak_candidate_website_is_not_searched_or_opened_by_the_finder(services, monkeypatch, tmp_path):
     from asics_agent.agents import links_builder as lb
     from asics_agent.agents.common import CandidateList, CandidateSource
     from asics_agent.categories import load_bank
@@ -238,7 +238,7 @@ def test_a_weak_candidate_website_is_not_searched_or_opened_by_the_finder(servic
         city_name="Bhubaneswar",
         state_name="Odisha",
         ulg="Bhubaneswar Municipal Corporation",
-        workspace=".",
+        workspace=str(tmp_path),
         output_dir=".",
         cache_dir=".",
     )
@@ -307,7 +307,7 @@ def test_a_row_that_was_no_only_because_its_link_failed_is_switched_on_when_it_n
     )
 
 
-def test_step_1_retest_keeps_the_ids_and_switches_a_recovered_row_on(services, monkeypatch):
+def test_step_1_retest_keeps_the_ids_and_switches_a_recovered_row_on(services, monkeypatch, tmp_path):
     from asics_agent.agents import links_builder as lb
     from asics_agent.agents.common import CandidateList
     from asics_agent.categories import load_bank
@@ -327,7 +327,7 @@ def test_step_1_retest_keeps_the_ids_and_switches_a_recovered_row_on(services, m
         city_name="Bhubaneswar",
         state_name="Odisha",
         ulg="Bhubaneswar Municipal Corporation",
-        workspace=".",
+        workspace=str(tmp_path),
         output_dir=".",
         cache_dir=".",
     )
